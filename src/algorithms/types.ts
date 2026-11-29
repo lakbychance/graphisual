@@ -45,6 +45,12 @@ export interface NodeInfo {
   id: number;
   /** The node's name on the canvas, when it has one (it is named by its number otherwise). */
   label?: string;
+  /**
+   * Where the node sits, as a link carries the graph (see `buildRun`), for algorithms that read the
+   * layout (A*'s guesses). Absent in graphs made without one.
+   */
+  x?: number;
+  y?: number;
 }
 
 /**

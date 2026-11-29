@@ -10,7 +10,7 @@
  *   `from`, `to` and `step` name nodes and a run of the linked graph, so they only count with it:
  *   - a `graph` that does not decode: they are ignored, and the app opens as with `?algorithm=`;
  *   - no `graph`: they count only for the algorithms whose own graph is always the same
- *     (Dijkstra, Bellman-Ford, cycle detection, topological sort, Kruskal's). The others draw a new random graph on each load,
+ *     (Dijkstra, A*, Bellman-Ford, cycle detection, topological sort, Kruskal's). The others draw a new random graph on each load,
  *     where the same link would land on a different moment, so they are ignored there.
  * - `from`, `to`: nodes by the name the canvas shows (their label, or their id when unlabelled).
  *   `to` only for algorithms that need a destination; elsewhere it is ignored.
@@ -24,7 +24,7 @@ import { algorithmRegistry, AlgorithmType } from "../../algorithms";
 import type { GraphEdge, GraphNode } from "../../components/Graph/types";
 import { EDGE_TYPE } from "../../constants/graph";
 import {
-  generateCycleWithDeadEnd, generateKruskalGraph, generateRandomGraph, generateTopologicalDag, generateWeighted, graphFromSpec,
+  generateAStarGraph, generateCycleWithDeadEnd, generateKruskalGraph, generateRandomGraph, generateTopologicalDag, generateWeighted, graphFromSpec,
   type GeneratedGraph, type GraphSpec,
 } from "../graph/graphGenerator";
 import { decodeGraphLink, encodeGraphLink, MAX_EDGES, MAX_NODES } from "../graph/graphLink";
@@ -45,6 +45,7 @@ export interface Moment {
 /** The graph an algorithm opens with when the link carries none. */
 const generatedGraph: Record<string, () => GeneratedGraph> = {
   "dijkstra": generateWeighted,
+  "astar": generateAStarGraph,
   "bellman-ford": generateWeighted,
   "prims": () => generateRandomGraph({ nodeCount: 6, edgeDensity: 0.5, directed: false, weighted: true, minWeight: 1, maxWeight: 10, layout: "circular" }),
   "bfs": () => generateRandomGraph({ nodeCount: 6, edgeDensity: 0.4, directed: false, weighted: false, layout: "circular" }),
@@ -57,7 +58,7 @@ const generatedGraph: Record<string, () => GeneratedGraph> = {
 };
 
 /** Algorithms whose own graph is the same on every load, so a link without `graph` can name its nodes. */
-const FIXED_GRAPH = new Set(["dijkstra", "bellman-ford", "cycle-detection", "topological-sort", "kruskal"]);
+const FIXED_GRAPH = new Set(["dijkstra", "astar", "bellman-ford", "cycle-detection", "topological-sort", "kruskal"]);
 
 /** The name the canvas shows for a node. */
 const nameOf = (node: GraphNode) => node.label || String(node.id);

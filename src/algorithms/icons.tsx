@@ -190,3 +190,23 @@ export const KruskalIcon = ({ className }: IconProps) => (
     <path d="M7.5 19 H16.5" strokeDasharray="2 2.5" />
   </svg>
 );
+
+/** A*: from the start straight on towards the target, the nodes behind left unexplored (faint) */
+export const AStarIcon = ({ className }: IconProps) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+    {/* Nodes behind the start, never explored */}
+    <circle cx="3" cy="5" r="1.6" opacity="0.4" />
+    <circle cx="3" cy="19" r="1.6" opacity="0.4" />
+    {/* Start, the node on the way, and the target */}
+    <circle cx="7" cy="12" r="2" fill="currentColor" />
+    <circle cx="14" cy="12" r="2" />
+    <circle cx="20.5" cy="12" r="2" />
+    <circle cx="20.5" cy="12" r="3.6" opacity="0.5" />
+    {/* The route, aimed at the target */}
+    <path d="M9 12 H12" strokeWidth="2" />
+    <path d="M16 12 H18.5" strokeWidth="2" />
+    {/* Edges behind, left alone */}
+    <path d="M5.4 10.4 L4.2 6.4" opacity="0.4" />
+    <path d="M5.4 13.6 L4.2 17.6" opacity="0.4" />
+  </svg>
+);

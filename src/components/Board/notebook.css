@@ -194,8 +194,8 @@
 .nb-table-status { font-size: 12px; color: var(--color-text-muted); }
 
 /*
- * Topological sort and Kruskal's on a roomy screen: their key lines (the order and the ready list; the
- * groups and the total) pinned over a table that scrolls on its own and always keeps room for its
+ * Topological sort, Kruskal's and A* on a roomy screen: their key lines (the order and the ready list;
+ * the groups and the total; the queue by f and the current node) pinned over a table that scrolls on its own and always keeps room for its
  * header and one whole row, the lit one, kept in view. Elsewhere the State tab holds only the key
  * lines (D73), and when they run past the page it scrolls, its foot fading while more sits below.
  */

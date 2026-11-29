@@ -369,6 +369,39 @@ export function generateKruskalGraph(): GeneratedGraph {
 }
 
 /**
+ * A small weighted undirected graph for A*, lettered A to G (centered at origin): the start A, with B
+ * and C behind it on the left, D and E ahead, then F and the target G on the right. Weights follow
+ * the lengths, so the guesses matter: B and C are nearest the start but lead away from G, so A*
+ * never takes them while Dijkstra's does (A* settles 5 nodes, Dijkstra's 7). D and E tie, and F, the
+ * node that looks closest to G, waits behind E (weights from 2, as the canvas leaves a weight of 1
+ * unwritten).
+ */
+export function generateAStarGraph(): GeneratedGraph {
+  return graphFromSpec({
+    nodes: [
+      { x: -120, y: 0, label: "A" },
+      { x: -240, y: -120, label: "B" },
+      { x: -240, y: 120, label: "C" },
+      { x: 0, y: -120, label: "D" },
+      { x: 0, y: 120, label: "E" },
+      { x: 120, y: 0, label: "F" },
+      { x: 240, y: 0, label: "G" },
+    ],
+    edges: [
+      { from: 0, to: 1, weight: 3, directed: false },
+      { from: 0, to: 2, weight: 3, directed: false },
+      { from: 0, to: 3, weight: 4, directed: false },
+      { from: 0, to: 4, weight: 4, directed: false },
+      { from: 1, to: 3, weight: 7, directed: false },
+      { from: 2, to: 4, weight: 7, directed: false },
+      { from: 3, to: 5, weight: 4, directed: false },
+      { from: 4, to: 5, weight: 3, directed: false },
+      { from: 5, to: 6, weight: 3, directed: false },
+    ],
+  });
+}
+
+/**
  * Generate a complete graph (K_n, centered at origin)
  */
 export function generateComplete(nodeCount: number): GeneratedGraph {

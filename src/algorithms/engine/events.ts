@@ -47,6 +47,19 @@ export interface EdgesEvent extends Tagged {
   edges: WeightedEdge[];
 }
 
+/**
+ * A* guesses each node's remaining cost to `target` (its h), once, before it starts: `guesses` holds
+ * every node's guess, in name order. A guess is the node's straight-line distance to the target on
+ * the canvas, scaled down so it never overshoots (see the A* adapter), rounded down to a whole number.
+ * `zero`, when an edge weighs 0, is one such edge: the scale is then 0, so every guess is 0.
+ */
+export interface GuessEvent extends Tagged {
+  type: "guess";
+  target: number;
+  guesses: Array<{ node: number; value: number }>;
+  zero?: { from: number; to: number; directed: boolean };
+}
+
 /** Kruskal's puts every node in a group of its own: `nodes`, in name order. */
 export interface GroupsEvent extends Tagged {
   type: "groups";
@@ -249,6 +262,12 @@ export interface RouteAnswer extends Tagged {
   path: number[] | null;
   cost?: number;
   negativeCycle?: WeightedEdge & { value: number; current: number };
+  /**
+   * A*: how many nodes it settled, when that is fewer than Dijkstra's would settle on the same graph
+   * (`dijkstra`, every node closer to the start than the target, and the target). With other nodes
+   * exactly as far as the target, Dijkstra's ties decide whether it settles those too: `atLeast`.
+   */
+  fewer?: { settled: number; dijkstra: number; atLeast?: true };
 }
 
 /** A traversal answer: the nodes in the order they were visited, and those never reached. */
@@ -309,5 +328,5 @@ export interface ForestAnswer extends Tagged {
 export type AnswerEvent = RouteAnswer | OrderAnswer | TreeAnswer | CycleAnswer | SortAnswer | ForestAnswer;
 
 export type AlgorithmEvent =
-  | StartEvent | CountEvent | EdgesEvent | GroupsEvent | DecideEvent | EnqueueEvent | RelaxEvent | SkipEvent | SettleEvent
+  | StartEvent | CountEvent | GuessEvent | EdgesEvent | GroupsEvent | DecideEvent | EnqueueEvent | RelaxEvent | SkipEvent | SettleEvent
   | UnionEvent | ClosesEvent | ClassifyEvent | FinishEvent | AnswerEvent;

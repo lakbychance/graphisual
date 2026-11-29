@@ -107,6 +107,65 @@ const dijkstra: Voice = {
   },
 };
 
+/* ------------------------------------------------------------------- A* */
+
+/**
+ * A*'s voice reads each node's guess (h) from the run's `guess` event, so it is made for each run. Its
+ * words follow Dijkstra's, with g for the distance so far and f = g + h for the order it takes nodes in.
+ */
+function aStar(events: readonly AlgorithmEvent[]): Voice {
+  const guess = events.find((e) => e.type === "guess");
+  const h = new Map(guess?.type === "guess" ? guess.guesses.map(({ node, value }) => [node, value]) : []);
+  const f = (node: number, g: number) => `${sum(g, h.get(node) ?? 0, g + (h.get(node) ?? 0))}`;
+  return {
+    event(event) {
+      switch (event.type) {
+        case "guess": {
+          const how = `Guess each node's remaining cost to ${nid(event.target)} (its h) from its straight-line distance, scaled down so no guess overshoots`;
+          if (event.zero) {
+            const { from, to, directed } = event.zero;
+            const edge = directed ? arrow(from, to) : `${nid(from)} – ${nid(to)}`;
+            return `${how}; ${edge} weighs 0, so the scale is 0, every guess is 0 and A* runs just like Dijkstra's`;
+          }
+          if (event.guesses.every(({ value }) => value === 0)) return `${how}; here every guess comes out 0, so A* runs just like Dijkstra's`;
+          return how;
+        }
+        case "enqueue":
+          return `Start at ${nid(event.node)} with g 0, so f = ${f(event.node, 0)}; every other node is unreached (∞) for now`;
+        case "relax": {
+          const { from, to, weight, old, next } = event;
+          const check = `${arrow(from, to)} costs ${num(weight)}: ${sum(next - weight, weight, next)} beats ${num(old)}`;
+          return old === Infinity
+            ? `${check}, so ${nid(to)} joins the queue with g ${num(next)}, f = ${f(to, next)}`
+            : `${check}, so ${nid(to)}'s g drops to ${num(next)}, f = ${f(to, next)}`;
+        }
+        case "skip": {
+          const { from, to, weight = 0, reason, value, current } = event;
+          if (reason === "settled") return `${arrow(from, to)}: ${nid(to)}'s g is already final, so skip it`;
+          return `${arrow(from, to)} costs ${num(weight)}: ${sum((value ?? 0) - weight, weight, value ?? 0)} is no better than ${num(current)}, so ${nid(to)} keeps g ${num(current)}`;
+        }
+        case "settle": {
+          const { node, value = 0, ties = [], target, via } = event;
+          if (target && via === undefined) return sameStartAndEnd(node);
+          const lowest = ties.length > 1
+            ? `${names(ties)} tie for lowest f at ${num(value + (h.get(node) ?? 0))}, so take ${nid(node)}`
+            : `${nid(node)} has the lowest f in the queue, ${f(node, value)}`;
+          if (target) return `${lowest}; it is the destination, so the search stops`;
+          return ties.length > 1 ? `${lowest} and make its g final` : `${lowest}, so take it; its g is final`;
+        }
+        case "answer": {
+          if (event.kind !== "route") return "";
+          const said = routeSentence(event, "The queue is empty");
+          if (!event.fewer) return said;
+          const { settled, dijkstra, atLeast } = event.fewer;
+          return `${said}; A* settled ${settled} nodes, Dijkstra would settle ${atLeast ? "at least " : ""}${dijkstra}`;
+        }
+        default: return "";
+      }
+    },
+  };
+}
+
 /* ------------------------------------------------------------- Bellman-Ford */
 
 const noShortestRoute = "so a negative cycle can lower distances forever and there is no shortest route";
@@ -468,6 +527,7 @@ function kruskal(events: readonly AlgorithmEvent[]): Voice {
 /** Each algorithm's voice, by adapter id; a function makes a run's own voice. */
 const voices: Record<string, Voice | ((events: readonly AlgorithmEvent[]) => Voice)> = {
   dijkstra,
+  astar: aStar,
   "bellman-ford": bellmanFord,
   bfs: frontierVoice(queue(false)),
   "bfs-pathfinding": frontierVoice(queue(true)),

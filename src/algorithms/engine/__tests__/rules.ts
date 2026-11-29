@@ -28,6 +28,7 @@ export const pointsAtPseudocode: Rule = (events, { pseudocode }) => {
 /**
  * The valid choices at a decision, read from what the learner sees just before it (see the adapters):
  * - Dijkstra's and Prim's: every waiting node at the least value;
+ * - A*: every waiting node at the least f, its value (g) plus its guess (h);
  * - BFS and DFS: the waiting nodes that came from the same node as the front of the queue, or the
  *   top of the stack (any order of a node's neighbours is a valid search);
  * - cycle detection: every neighbour of the node being worked on that is unvisited; still in
@@ -47,6 +48,11 @@ function validChoices(algorithmId: string, { kind }: DecideEvent, frame: Frame, 
     case "prims": {
       const least = Math.min(...frame.queue.map((item) => item.value ?? Infinity));
       return frame.queue.filter((item) => item.value === least).map((item) => item.id);
+    }
+    case "astar": {
+      const f = (item: { id: number; value?: number }) => (item.value ?? Infinity) + (frame.guesses.get(item.id) ?? 0);
+      const least = Math.min(...frame.queue.map(f));
+      return frame.queue.filter((item) => f(item) === least).map((item) => item.id);
     }
     case "topological-sort":
       return frame.queue.map((item) => item.id);
@@ -310,12 +316,12 @@ export const addsLightestCrossingEdge: Rule = (events, { input }) => {
 
 /**
  * What a learner can see of a run's state: what is final, done, known, waiting, answered, and
- * which edge closed a cycle; Kruskal's list of edges, what became of each and its groups. Not which
+ * which edge closed a cycle; A*'s guesses; Kruskal's list of edges, what became of each and its groups. Not which
  * edge was looked at last, nor edges merely checked (a check that classifies an edge belongs to the
  * step that makes it).
  */
 const stateOf = (f: Frame) => JSON.stringify([
-  f.settled, f.finished, [...f.dist], [...f.prev], f.queue, f.answer !== null, f.loop, f.edgeList, [...f.edgeState], [...f.groups],
+  f.settled, f.finished, [...f.dist], [...f.prev], f.queue, f.answer !== null, f.loop, [...f.guesses], f.edgeList, [...f.edgeState], [...f.groups],
 ]);
 
 /**
@@ -585,6 +591,80 @@ export const kruskalGroupsAreTrue: Rule = (events, { input }) => {
       if (e.pieces !== pieces) return `the answer says ${e.pieces} pieces, but the edges added leave ${pieces}`;
       if (!same(e.alone, ids.filter((id) => links(id).length === 0))) return `the answer says ${e.alone.join(", ")} are on their own, which is not so`;
     }
+  }
+  return null;
+};
+
+/** The cheapest way from `from` to every node it reaches, along `edges` read forwards, by plain relaxation. */
+function cheapest(adjacencyList: AlgorithmInput["adjacencyList"], from: number, backwards = false): Map<number, number> {
+  const dist = new Map([[from, 0]]);
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const edges of adjacencyList.values()) {
+      for (const e of edges) {
+        const [a, b] = backwards ? [e.to, e.from] : [e.from, e.to];
+        const via = dist.get(a);
+        if (via !== undefined && via + e.weight < (dist.get(b) ?? Infinity)) {
+          dist.set(b, via + e.weight);
+          changed = true;
+        }
+      }
+    }
+  }
+  return dist;
+}
+
+/**
+ * A*, checked against the graph itself. It first guesses every node's remaining cost to the target,
+ * once: a whole number from 0 up, 0 at the target, and never more than k times the node's
+ * straight-line distance to the target, k being the least weight-per-length of any edge between two
+ * nodes apart (0 when an edge weighs 0, which the guess event then names; every guess 0 when a node
+ * has no position). The guesses are consistent (along every edge u → v, h(u) ≤ w + h(v)) and so
+ * never overshoot: no guess is more than the node's true cheapest cost to the target. It settles each
+ * node once, in non-decreasing f = g + h, with g the node's true cheapest cost from the start.
+ */
+export const aStarIsTruthful: Rule = (events, { input }) => {
+  const { adjacencyList, nodes, startNodeId, endNodeId } = input;
+  const guess = events.find((e) => e.type === "guess");
+  if (guess?.type !== "guess") return "the run makes no guesses";
+  if (guess.target !== endNodeId) return `the guesses aim at ${guess.target}, not the target ${endNodeId}`;
+  const h = new Map(guess.guesses.map(({ node, value }) => [node, value]));
+  if (h.size !== nodes.length || nodes.some((n) => !h.has(n.id))) return "not every node has a guess";
+  const bad = [...h].find(([, v]) => !Number.isInteger(v) || v < 0);
+  if (bad) return `node ${bad[0]} has the guess ${bad[1]}, not a whole number from 0`;
+  if (h.get(endNodeId!) !== 0) return `the target's guess is ${h.get(endNodeId!)}, not 0`;
+
+  const edges = [...adjacencyList.values()].flat();
+  const at = new Map(nodes.map((n) => [n.id, n]));
+  const placed = nodes.every((n) => n.x !== undefined && n.y !== undefined);
+  const apart = (a: number, b: number) => Math.hypot(at.get(a)!.x! - at.get(b)!.x!, at.get(a)!.y! - at.get(b)!.y!);
+  const zero = edges.find((e) => e.weight === 0 && e.from !== e.to);
+  if ((zero !== undefined) !== (guess.zero !== undefined)) return `the guesses ${guess.zero ? "name" : "miss"} a zero-weight edge`;
+  if (guess.zero && !edges.some((e) => e.from === guess.zero!.from && e.to === guess.zero!.to && e.weight === 0)) return "the zero-weight edge named is not one";
+  const k = !placed || zero ? 0 : Math.min(...edges.filter((e) => apart(e.from, e.to) > 0).map((e) => e.weight / apart(e.from, e.to)));
+  for (const [node, value] of h) {
+    const most = k === Infinity || !placed ? 0 : k * apart(node, endNodeId!);
+    if (value > most + 1e-9) return `node ${node}'s guess ${value} is more than k times its distance to the target, ${most}`;
+  }
+  for (const { from, to, weight } of edges) {
+    if (h.get(from)! > weight + h.get(to)!) return `the guesses are not consistent along ${from} → ${to}: ${h.get(from)} > ${weight} + ${h.get(to)}`;
+  }
+  const left = cheapest(adjacencyList, endNodeId!, true);
+  for (const [node, value] of h) {
+    if (value > (left.get(node) ?? Infinity)) return `node ${node}'s guess ${value} overshoots its cheapest cost to the target, ${left.get(node)}`;
+  }
+
+  const g = cheapest(adjacencyList, startNodeId);
+  const seen = new Set<number>();
+  let last = -Infinity;
+  for (const e of events) {
+    if (e.type !== "settle") continue;
+    if (seen.has(e.node)) return `node ${e.node} settles twice`;
+    seen.add(e.node);
+    if (e.value !== g.get(e.node)) return `node ${e.node} settles with g ${e.value}, but its cheapest cost from the start is ${g.get(e.node)}`;
+    const f = e.value! + h.get(e.node)!;
+    if (f < last) return `node ${e.node} settles at f ${f} after a node at f ${last}`;
+    last = f;
   }
   return null;
 };

@@ -131,3 +131,25 @@ export function asDag({ seed, input }: RandomGraph): RandomGraph {
   }
   return { seed, input: { ...input, adjacencyList } };
 }
+
+/**
+ * The same graph with every node placed (for A*, whose guesses read the layout): seeded whole-number
+ * positions in the box a link fits graphs into, now and then two nodes on one spot.
+ */
+export function withPositions({ seed, input }: RandomGraph): RandomGraph {
+  const rand = random(seed + 104729);
+  const spot = () => ({ x: Math.round(rand() * 640) - 320, y: Math.round(rand() * 420) - 210 });
+  const placed: Array<{ x: number; y: number }> = [];
+  const nodes = input.nodes.map((node) => {
+    const at = placed.length > 0 && rand() < 0.05 ? placed[0] : spot();
+    placed.push(at);
+    return { ...node, ...at };
+  });
+  return { seed, input: { ...input, nodes } };
+}
+
+/** The same graph with every weight raised by 1 (1 to 10), so no edge weighs 0 (A*'s guesses are then not all 0). */
+export function withoutZeroWeights({ seed, input }: RandomGraph): RandomGraph {
+  const adjacencyList = new Map([...input.adjacencyList].map(([id, edges]) => [id, edges.map((e) => ({ ...e, weight: e.weight + 1 }))]));
+  return { seed, input: { ...input, adjacencyList } };
+}

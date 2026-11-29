@@ -2,10 +2,11 @@
  * Runs an algorithm on the app's graph and cuts its events into a run, or says why the app will
  * not play it. Tapping nodes and opening a step link both start runs through here.
  */
-import { algorithmRegistry, type EdgeInfo } from "../../algorithms";
+import { algorithmRegistry, type EdgeInfo, type NodeInfo } from "../../algorithms";
 import { graphFacts, unmetNeed, type Evidence } from "../../algorithms/facts";
 import type { GraphEdge, GraphNode } from "../../components/Graph/types";
 import type { EdgeType } from "../../constants/graph";
+import { linkPoints } from "../graph/graphLink";
 import { createRun, type Run } from "./runView";
 
 /**
@@ -22,6 +23,15 @@ export function tooBigToRun(nodeCount: number, nodeLimit?: number): Extract<Buil
   if (nodeLimit === undefined || nodeCount <= nodeLimit) return null;
   return { problem: `This graph has ${nodeCount} nodes; phones run up to ${nodeLimit} — open it on a bigger screen`, severity: "warning" };
 }
+
+/**
+ * The nodes as an algorithm is given them: id, label, and where a link puts them (`linkPoints`), so
+ * an algorithm that reads the layout (A*) runs the same on a graph opened from a link.
+ */
+export const nodeInfo = (nodes: readonly GraphNode[]): NodeInfo[] => {
+  const at = nodes.length > 0 ? linkPoints(nodes) : [];
+  return nodes.map((n, i) => ({ id: n.id, label: n.label, x: at[i].x, y: at[i].y }));
+};
 
 /**
  * `stepMode`: the run is for Step mode, where the notebook says its answer in words. There a cycle
@@ -57,7 +67,7 @@ export function buildRun(
       type: e.type as EdgeType,
     })));
   });
-  const input = { adjacencyList, nodes: nodes.map((n) => ({ id: n.id, label: n.label })), startNodeId, endNodeId };
+  const input = { adjacencyList, nodes: nodeInfo(nodes), startNodeId, endNodeId };
 
   const events = algorithm.events(input);
   const noCycle = events.some((e) => e.type === "answer" && e.kind === "cycle" && e.cycle === null);

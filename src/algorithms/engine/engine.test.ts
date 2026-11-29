@@ -6,6 +6,7 @@
  */
 import { describe, it, expect } from "vitest";
 import dijkstraAdapter from "../adapters/dijkstra";
+import aStarAdapter from "../adapters/astar";
 import bellmanFordAdapter from "../adapters/bellmanFord";
 import bfsAdapter from "../adapters/bfs";
 import dfsAdapter from "../adapters/dfs";
@@ -19,8 +20,8 @@ import type { AlgorithmAdapter, AlgorithmInput, EdgeInfo } from "../types";
 import * as landing from "@/landing/live/configs";
 import { WEIGHTED_EDGES } from "@/landing/live/shared";
 import type { LabGraph, LiveConfig } from "@/landing/live/types";
-import { generateCycleWithDeadEnd, generateWeighted, type GeneratedGraph } from "@/utils/graph/graphGenerator";
-import { buildRun } from "@/utils/visualization/buildRun";
+import { generateAStarGraph, generateCycleWithDeadEnd, generateWeighted, type GeneratedGraph } from "@/utils/graph/graphGenerator";
+import { buildRun, nodeInfo } from "@/utils/visualization/buildRun";
 import { FRESH_ALGORITHMS, freshGraph } from "@/utils/visualization/freshGraph";
 import {
   accepted, applyEvent, asks, CATALOGUE, changes, choiceName, clue, edgeQuestion, edgeQuestions, edgeReply, emptyFrame, familyOf, frameAt, GAP, hint,
@@ -28,12 +29,14 @@ import {
 } from ".";
 import { nid } from "../traceHelpers";
 import { graphFacts, unmetNeed } from "../facts";
-import { asDag, asUndirected, largeGraph, random, randomGraphs, withNegativeWeights, type RandomGraph } from "./__tests__/randomGraphs";
+import {
+  asDag, asUndirected, largeGraph, random, randomGraphs, withNegativeWeights, withoutZeroWeights, withPositions, type RandomGraph,
+} from "./__tests__/randomGraphs";
 import {
   bruteForceDistances, hasCycle, hasReachableNegativeCycle, hopCounts, isTopologicalOrder, kruskalWeight, primForest, reachable,
 } from "./__tests__/oracles";
 import {
-  addsLightestCrossingEdge, bfsDepthNeverDecreases, decisionsAreHonest, dfsTimesNest, doneStaysDone, edgeClassesMatchTimes, groupsOnlyIncrease, oneChangePerStep,
+  addsLightestCrossingEdge, aStarIsTruthful, bfsDepthNeverDecreases, decisionsAreHonest, dfsTimesNest, doneStaysDone, edgeClassesMatchTimes, groupsOnlyIncrease, oneChangePerStep,
   kahnReadyIsExact, keyMomentsMatchEvents, kruskalGroupsAreTrue, pointsAtPseudocode, parentLinksFormTree, relaxOnlyLowers, settlesOnceInOrder, storageLightsTheStep, type Rule,
 } from "./__tests__/rules";
 
@@ -44,12 +47,18 @@ const undirectedSuite = suite.map(asUndirected);
 const signedSuite = [...suite, ...suite.map(withNegativeWeights)];
 /** Topological sort refuses any graph but a DAG, so it runs on the suite made one. */
 const dagSuite = suite.map(asDag);
+/**
+ * A* reads the layout, so it runs on the suite with every node placed; and again with no edge at 0,
+ * as one zero-weight edge makes every guess 0 (it then runs like Dijkstra's).
+ */
+const aStarSuite = [...suite.map(withPositions), ...suite.map(withPositions).map(withoutZeroWeights)];
 /** Kruskal's refuses directed edges too; negative weights are fine, so it runs on those as well. */
 const kruskalSuite = [...undirectedSuite, ...undirectedSuite.map(withNegativeWeights)];
 
 /** Algorithms on the event engine, with the graphs they run on and the rules their event streams obey. */
 const ported: Array<{ adapter: AlgorithmAdapter; graphs: RandomGraph[]; rules: Record<string, Rule> }> = [
   { adapter: dijkstraAdapter, graphs: suite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, relaxOnlyLowers, settlesOnceInOrder } },
+  { adapter: aStarAdapter, graphs: aStarSuite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, relaxOnlyLowers, aStarIsTruthful } },
   { adapter: bellmanFordAdapter, graphs: signedSuite, rules: { pointsAtPseudocode, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, relaxOnlyLowers } },
   { adapter: bfsAdapter, graphs: suite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, bfsDepthNeverDecreases } },
   { adapter: bfsPathfindingAdapter, graphs: suite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, bfsDepthNeverDecreases } },
@@ -117,6 +126,39 @@ const oracles: Record<string, Oracle> = {
     }
     expect(answer?.cost, `${at}: route cost`).toBe(best.get(end));
     expect(expectRealRoute(at, input, answer?.path ?? []), `${at}: route weight`).toBe(best.get(end));
+  },
+
+  /**
+   * A*'s route costs what the cheapest route does, along real edges; every node it settled had
+   * f = g + h no more than that cost; and when it says Dijkstra's would settle more nodes, Dijkstra's
+   * does (at least that many when its ties decide), and when it says nothing, Dijkstra's settles no more.
+   */
+  astar(at, input, events) {
+    const best = bruteForceDistances(input);
+    const end = input.endNodeId!;
+    const answer = answerOf(events, "route");
+    if (!best.has(end)) {
+      expect(answer?.path, `${at}: no route exists`).toBeNull();
+      return;
+    }
+    const cost = best.get(end)!;
+    expect(answer?.cost, `${at}: route cost`).toBe(cost);
+    expect(expectRealRoute(at, input, answer?.path ?? []), `${at}: route weight`).toBe(cost);
+    const guess = events.find((e) => e.type === "guess");
+    const h = new Map(guess?.type === "guess" ? guess.guesses.map(({ node, value }) => [node, value]) : []);
+    const settled = events.filter((e) => e.type === "settle");
+    for (const e of settled) expect(e.value! + h.get(e.node)!, `${at}: f of ${e.node}`).toBeLessThanOrEqual(cost);
+    const closer = [...best].filter(([id, d]) => id !== end && d < cost).length + 1;
+    const dijkstra = settledIn(dijkstraAdapter.events(input)).length;
+    if (answer?.fewer) {
+      expect(answer.fewer.settled, `${at}: A* settled`).toBe(settled.length);
+      expect(answer.fewer.dijkstra, `${at}: Dijkstra's settles`).toBe(closer);
+      expect(answer.fewer.settled, `${at}: fewer`).toBeLessThan(closer);
+      if (answer.fewer.atLeast) expect(dijkstra, `${at}: Dijkstra's settles at least`).toBeGreaterThanOrEqual(closer);
+      else expect(dijkstra, `${at}: Dijkstra's settles exactly`).toBe(closer);
+    } else {
+      expect(settled.length, `${at}: no fewer than Dijkstra's`).toBeGreaterThanOrEqual(closer);
+    }
   },
 
   "bellman-ford"(at, input, events) {
@@ -226,6 +268,9 @@ function oracleCheck(adapter: AlgorithmAdapter, graphs: RandomGraph[]) {
 
 describe("oracle check", () => {
   it("Dijkstra's distances and route match brute-force shortest paths", () => oracleCheck(dijkstraAdapter, suite));
+
+  it("A*'s route matches brute-force shortest paths, every node it settles has f no more than the route's cost, and its count against Dijkstra's is true", () =>
+    oracleCheck(aStarAdapter, aStarSuite));
 
   it("Bellman-Ford's route matches brute-force shortest paths, and it reports a negative cycle exactly when one is reachable", () =>
     oracleCheck(bellmanFordAdapter, signedSuite));
@@ -420,6 +465,23 @@ function missedEdge(graph: ReturnType<typeof named>, picks: string) {
 
 const firstOptionOf: ChoicePolicy = ({ options }) => options[0];
 
+/** The lettered graph with its nodes placed, as "A0,100 B0,200 …" (for A*, whose guesses read the layout). */
+function placed(graph: ReturnType<typeof named>, spots: string) {
+  const at = new Map(spots.split(" ").map((s) => {
+    const [, name, x, y] = /^(\w)(-?\d+),(-?\d+)$/.exec(s)!;
+    return [graph.id(name), { x: Number(x), y: Number(y) }] as const;
+  }));
+  return { ...graph, input: { ...graph.input, nodes: graph.input.nodes.map((n) => ({ ...n, ...at.get(n.id) })) } };
+}
+
+/** The graph A* opens with (`generateAStarGraph`), lettered A to G (ids 1 to 7), placed as the app places it. */
+function aStarGraph() {
+  const { nodes, edges } = generateAStarGraph();
+  const adjacencyList = new Map<number, EdgeInfo[]>([...edges].map(([id, list]) => [id, list.map((e): EdgeInfo => ({ from: e.from, to: e.to, weight: e.weight, type: "undirected" }))]));
+  const input: AlgorithmInput = { adjacencyList, nodes: nodeInfo(nodes), startNodeId: 1, endNodeId: 7 };
+  return { input, id: (name: string) => name.charCodeAt(0) - 64, label: (n: number) => String.fromCharCode(64 + n) };
+}
+
 describe("steering check: the misconception catalogue", STEERING, () => {
   const route = named("A-B:4 A-C:2 C-B:1 B-D:5 C-E:9 D-E:2 D-F:3 E-F:6", "A", "F");
 
@@ -435,6 +497,80 @@ describe("steering check: the misconception catalogue", STEERING, () => {
     // A is the start; B at 10, C at 12, D at 14, E at 15; F hangs off C by an edge of 4 (16 in all).
     expect(missed(dijkstraAdapter, named("A-C:12 C-F:4 A-B:10 A-D:14 A-E:15", "A", "F"), "A B C D F").kind).toBe("edge-weight");
     expect(missed(dijkstraAdapter, route, "A C B E").kind).toBe("farther");
+  });
+
+  it("A*: a node already settled, an unreached one, the lowest g (Dijkstra's habit), the lowest guess (greedy), a neighbour of the node just taken, label order, and a higher f", () => {
+    const graph = aStarGraph();
+    const [B, D, F] = [2, 4, 6].map(nid);
+    expect(missed(aStarAdapter, graph, "A A").kind).toBe("final");
+    expect(missed(aStarAdapter, graph, "A G").kind).toBe("unreached");
+    // After A: B and C are nearest the start (g 3) but lead away from G; D and E tie at f 8.
+    expect(missed(aStarAdapter, graph, "A B")).toEqual({
+      kind: "habit", text: `${B} has the lowest g, but A* adds the guess of what is left — ${D} has f = 4 + 4 = 8, ${B} has f = 3 + 8 = 11`,
+    });
+    // After D: F looks closest to G (h 2), but its g of 8 puts E (f 8) ahead.
+    expect(missed(aStarAdapter, graph, "A D F")).toEqual({
+      kind: "greedy", text: `${F} looks closest to the target, with the lowest guess, but A* adds the cost so far — ${nid(5)} has f = 4 + 4 = 8, ${F} has f = 8 + 2 = 10`,
+    });
+    const nextDoor = placed(named("A-B:2 A-C:3 B-D:3 B-E:3 C-E:3 D-E:5", "A", "E"), "A0,0 B200,0 C100,200 D400,200 E100,100");
+    expect(missed(aStarAdapter, nextDoor, "A B D").kind).toBe("neighbour");
+    const byName = placed(named("A-B:3 A-E:4 B-C:3 B-D:3 B-E:2 C-D:2 D-E:2", "A", "E"), "A100,0 B200,200 C300,100 D100,200 E0,200");
+    expect(missed(aStarAdapter, byName, "A B C").kind).toBe("label-order");
+    const higher = placed(named("A-B:3 A-C:4 A-E:4 B-C:4 C-E:3 D-E:4", "A", "E"), "A0,100 B0,200 C200,100 D0,0 E200,0");
+    expect(missed(aStarAdapter, higher, "A C")).toEqual({
+      kind: "higher", text: `${nid(3)} has f = 4 + 1 = 5, but ${nid(5)} has f = 4 + 0 = 4 — A* always takes the waiting node with the lowest f`,
+    });
+  });
+
+  it("A*: with every guess 0 (a zero-weight edge), a pick with a higher g is never said to look closest", () => {
+    const zero = placed(named("A-B:2 B-C:0 A-D:3 D-C:2", "A", "C"), "A-200,0 B0,-100 C200,0 D0,100");
+    expect(missed(aStarAdapter, zero, "A D")).toEqual({
+      kind: "higher", text: `${nid(4)} has f = 3 + 0 = 3, but ${nid(2)} has f = 2 + 0 = 2 — A* always takes the waiting node with the lowest f`,
+    });
+  });
+
+  it("A* on random graphs: a pick is said to look closest to the target only when its guess is lower than every other waiting node's, never on a tie", () => {
+    let greedy = 0;
+    let tied = 0;
+    for (const { seed, input } of aStarSuite) {
+      const run = (choose: ChoicePolicy) => aStarAdapter.events(input, choose);
+      const events = run(firstOptionOf);
+      events.forEach((event, at) => {
+        if (event.type !== "decide") return;
+        const frame = frameAt(events, at);
+        const h = (id: number) => frame.guesses.get(id) ?? 0;
+        const waiting = frame.queue.map((item) => item.id);
+        const decision = events.slice(0, at).filter((e) => e.type === "decide").length;
+        for (const pick of waiting.filter((id) => !event.options.includes(id))) {
+          const { kind } = misconception("astar", events, { choice: pick, decision, event: at, decide: event }, input.adjacencyList);
+          const lowest = waiting.every((id) => id === pick || h(pick) < h(id));
+          if (h(pick) === h(event.options[0])) {
+            tied += 1;
+            expect(kind, `seed ${seed}: ${pick} at event ${at}, guess tied with ${event.options[0]}`).not.toBe("greedy");
+          }
+          if (kind !== "greedy") continue;
+          greedy += 1;
+          expect(lowest, `seed ${seed}: ${pick} at event ${at} is named greedy`).toBe(true);
+        }
+      });
+    }
+    expect(greedy, "greedy picks named").toBeGreaterThan(20);
+    expect(tied, "wrong picks whose guess ties the right node's").toBeGreaterThan(50);
+  });
+
+  it("A*: a tie accepts either node, then the clue, then the hint naming both", () => {
+    const graph = aStarGraph();
+    const run = (choose: ChoicePolicy) => aStarAdapter.events(graph.input, choose);
+    const events = run(firstOptionOf);
+    const at = events.map((e, i) => (e.type === "decide" ? i : -1)).filter((i) => i >= 0)[1];
+    const decision = events[at] as DecideEvent;
+    const frame = frameAt(events, at);
+    const [D, E] = [4, 5].map(nid);
+    expect(decision.options).toEqual([4, 5]);
+    expect(steer(run, [1, 5]).rejected, "E is accepted too").toBeNull();
+    expect(accepted(decision, 5, frame, "astar")).toBe(`Yes, ${E} — ${D} works too, and the run follows your pick`);
+    expect(clue("astar", decision, frame)).toBe("A hint: the waiting node with the lowest f wins — f is the cost so far, g, plus the guess of what is left, h");
+    expect(hint("astar", decision, frame)).toBe(`A hint: A* can take ${D} or ${E} here`);
   });
 
   it("Prim's: a node already in the tree, a neighbour of the node just added, label order, and a dearer edge", () => {
@@ -641,7 +777,7 @@ const everySteeredRun = (run: (choose: ChoicePolicy) => AlgorithmEvent[]) => new
  * node just come from; Kruskal's loop-closing edge costs no more than the edge to add.
  */
 const LURE_KINDS: Record<string, string[]> = {
-  dijkstra: ["neighbour"], prims: ["neighbour"], bfs: ["other-parent"], dfs: ["wide"],
+  dijkstra: ["neighbour"], astar: ["habit", "greedy"], prims: ["neighbour"], bfs: ["other-parent"], dfs: ["wide"],
   "cycle-detection": ["finished", "followed", "came-in", "wrong-way"],
   "topological-sort": ["next-door", "label-order"],
   kruskal: ["loop"],
@@ -723,7 +859,7 @@ describe("steering check: fresh graphs", STEERING, () => {
         const edges = [...input.adjacencyList.values()].flat();
         expect(ids.length >= 5 && ids.length <= 8, `seed ${seed}: ${ids.length} nodes`).toBe(true);
         // Weighted graphs keep to 2 and up: the canvas leaves a weight of 1 unwritten.
-        const least = id === "dijkstra" || id === "prims" || id === "kruskal" ? 2 : 0;
+        const least = id === "dijkstra" || id === "astar" || id === "prims" || id === "kruskal" ? 2 : 0;
         expect(edges.every((e) => e.weight >= least), `seed ${seed}: weights`).toBe(true);
         if (id === "prims" || id === "kruskal") {
           expect(edges.every((e) => e.type === "undirected"), `seed ${seed}: undirected`).toBe(true);
@@ -838,6 +974,26 @@ interface Lettered {
   edgeList: string;
   /** How a node is named in the transcript (a letter by default). */
   label?: (id: number) => string;
+  /** Where the nodes sit, when the run reads the layout (A*), as the transcript says it. */
+  layout?: string;
+}
+
+/** The graph with its nodes at `spots`, in node order (A*'s guesses read the layout). */
+function spotted({ input, edgeList }: Lettered, spots: Array<[number, number]>): Lettered {
+  const nodes = input.nodes.map((n, i) => ({ ...n, x: spots[i][0], y: spots[i][1] }));
+  const layout = nodes.map((n) => `${LABELS[n.id]} (${n.x}, ${n.y})`).join(", ");
+  return { input: { ...input, nodes }, edgeList, layout };
+}
+
+/** A graph the app makes, as the app gives it to A*: placed as a link places it (`nodeInfo`), named by label or number. */
+function appPlaced({ nodes, edges }: GeneratedGraph, start: number, end: number): Lettered {
+  const adjacencyList = new Map<number, EdgeInfo[]>([...edges].map(([id, list]) => [id, list.map((e): EdgeInfo => ({ from: e.from, to: e.to, weight: e.weight, type: e.type === "directed" ? "directed" : "undirected" }))]));
+  const label = (id: number) => nodes.find((n) => n.id === id)?.label || String(id);
+  const listed = [...edges.values()].flat().filter((e) => e.type === "directed" || e.from < e.to);
+  const edgeList = listed.map((e) => `${label(e.from)}${e.type === "directed" ? "→" : "–"}${label(e.to)} ${e.weight}`).join(", ");
+  const info = nodeInfo(nodes);
+  const layout = info.map((n) => `${label(n.id)} (${n.x}, ${n.y})`).join(", ");
+  return { input: { adjacencyList, nodes: info, startNodeId: start, endNodeId: end }, edgeList, label, layout };
 }
 
 /**
@@ -882,14 +1038,14 @@ const experiment = ({ limits }: LiveConfig, on: boolean) => fromLanding(limits.e
  * order (forced ones included), and the transcript names them.
  */
 function transcript(
-  adapter: AlgorithmAdapter, title: string, { input, edgeList, label = (id) => LABELS[id] }: Lettered, narrated = true, picks?: number[],
+  adapter: AlgorithmAdapter, title: string, { input, edgeList, label = (id) => LABELS[id], layout }: Lettered, narrated = true, picks?: number[],
 ) {
   const plain = (message: string) => message.replace(/\{n:(\d+)\}/g, (_, id) => label(Number(id)));
   const events = picks ? steer((choose) => adapter.events(input, choose), picks).events : eventsOf(adapter, input);
   const ends = input.endNodeId === undefined ? "" : ` to ${label(input.endNodeId)}`;
   // Topological sort and Kruskal's work on the whole graph: the node tapped to start them changes nothing.
   const from = adapter.metadata.id === "topological-sort" || adapter.metadata.id === "kruskal" ? "" : `From ${label(input.startNodeId)}${ends}. `;
-  const lines = [`## ${title}`, "", `${from}Edges: ${edgeList}`];
+  const lines = [`## ${title}`, "", `${from}Edges: ${edgeList}`, ...(layout ? ["", `Nodes at ${layout}`] : [])];
   // Kruskal's picks are edges, by their place in its list.
   const list = events.find((e) => e.type === "edges")?.edges ?? [];
   const pickName = (pick: number) => (picksEdges(adapter.metadata.id) ? `${label(list[pick].from)} – ${label(list[pick].to)}` : label(pick));
@@ -956,6 +1112,32 @@ describe("golden narration", () => {
       transcript(dijkstraAdapter, "Parallel edges that cost the same", lettered([[0, 1, 3], [0, 2, 1], [2, 1, 9], [2, 1, 9], [2, 3, 1], [2, 3, 4], [2, 3, 4]], 4, 0, 1)),
     );
     await expect(text).toMatchFileSnapshot("./__golden__/dijkstra.md");
+  });
+
+  it("A*", async () => {
+    const standard = appPlaced(generateAStarGraph(), 1, 7);
+    const text = golden(
+      "A*",
+      // After A, D and E tie at f 8; B and C are nearest the start but lead away from G.
+      transcript(aStarAdapter, "Standard graph: the one the app opens with", standard),
+      transcript(aStarAdapter, "Standard graph, the tie steered to E", standard, true, [1, 5]),
+      transcript(
+        aStarAdapter, "A zero-weight edge: every guess is 0, so it runs like Dijkstra's",
+        spotted(lettered([[0, 1, 2], [1, 2, 0], [0, 3, 3], [3, 2, 2]], 4, 0, 2), [[-200, 0], [0, -100], [200, 0], [0, 100]]),
+      ),
+      transcript(aStarAdapter, "No route", spotted(lettered([[0, 1, 3], [2, 1, 1]], 3, 0, 2, { directed: true }), [[-150, 0], [0, 0], [150, 0]])),
+      transcript(
+        aStarAdapter, "A negative edge",
+        spotted(lettered([[0, 1, 2], [0, 2, 5], [2, 1, -4], [1, 3, 1]], 4, 0, 3, { directed: true }), [[-150, 0], [0, -100], [0, 100], [150, 0]]),
+      ),
+      transcript(aStarAdapter, "Start is the destination", spotted(lettered([[0, 1, 3]], 2, 0, 0), [[0, 0], [150, 0]])),
+      transcript(
+        aStarAdapter, "Mixed edges: one-way and two-way",
+        spotted(lettered([[0, 1, 3, "undirected"], [1, 2, 2, "directed"], [0, 3, 2, "directed"], [3, 2, 4, "undirected"]], 4, 0, 2), [[-150, 0], [0, -100], [150, 0], [0, 100]]),
+      ),
+      transcript(aStarAdapter, "The Weighted graph the app generates", appPlaced(generateWeighted(), 1, 12)),
+    );
+    await expect(text).toMatchFileSnapshot("./__golden__/astar.md");
   });
 
   it("Bellman-Ford", async () => {

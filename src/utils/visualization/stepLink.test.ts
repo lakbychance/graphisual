@@ -15,7 +15,7 @@ import { steerRun, takenAt } from "./runIt";
 import type { Run } from "./runView";
 import { decodeStepLink, encodeStepLink, linkToStep, needsDestination, type Moment } from "./stepLink";
 
-const ALGORITHMS = ["dijkstra", "bellman-ford", "bfs", "dfs", "bfs-pathfinding", "dfs-pathfinding", "cycle-detection", "prims", "kruskal"];
+const ALGORITHMS = ["dijkstra", "astar", "bellman-ford", "bfs", "dfs", "bfs-pathfinding", "dfs-pathfinding", "cycle-detection", "prims", "kruskal"];
 
 /** Prim's and Kruskal's refuse directed edges, so they run on the graphs drawn undirected. */
 const UNDIRECTED = new Set(["prims", "kruskal"]);
@@ -270,6 +270,7 @@ describe("step link: malformed input", () => {
     expect(moment.step).toBe(3);
     expect(open("algorithm=cycle-detection&from=1&step=12")!.step).toBe(12);
     expect(open("algorithm=kruskal&from=A&step=7")!.step).toBe(7);
+    expect(open("algorithm=astar&from=A&to=G&step=8")!.step).toBe(8);
   });
 
   it.each(["bfs", "dfs", "bfs-pathfinding", "dfs-pathfinding", "prims"])(

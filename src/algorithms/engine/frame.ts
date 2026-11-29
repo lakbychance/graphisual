@@ -44,6 +44,8 @@ export interface Frame {
   loop: { from: number; to: number } | null;
   /** A depth-first search's discovery and finish times, per node it has visited. */
   times: ReadonlyMap<number, DepthFirstTimes>;
+  /** A*'s guess of each node's remaining cost to the target (its h), from its `guess` event. */
+  guesses: ReadonlyMap<number, number>;
   /** Kruskal's list of edges, cheapest first (see `EdgesEvent`); its other fields name edges by their place in it. */
   edgeList: readonly WeightedEdge[];
   /** Kruskal's: what became of each edge it has looked at, by its place in `edgeList`. */
@@ -67,6 +69,7 @@ export const emptyFrame: Frame = {
   edgeClass: new Map(),
   loop: null,
   times: new Map(),
+  guesses: new Map(),
   edgeList: [],
   edgeState: new Map(),
   groups: new Map(),
@@ -84,6 +87,9 @@ export function applyEvent(frame: Frame, event: AlgorithmEvent): Frame {
       break;
     case "count":
       next.dist = new Map([...frame.dist, ...event.counts.map(({ node, value }) => [node, value] as const)]);
+      break;
+    case "guess":
+      next.guesses = new Map(event.guesses.map(({ node, value }) => [node, value]));
       break;
     case "edges":
       next.edgeList = event.edges;

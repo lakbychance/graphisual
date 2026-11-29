@@ -62,6 +62,7 @@ function toFollow(events: readonly AlgorithmEvent[], at: number, node: number, g
  */
 export const CATALOGUE = {
   dijkstra: ["final", "unreached", "neighbour", "edge-weight", "label-order", "farther", "other"],
+  astar: ["final", "unreached", "habit", "greedy", "neighbour", "label-order", "higher", "other"],
   prims: ["in-tree", "unreached", "neighbour", "label-order", "dearer", "other"],
   bfs: ["visited", "unseen", "deeper", "other-parent", "other"],
   dfs: ["visited", "unseen", "wide", "other"],
@@ -77,6 +78,7 @@ export type MisconceptionKind = (typeof CATALOGUE)[Family][number];
 export const familyOf = (algorithmId: string): Family | null => {
   switch (algorithmId) {
     case "dijkstra":
+    case "astar":
     case "prims":
     case "cycle-detection":
     case "topological-sort":
@@ -114,13 +116,14 @@ export function choiceName(algorithmId: string, frame: Frame, choice: number): s
 
 /** Who takes the next node, mid-sentence. */
 const NAME: Record<Family, string> = {
-  dijkstra: "Dijkstra", prims: "Prim's", bfs: "BFS", dfs: "DFS", "cycle-detection": "the search", "topological-sort": "the sort",
+  dijkstra: "Dijkstra", astar: "A*", prims: "Prim's", bfs: "BFS", dfs: "DFS", "cycle-detection": "the search", "topological-sort": "the sort",
   kruskal: "Kruskal's",
 };
 
 /** What each algorithm takes, for the fallback. */
 const RULE: Record<Family, string> = {
   dijkstra: "Dijkstra always takes the waiting node closest to the start",
+  astar: "A* always takes the waiting node with the lowest f, its g plus its guess h",
   prims: "Prim's always adds the node joined to the tree by the cheapest edge",
   bfs: "BFS always takes the node at the front of the queue",
   dfs: "DFS always takes the node on top of the stack",
@@ -139,6 +142,8 @@ export function question(algorithmId: string, decision: DecideEvent, frame: Fram
   switch (family) {
     case "dijkstra":
       return "Which node does Dijkstra take next?";
+    case "astar":
+      return "Which node does A* take next?";
     case "prims":
       return "Which node does Prim's add to the tree next?";
     case "bfs":
@@ -168,6 +173,7 @@ export function accepted(decision: DecideEvent, pick: number, frame: Frame, algo
 /** Each algorithm's rule, put as a clue. */
 const CLUE: Record<Family, string> = {
   dijkstra: "the closest waiting node wins — closest to the start, counting the whole route",
+  astar: "the waiting node with the lowest f wins — f is the cost so far, g, plus the guess of what is left, h",
   prims: "the cheapest edge leaving the tree wins — from whichever tree node it leaves",
   bfs: "first in, first out — the node at the front of the queue goes next, or one that joined with it",
   dfs: "last in, first out — the newest node on the stack goes next, or one pushed with it",
@@ -287,6 +293,43 @@ function priority(tree: boolean): Classify {
       : { kind: "farther", text: `${P} is at ${num(value)}, but ${O} is closer at ${num(best)} — Dijkstra always takes the closest node in the queue` };
   };
 }
+
+/**
+ * A*: a node already settled; one not reached yet; one with the lowest g, though the guess puts
+ * another ahead (Dijkstra's habit); one whose guess is lower than every other waiting node's, though
+ * its g puts another ahead (the greedy pick: closest-looking to the target); a neighbour of the node
+ * just taken, while a node elsewhere has a lower f; the node first by name; or any other with a higher
+ * f. Each says both f's.
+ */
+const aStar: Classify = ({ frame, pick, decision, graph, label }) => {
+  const P = nid(pick);
+  if (frame.settled.includes(pick)) return { kind: "final", text: `${P} is already settled, so its g can't get any lower — A* never takes a node twice` };
+  const queue = waiting(frame);
+  if (!queue.includes(pick)) {
+    return { kind: "unreached", text: `Nothing has reached ${P} yet, so its g is still ∞ — A* only takes a node waiting in the queue` };
+  }
+  const g = (id: number) => frame.dist.get(id) as number;
+  const h = (id: number) => frame.guesses.get(id) ?? 0;
+  const f = (id: number) => `${num(g(id))} + ${num(h(id))} = ${num(g(id) + h(id))}`;
+  const [first] = decision.options;
+  const O = nid(first);
+  const both = `${O} has f = ${f(first)}, ${P} has f = ${f(pick)}`;
+  if (queue.every((id) => g(pick) <= g(id))) {
+    return { kind: "habit", text: `${P} has the lowest g, but A* adds the guess of what is left — ${both}` };
+  }
+  // Only a guess lower than every other waiting node's looks closest: on a tie (every guess 0, say) nothing does.
+  if (queue.every((id) => id === pick || h(pick) < h(id))) {
+    return { kind: "greedy", text: `${P} looks closest to the target, with the lowest guess, but A* adds the cost so far — ${both}` };
+  }
+  const current = frame.current;
+  if (current !== null && leadsTo(graph, current, pick) && decision.options.some((o) => !leadsTo(graph, current, o))) {
+    return { kind: "neighbour", text: `${P} is next to ${nid(current)}, but A* weighs every node in the queue — ${both}` };
+  }
+  if (queue.length > 1 && firstByName(queue, label) === pick) {
+    return { kind: "label-order", text: `${P} comes first by name, but A* goes by f — ${both}` };
+  }
+  return { kind: "higher", text: `${P} has f = ${f(pick)}, but ${O} has f = ${f(first)} — A* always takes the waiting node with the lowest f` };
+};
 
 /** How many edges from the start a waiting or visited node is, along the links that found it. */
 function depth(frame: Frame, id: number): number {
@@ -434,6 +477,7 @@ function treePath(frame: Frame, from: number, to: number): number[] {
 
 const CLASSIFY: Record<Family, Classify> = {
   dijkstra: priority(false),
+  astar: aStar,
   prims: priority(true),
   bfs,
   dfs,

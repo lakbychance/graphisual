@@ -4,7 +4,8 @@
  *
  * Each graph is 5 to 8 nodes, lettered A, B, C… from the start on the left, laid out in columns so
  * no node overlaps another and no edge crosses another or runs through a node. It is valid input for
- * its algorithm (weights 2 to 9, as the canvas leaves a weight of 1 unwritten; Prim's and Kruskal's
+ * its algorithm (weights 2 to 9, as the canvas leaves a weight of 1 unwritten, A*'s about each edge's
+ * length, its destination in the last column; Prim's and Kruskal's
  * undirected and connected, Kruskal's weights 2 to 5 so some are equal; the destination reachable;
  * topological sort's a DAG, every edge pointing rightwards or down a column), and whatever the
  * learner picks, every run of it meets at
@@ -19,6 +20,7 @@ import {
   asks, familyOf, frameAt, misconception, picksEdges, steer, type AlgorithmEvent, type ChoicePolicy, type DecideEvent, type MisconceptionKind, type RunGraph,
 } from "../../algorithms/engine";
 import { graphFromSpec, type GeneratedGraph, type GraphSpec } from "../graph/graphGenerator";
+import { nodeInfo } from "./buildRun";
 
 /** A fresh graph and where its run starts (and ends, for the algorithms that need a destination). */
 export interface FreshGraph {
@@ -29,7 +31,7 @@ export interface FreshGraph {
 
 /** The algorithms Run it offers, which fresh graphs are made for. */
 export const FRESH_ALGORITHMS = [
-  "dijkstra", "prims", "bfs", "dfs", "bfs-pathfinding", "dfs-pathfinding", "cycle-detection", "topological-sort", "kruskal",
+  "dijkstra", "astar", "prims", "bfs", "dfs", "bfs-pathfinding", "dfs-pathfinding", "cycle-detection", "topological-sort", "kruskal",
 ] as const;
 
 /**
@@ -41,10 +43,13 @@ export const FRESH_ALGORITHMS = [
  * Topological sort's are a node the one just placed points at, though something else still points
  * into it, and the node that comes first by name though something points into it. Kruskal's is an
  * edge that would close a loop though it costs no more than the edge to add: one already skipped, or
- * one still to come at the same weight.
+ * one still to come at the same weight. A*'s are a node with the lowest g, though the guess puts
+ * another ahead (Dijkstra's habit), and the node that looks closest to the target, though the cost
+ * so far puts another ahead (greedy).
  */
 const LURES: Record<string, readonly MisconceptionKind[]> = {
   dijkstra: ["neighbour"],
+  astar: ["habit", "greedy"],
   prims: ["neighbour"],
   bfs: ["other-parent"],
   dfs: ["wide"],
@@ -154,17 +159,20 @@ const lettered = (points: Point[]): GraphSpec["nodes"] => points.map((p, i) => (
  * further on), then some more edges between neighbouring columns and down a column, where they draw
  * cleanly. `apartSecond` keeps the second column's nodes unjoined (DFS: each waits from the start).
  * `directed` points every edge rightwards or down a column, so there is no loop. `columns` sets the
- * column sizes instead (left to right). Weights run from 2 to `heaviest`.
+ * column sizes instead (left to right). Weights run from 2 to `heaviest`; `alongLength` makes each
+ * about its edge's length (a unit per 60, give or take, 2 to 9), so straight-line guesses matter (A*).
  */
-function layered(rand: Rand, { weighted, apartSecond, directed = false, columns: sizes, heaviest = 9 }: {
-  weighted: boolean; apartSecond: boolean; directed?: boolean; columns?: number[]; heaviest?: number;
+function layered(rand: Rand, { weighted, apartSecond, directed = false, columns: sizes, heaviest = 9, alongLength = false }: {
+  weighted: boolean; apartSecond: boolean; directed?: boolean; columns?: number[]; heaviest?: number; alongLength?: boolean;
 }) {
   const columns = (sizes ?? [1, 2, 2 + int(rand, 2), int(rand, 3)]).filter((n) => n > 0);
   const points = place(columns);
   const first = columns.map((_, c) => columns.slice(0, c).reduce((a, b) => a + b, 0));
-  const weight = () => (weighted ? 2 + int(rand, heaviest - 1) : 1);
+  const weight = (a: Point, b: Point) => !weighted ? 1
+    : alongLength ? Math.min(9, Math.max(2, Math.floor(Math.hypot(a.x - b.x, a.y - b.y) / 60) + int(rand, 3)))
+    : 2 + int(rand, heaviest - 1);
   const edges: GraphSpec["edges"] = [];
-  const join = (from: number, to: number) => edges.push({ from, to, weight: weight(), directed });
+  const join = (from: number, to: number) => edges.push({ from, to, weight: weight(points[from], points[to]), directed });
 
   for (let c = 1; c < columns.length; c++) {
     parentsOf(rand, columns[c], columns[c - 1]).forEach((p, i) => join(first[c - 1] + p, first[c] + i));
@@ -253,6 +261,11 @@ function shapeFor(algorithmId: string, rand: Rand, loop: Loop): Shape {
       const { nodes, edges } = layered(rand, { weighted: true, apartSecond: false });
       return { spec: { nodes, edges }, from: 0, to: null };
     }
+    case "astar": {
+      // The destination: a node in the last column, so the guesses point the run rightwards.
+      const { nodes, edges, last, count } = layered(rand, { weighted: true, apartSecond: false, alongLength: true });
+      return { spec: { nodes, edges }, from: 0, to: last + int(rand, count - last) };
+    }
     case "kruskal": {
       // Weights 2 to 5, so edges often cost the same.
       const { nodes, edges } = layered(rand, { weighted: true, apartSecond: false, heaviest: 5 });
@@ -280,7 +293,7 @@ function shapeFor(algorithmId: string, rand: Rand, loop: Loop): Shape {
 function inputOf({ nodes, edges }: GeneratedGraph, from: number, to: number | null): AlgorithmInput {
   const adjacencyList = new Map<number, EdgeInfo[]>();
   edges.forEach((list, id) => adjacencyList.set(id, list.map((e) => ({ from: e.from, to: e.to, weight: e.weight, type: e.type as EdgeInfo["type"] }))));
-  return { adjacencyList, nodes: nodes.map((n) => ({ id: n.id, label: n.label })), startNodeId: from, endNodeId: to ?? undefined };
+  return { adjacencyList, nodes: nodeInfo(nodes), startNodeId: from, endNodeId: to ?? undefined };
 }
 
 /** Dijkstra: the farthest node from the start (the last a full run would take), the latest one on a tie. */

@@ -113,9 +113,10 @@ const edgeLabel = (nodes: readonly GraphNode[], { from, to }: { from: number; to
  * value struck through on the row this step changed, or the queue / stack the run keeps. Topological
  * sort shows the order so far and the ready list over a table of the edges still pointing into each node.
  * Kruskal's shows its groups (`groupsLine`) and its tree's total over its list of edges, cheapest
- * first, each marked added or skipped once looked at, the step's edge lit. Short of a roomy screen
- * (`ROOMY_SCREEN`) both sorts show only their key lines, in full, and leave the table to roomy
- * screens (D73); when the lines run past the page, the page scrolls, fading at its foot while more
+ * first, each marked added or skipped once looked at, the step's edge lit. A* shows its queue by f
+ * (each waiting node with its f, lowest first) and the node it works on, over a table of each node's
+ * g, guess h, f = g + h and the node its g came from. Short of a roomy screen (`ROOMY_SCREEN`) these
+ * three show only their key lines, in full, and leave the table to roomy screens (D73); when the lines run past the page, the page scrolls, fading at its foot while more
  * sits below (`fadeWhileMore`).
  */
 export function StateView({ run, index, nodes }: { run: Run; index: number; nodes: GraphNode[] }) {
@@ -161,6 +162,55 @@ export function StateView({ run, index, nodes }: { run: Run; index: number; node
                     <td>{edgeLabel(nodes, edge)}</td>
                     <td className="gs-value">{num(edge.weight)}</td>
                     <td className="nb-table-status">{state ?? ""}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+  if (run.algorithmId === "astar") {
+    const frame = frameAt(run.events, index < 0 ? 0 : run.ends[index]);
+    const badges = runMarksAt(run, index).nodes;
+    const roles = rolesAt(run, index);
+    const h = (id: number) => frame.guesses.get(id) ?? 0;
+    const f = (id: number) => (frame.dist.get(id) ?? Infinity) + h(id);
+    const byName = (a: number, b: number) => label(a).localeCompare(label(b), undefined, { numeric: true });
+    const queue = frame.queue.map((item) => item.id).sort((a, b) => f(a) - f(b) || byName(a, b));
+    const current = [...roles].find(([, role]) => role === "current")?.[0];
+    const keyLines = (
+      <dl className="nb-sort-lists" ref={roomy ? undefined : lines}>
+        <dt className="gs-label">Queue by f</dt>
+        <dd>{queue.length === 0 ? "–" : queue.map((id) => `${label(id)} ${num(f(id))}`).join(", ")}</dd>
+        <dt className="gs-label">Current</dt>
+        <dd>{current === undefined ? "–" : label(current)}</dd>
+      </dl>
+    );
+    // Short of a roomy screen, only the key lines, in full (D73): the sentence gives the sums and the graph each g.
+    if (!roomy) return keyLines;
+    const rows = [...nodes].sort((a, b) => byName(a.id, b.id));
+    return (
+      <div className="nb-sort">
+        {keyLines}
+        {/* The rows scroll on their own, so the queue stays in view whatever row is kept showing. */}
+        <div className="nb-sort-rows" tabIndex={0} role="region" aria-label="Each node's g, guess and f">
+          <table className="nb-table" ref={table}>
+            <thead>
+              <tr><th>Node</th><th>g</th><th>h</th><th>f</th><th>From</th></tr>
+            </thead>
+            <tbody>
+              {rows.map((node) => {
+                const badge = badges.get(node.id);
+                const via = frame.prev.get(node.id);
+                return (
+                  <tr key={node.id} data-changed={badge?.changed || undefined} data-role={roles.get(node.id) ?? "unseen"}>
+                    <td>{label(node.id)}</td>
+                    <td className="gs-value">{badge?.old !== undefined && <s>{num(badge.old)}</s>} {num(badge?.value)}</td>
+                    <td className="gs-value">{frame.guesses.has(node.id) ? num(h(node.id)) : "–"}</td>
+                    <td className="gs-value">{num(f(node.id))}</td>
+                    <td>{via === undefined ? "–" : label(via)}</td>
                   </tr>
                 );
               })}
@@ -618,7 +668,7 @@ export function Notebook({ run, index, desktop, runItHere = false, controls, sha
           {shareable && !desktop && <ShareStep run={run} index={index} runIt={runIt !== null} side="top" />}
         </div>
         <TabsPanel value="code" className="nb-page"><CodeList lines={adapter?.pseudocode ?? []} lit={lit} step={index} /></TabsPanel>
-        <TabsPanel value="state" className={cn("nb-page", roomy && (run.algorithmId === "topological-sort" || run.algorithmId === "kruskal") && "nb-sort-page")}><StateView run={run} index={index} nodes={nodes} /></TabsPanel>
+        <TabsPanel value="state" className={cn("nb-page", roomy && ["topological-sort", "kruskal", "astar"].includes(run.algorithmId) && "nb-sort-page")}><StateView run={run} index={index} nodes={nodes} /></TabsPanel>
         <TabsPanel value="storage" className="nb-page nb-storage">
           <StorageView
             nodes={nodes}

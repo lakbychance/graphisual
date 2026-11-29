@@ -14,15 +14,25 @@ export const MAX_EDGES = 200;
 /** Linked graphs are fitted into this box, centred on the canvas origin. */
 const FIT = { halfWidth: 320, halfHeight: 210 };
 
-export function encodeGraphLink(spec: GraphSpec): string {
-  const xs = spec.nodes.map((n) => n.x);
-  const ys = spec.nodes.map((n) => n.y);
+/**
+ * Where a link puts each point: the points fitted into the link's box, centred, and rounded to whole
+ * units. Points already placed this way stay where they are, so a graph opened from a link sits
+ * exactly where its link put it (A* reads its guesses from these, so a link opens the same run).
+ */
+export function linkPoints(points: ReadonlyArray<{ x: number; y: number }>): Array<{ x: number; y: number }> {
+  const xs = points.map((n) => n.x);
+  const ys = points.map((n) => n.y);
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
   const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
   const spanX = Math.max(1, Math.max(...xs) - Math.min(...xs));
   const spanY = Math.max(1, Math.max(...ys) - Math.min(...ys));
   const scale = Math.min((FIT.halfWidth * 2) / spanX, (FIT.halfHeight * 2) / spanY);
-  const nodes = spec.nodes.map((n) => [Math.round((n.x - cx) * scale), Math.round((n.y - cy) * scale), n.label ?? ""].join(","));
+  return points.map((n) => ({ x: Math.round((n.x - cx) * scale), y: Math.round((n.y - cy) * scale) }));
+}
+
+export function encodeGraphLink(spec: GraphSpec): string {
+  const at = linkPoints(spec.nodes);
+  const nodes = spec.nodes.map((n, i) => [at[i].x, at[i].y, n.label ?? ""].join(","));
   const edges = spec.edges.map((e) => [e.from, e.to, e.weight, e.directed ? "d" : "u"].join(","));
   return `${nodes.join(";")}|${edges.join(";")}`;
 }

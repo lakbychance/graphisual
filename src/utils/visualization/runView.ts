@@ -221,9 +221,9 @@ export function highlightsAt(run: Run, index: number, edges: Map<number, GraphEd
 
 /* ------------------------------------------------------- state on the graph */
 
-const VALUED = new Set(["dijkstra", "prims", "bellman-ford", TOPOLOGICAL_SORT]);
+const VALUED = new Set(["dijkstra", "astar", "prims", "bellman-ford", TOPOLOGICAL_SORT]);
 
-/** The algorithms that keep a value per node: a distance, Prim's cost, or the edges still pointing into it (topological sort). */
+/** The algorithms that keep a value per node: a distance (A*'s g), Prim's cost, or the edges still pointing into it (topological sort). */
 export const keepsValues = (algorithmId: string) => VALUED.has(algorithmId);
 
 /** What a node carries on the graph once a step is shown (see `runMarksAt`). */
@@ -689,6 +689,7 @@ const kruskal: StepView = (change) => {
 
 const views: Record<string, StepView> = {
   dijkstra: priority(false),
+  astar: priority(false),
   prims: priority(true),
   bfs: frontier("queue"),
   "bfs-pathfinding": frontier("queue"),
