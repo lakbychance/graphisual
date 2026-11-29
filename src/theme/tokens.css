@@ -1,6 +1,6 @@
 /**
  * Theme tokens — the single source of truth for every colour, shadow, gradient
- * and dimension used across the app (UI, SVG graph, Canvas, Three.js, export).
+ * and dimension used across the app (UI, SVG graph, Canvas, export).
  *
  * `:root` holds the light theme (Paper). `[data-theme="dark"]` is Tungsten and
  * `[data-theme="blueprint"]` is Blueprint; `data-theme` on <html> (set by

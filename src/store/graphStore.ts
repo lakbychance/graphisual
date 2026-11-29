@@ -16,7 +16,6 @@ import { asksYesNo, canRunIt, decidedBy, steerRun, takenAt, turnFrom, type Turn 
 import { freshGraph } from "../utils/visualization/freshGraph";
 import { buildRun } from "../utils/visualization/buildRun";
 import { accepted, edgeQuestions, edgeReply, frameAt, misconception, picksEdges, type DecideEvent } from "../algorithms/engine";
-import { resolveNodeVisState, type NodeVisState } from "../utils/visualization/nodeVisState";
 import { TIMING } from "../constants/ui";
 import { NODE, EDGE, EDGE_TYPE, type EdgeType } from "../constants/graph";
 import { VisualizationState, VisualizationMode } from "../constants/visualization";
@@ -1250,38 +1249,6 @@ export const selectHasReverseEdge = (fromNodeId: number, toNodeId: number) => (s
   const targetEdges = state.data.edges.get(toNodeId) || [];
   return targetEdges.some((e) => e.to === fromNodeId);
 };
-
-// ============================================================================
-// Derived Visualization State Selectors
-// ============================================================================
-
-/**
- * Selector factory for getting a node's visualization state.
- * Returns a function that can be passed to useGraphStore for optimal re-renders.
- *
- * Usage: const visState = useGraphStore(selectNodeVisState(nodeId));
- */
-export const selectNodeVisState = (nodeId: number) =>
-  (state: GraphStore): NodeVisState =>
-    resolveNodeVisState(nodeId, state.visualization.trace.nodes.get(nodeId), state.visualization.input);
-
-// Edge visualization state (discriminated union matching EdgeColorState in cssVariables.ts)
-type EdgeVisState = 'path' | 'cycle' | 'traversal' | 'default';
-
-/**
- * Selector factory for getting an edge's visualization state.
- * Returns a function that can be passed to useGraphStore for optimal re-renders.
- *
- * Usage: const visState = useGraphStore(selectEdgeVisState(fromId, toId));
- */
-export const selectEdgeVisState = (fromId: number, toId: number) =>
-  (state: GraphStore): EdgeVisState => {
-    const flags = state.visualization.trace.edges.get(`${fromId}-${toId}`);
-    if (flags?.isUsedInCycle) return 'cycle';
-    if (flags?.isUsedInShortestPath) return 'path';
-    if (flags?.isUsedInTraversal) return 'traversal';
-    return 'default';
-  };
 
 /**
  * Selector factory for checking if an edge is focused (keyboard navigation).

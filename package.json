@@ -16,8 +16,6 @@
     "generate-icons": "node --experimental-strip-types scripts/generate-icons.ts"
   },
   "dependencies": {
-    "@react-three/drei": "^10.7.7",
-    "@react-three/fiber": "^9.5.0",
     "@ui-sdk/core": "0.1.0-beta.1",
     "@ui-sdk/react": "0.1.0-beta.1",
     "@vercel/speed-insights": "^1.3.1",
@@ -26,10 +24,8 @@
     "motion": "^12.24.7",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-error-boundary": "^6.1.0",
     "sonner": "^2.0.7",
     "tailwind-merge": "^2.6.0",
-    "three": "^0.182.0",
     "web-haptics": "^0.0.6",
     "zustand": "^5.0.9"
   },
@@ -40,7 +36,6 @@
     "@types/node": "^22.10.2",
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",
-    "@types/three": "^0.182.0",
     "@vitejs/plugin-react": "^4.3.4",
     "@vitest/coverage-v8": "^4.0.16",
     "babel-plugin-react-compiler": "^1.0.0",

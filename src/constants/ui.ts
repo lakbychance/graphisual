@@ -23,9 +23,6 @@ export const TIMING = {
   REPLY_HOLD: 2500,
 } as const;
 
-// Self-hosted font URL (TTF for Three.js compatibility)
-export const FONT_URL = '/fonts/outfit.ttf';
-
 // Stroke pop animation for node selection and edge focus
 export const STROKE_ANIMATION = {
   // Durations (seconds)

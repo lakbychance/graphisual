@@ -2,7 +2,7 @@
 
 > Graphisual is a free, open-source interactive graph editor and algorithm visualizer. Users draw custom graphs on a canvas and watch algorithms execute step-by-step with real-time data structure traces. Available as an installable PWA at https://graphisual.app.
 
-Graphisual supports 8 graph algorithms across traversal, pathfinding, and minimum spanning tree categories. Each algorithm runs as a generator-based step-through with adjustable speed (0.5x–4x) or manual stepping. A live trace panel shows queues, stacks, priority queues, and distance tables as they change. Graphs can be rendered in SVG, Canvas (for large graphs), or 3D (Three.js).
+Graphisual supports 8 graph algorithms across traversal, pathfinding, and minimum spanning tree categories. Each algorithm runs as a generator-based step-through with adjustable speed (0.5x–4x) or manual stepping. A live trace panel shows queues, stacks, priority queues, and distance tables as they change. Graphs can be rendered in SVG or Canvas (for large graphs).
 
 ## Graph Editor
 

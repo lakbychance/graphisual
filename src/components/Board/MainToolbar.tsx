@@ -1,5 +1,5 @@
-import { useCallback, useState, type RefObject } from "react";
-import { Box, Download, Feather, FileCode, FileText, Image, RotateCcw, Zap } from "lucide-react";
+import { useCallback, type RefObject } from "react";
+import { Download, Feather, FileCode, FileText, Image, RotateCcw, Zap } from "lucide-react";
 import { useIsDesktop } from "../../hooks/useMediaQuery";
 import { type GraphRendererHandle } from "../GraphRenderer";
 import { algorithmRegistry } from "../../algorithms";
@@ -15,7 +15,6 @@ import { useSettingsStore, type RenderMode } from "../../store/settingsStore";
 import { SPEED_LEVELS, VisualizationState } from "../../constants/visualization";
 import { exportSvg } from "../../utils/export/exportSvg";
 import { exportPng } from "../../utils/export/exportPng";
-import { export3DPng } from "../../utils/export/export3DPng";
 import { exportCanvasPng } from "../../utils/export/exportCanvasPng";
 import { SpeedControl } from "./SpeedControl";
 import { ModeToggle } from "./ModeToggle";
@@ -23,7 +22,6 @@ import { ModeToggle } from "./ModeToggle";
 const RENDER_MODES: { value: RenderMode; label: string; hint: string; icon: typeof Feather }[] = [
   { value: "svg", label: "Standard", hint: "Smooth animations", icon: Feather },
   { value: "canvas", label: "Performance", hint: "For large graphs", icon: Zap },
-  { value: "3d", label: "3D", hint: "View only", icon: Box },
 ];
 
 interface MainToolbarProps {
@@ -53,9 +51,7 @@ export function MainToolbar({ graphRendererRef, textOpen, onToggleText, textButt
   const setRenderMode = useSettingsStore((state) => state.setRenderMode);
 
   const isVisualizing = visualizationState === VisualizationState.RUNNING;
-  const is3DMode = renderMode === "3d";
   const isDesktop = useIsDesktop();
-  const [exporting, setExporting] = useState(false);
 
   const handleAlgoChange = (algoId: string) => {
     const algo = algorithmRegistry.get(algoId);
@@ -86,17 +82,6 @@ export function MainToolbar({ graphRendererRef, textOpen, onToggleText, textButt
     } else {
       const svgElement = graphRendererRef.current?.getGraphRef()?.getSvgElement();
       if (svgElement) await exportPng(svgElement, { includeGrid: true, filename: "graph.png" });
-    }
-  }, [graphRendererRef]);
-
-  const handleExport3DPng = useCallback(async () => {
-    const canvas = graphRendererRef.current?.getGraph3DRef()?.getCanvas();
-    if (!canvas) return;
-    setExporting(true);
-    try {
-      await export3DPng(canvas, { filename: "graph-3d.png" });
-    } finally {
-      setExporting(false);
     }
   }, [graphRendererRef]);
 
@@ -162,33 +147,26 @@ export function MainToolbar({ graphRendererRef, textOpen, onToggleText, textButt
           </SelectContent>
         </Select>
 
-        {/* Export — direct button in 3D mode, menu in 2D mode */}
-        {is3DMode ? (
-          <IconAction label="Export PNG" disabled={isVisualizing || !hasNodes || exporting} onClick={handleExport3DPng}>
-            <Download aria-hidden="true" />
-          </IconAction>
-        ) : (
-          <Menu onAction={handleExportAction}>
-            <Tooltip>
-              <TooltipTrigger render={<ToolbarButton render={<MenuTrigger />} aria-label="Export" disabled={isVisualizing || !hasNodes} />}>
-                <Download aria-hidden="true" />
-              </TooltipTrigger>
-              <TooltipContent>Export</TooltipContent>
-            </Tooltip>
-            <MenuContent align="center" sideOffset={10}>
-              {renderMode === "svg" && (
-                <MenuItem value="svg">
-                  <MenuItemIcon><FileCode aria-hidden="true" /></MenuItemIcon>
-                  Export as SVG
-                </MenuItem>
-              )}
-              <MenuItem value="png">
-                <MenuItemIcon><Image aria-hidden="true" /></MenuItemIcon>
-                Export as PNG
+        <Menu onAction={handleExportAction}>
+          <Tooltip>
+            <TooltipTrigger render={<ToolbarButton render={<MenuTrigger />} aria-label="Export" disabled={isVisualizing || !hasNodes} />}>
+              <Download aria-hidden="true" />
+            </TooltipTrigger>
+            <TooltipContent>Export</TooltipContent>
+          </Tooltip>
+          <MenuContent align="center" sideOffset={10}>
+            {renderMode === "svg" && (
+              <MenuItem value="svg">
+                <MenuItemIcon><FileCode aria-hidden="true" /></MenuItemIcon>
+                Export as SVG
               </MenuItem>
-            </MenuContent>
-          </Menu>
-        )}
+            )}
+            <MenuItem value="png">
+              <MenuItemIcon><Image aria-hidden="true" /></MenuItemIcon>
+              Export as PNG
+            </MenuItem>
+          </MenuContent>
+        </Menu>
 
         <IconAction label="Reset graph" tone="danger" disabled={isVisualizing} onClick={resetGraph}>
           <RotateCcw aria-hidden="true" />

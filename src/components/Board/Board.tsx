@@ -44,8 +44,6 @@ export const Board = () => {
 
   const theme = useSettingsStore((state) => state.theme);
   const setTheme = useSettingsStore((state) => state.setTheme);
-  const renderMode = useSettingsStore((state) => state.renderMode);
-  const is3DMode = renderMode === "3d";
 
   const graphRendererRef = useRef<GraphRendererHandle>(null);
 
@@ -62,9 +60,9 @@ export const Board = () => {
   const isShortWindow = useIsShortWindow();
   const notebookBeside = isDesktop || isShortWindow;
   const runHidesToolbar = isInStepMode && (!isDesktop || isShortWindow);
-  // Run it is for the side panel on desktop and wide windows in the flat views; phones (upright, or on their
-  // side) only watch for now (D8), and the 3D view stays view-only.
-  const runItHere = isDesktop && !isShortWindow && !is3DMode;
+  // Run it is for the side panel on desktop and wide windows; phones (upright, or on their side) only
+  // watch for now (D8).
+  const runItHere = isDesktop && !isShortWindow;
   const runningItYourself = useGraphStore((state) => state.visualization.runIt !== null);
   useEffect(() => {
     if (!runItHere && runningItYourself) useGraphStore.getState().setRunItMode(false);
@@ -78,8 +76,8 @@ export const Board = () => {
   // On phones it is a card along the top, where the keyboard does not cover it.
   const [textOpen, setTextOpen] = useState(false);
   const showText = textOpen && !isVisualizing;
-  // While it is open the graph keeps clear of it, as it does of the notebook during a run (not in 3D, which has its own camera).
-  usePanelFit(showText && !is3DMode);
+  // While it is open the graph keeps clear of it, as it does of the notebook during a run.
+  usePanelFit(showText);
   const textButtonRef = useRef<HTMLButtonElement>(null);
   const closeText = useCallback(() => {
     setTextOpen(false);
@@ -136,8 +134,8 @@ export const Board = () => {
   return (
     <>
       <main className="h-dvh w-screen relative overflow-hidden">
-        {/* Skip link for keyboard navigation - first in tab order, 2D only, only if nodes exist */}
-        {!is3DMode && hasNodes && (
+        {/* Skip link for keyboard navigation - first in tab order, only if nodes exist */}
+        {hasNodes && (
           <Button variant="skipLink" onClick={handleSkipToGraph}>
             Skip to graph
           </Button>

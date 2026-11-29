@@ -9,7 +9,7 @@
  *   |----------------------|-------------------------------------------------|
  *   | React UI             | Tailwind arbitrary utils: `bg-(--color-paper)`  |
  *   | SVG graph            | `var(--token)` in element attributes            |
- *   | Canvas 2D / Three.js | `getCSSVar()` / semantic helpers (css-variables)|
+ *   | Canvas 2D            | `getCSSVar()` / semantic helpers (css-variables)|
  *   | Export (SVG/PNG)     | `getThemeSnapshot()` inlines var() -> literal   |
  *
  * See ./README.md for the full model, the theme-switch flow, and how to add a
@@ -22,25 +22,12 @@ export { THEME, type Theme } from "./constants";
 // Hooks — useApplyTheme() once in App.tsx; useResolvedTheme() in consumers
 export { useApplyTheme, useResolvedTheme } from "./hooks";
 
-// JS resolution API (Canvas / Three.js). Export reads getThemeSnapshot() from ./css-variables directly.
+// JS resolution API (Canvas). Export reads getThemeSnapshot() from ./css-variables directly.
 export {
   getCSSVar,
   getNodeGradientColors,
   getEdgeColor,
-  getEdgeArrowColor,
-  getEdgeLineWidth,
   getNodeStrokeColor,
-  getUIColors,
   type NodeColorState,
   type EdgeColorState,
 } from "./css-variables";
-
-// 3D colour overrides (Three.js render adapter)
-export {
-  getNode3DColors,
-  EDGE_COLORS,
-  EDGE_EMISSIVE_OFF,
-  GRID_COLORS,
-  LIGHT_COLORS,
-  NODE_GEOMETRY,
-} from "./three";

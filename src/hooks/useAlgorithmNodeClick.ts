@@ -18,13 +18,13 @@ interface UseAlgorithmNodeClickReturn {
 /**
  * Hook that encapsulates algorithm node click handling logic.
  *
- * This abstracts the shared click handling behavior between 2D and 3D views:
+ * This abstracts the shared click handling behavior between the SVG and Canvas views:
  * - For pathfinding algorithms: first click selects start node, second click selects end node and runs
  * - For traversal/tree algorithms: single click runs the algorithm from that node
  * - During a run, in Run it: a click picks the node the run waits for (`pickNode`); otherwise nothing
  *
  * USAGE:
- * Call in Graph.tsx and Graph3D.tsx to get consistent click handling.
+ * Call in Graph.tsx and CanvasGraph.tsx to get consistent click handling.
  */
 export function useAlgorithmNodeClick(): UseAlgorithmNodeClickReturn {
   const haptics = useAppHaptics();

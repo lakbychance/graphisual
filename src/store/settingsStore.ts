@@ -11,7 +11,20 @@ import { persist } from "zustand/middleware";
 import { THEME, type Theme } from "@/theme/constants";
 import { STORE_NAME } from "../constants/store";
 
-export type RenderMode = 'svg' | 'canvas' | '3d';
+export type RenderMode = 'svg' | 'canvas';
+
+const RENDER_MODES: readonly string[] = ['svg', 'canvas'] satisfies RenderMode[];
+
+/**
+ * The settings as stored, made safe to load. A view that no longer exists (the 3D view, D75) or any
+ * other unknown value opens the standard view rather than nothing.
+ */
+function readStoredSettings<T>(stored: T): T {
+  if (!stored || typeof stored !== 'object') return stored;
+  const { renderMode } = stored as { renderMode?: unknown };
+  if (renderMode === undefined || (typeof renderMode === 'string' && RENDER_MODES.includes(renderMode))) return stored;
+  return { ...stored, renderMode: 'svg' };
+}
 
 /** The page the run's notebook shows under the step's sentence. */
 export type NotebookPage = 'code' | 'state' | 'storage';
@@ -69,6 +82,7 @@ export const useSettingsStore = create<SettingsStore>()(
     }),
     {
       name: STORE_NAME.SETTINGS,
+      merge: (stored, current) => ({ ...current, ...readStoredSettings(stored as Partial<SettingsState>) }),
     }
   )
 );

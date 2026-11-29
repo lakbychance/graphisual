@@ -18,7 +18,7 @@ An interactive graph editor and algorithm visualizer. Draw graphs, run algorithm
 - Visual highlighting of visited nodes, current path, and cycles
 
 **Rendering**
-- Three render modes: SVG (default), Canvas (optimized for large graphs), and 3D (Three.js)
+- Two render modes: SVG (default) and Canvas (optimized for large graphs)
 
 **PWA**
 - Installable as a standalone app with offline support
@@ -35,7 +35,7 @@ An interactive graph editor and algorithm visualizer. Draw graphs, run algorithm
 
 **Algorithm Adapter Pattern** — Each algorithm implements an `AlgorithmAdapter` interface and registers itself in a plugin registry. Adding a new algorithm doesn't require modifying core code.
 
-**Multi-Renderer Abstraction** — A `GraphRenderer` abstraction layer supports SVG, Canvas, and 3D rendering behind a unified interface. The 3D renderer (Three.js + React Three Fiber) is code-split and lazy-loaded.
+**Multi-Renderer Abstraction** — A `GraphRenderer` abstraction layer supports SVG and Canvas rendering behind a unified interface.
 
 **Custom Vite Plugins** — The build pipeline uses 5 custom Vite plugins:
 - `prerender` — Pre-renders algorithm landing pages to static HTML at build time for SEO, with Zod-validated page metadata and dev server support via `ssrLoadModule`
@@ -50,7 +50,7 @@ An interactive graph editor and algorithm visualizer. Draw graphs, run algorithm
 
 ## Tech Stack
 
-React 19 · React Compiler · TypeScript · Vite · Zustand · Tailwind CSS v4 · ui-sdk · Three.js · Zod
+React 19 · React Compiler · TypeScript · Vite · Zustand · Tailwind CSS v4 · ui-sdk · Zod
 
 ## Getting Started
 

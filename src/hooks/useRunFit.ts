@@ -254,7 +254,7 @@ if (typeof window !== "undefined") {
  * that result is cleared. The graph fills the window, so the window is the screen it fits. With
  * reduced motion the view jumps rather than glides (`useSpringViewport`).
  */
-export function useRunFit(enabled: boolean) {
+export function useRunFit() {
   const run = useGraphStore(selectStepRun);
   // Stops waiting to put back the view of a run that ended by itself.
   const waiting = useRef<(() => void) | null>(null);
@@ -262,7 +262,7 @@ export function useRunFit(enabled: boolean) {
   const size = useWindowSize();
 
   useEffect(() => {
-    if (!enabled || run.ends.length === 0) return;
+    if (run.ends.length === 0) return;
     waiting.current?.();
     waiting.current = null;
     const store = useGraphStore.getState();
@@ -281,5 +281,5 @@ export function useRunFit(enabled: boolean) {
       });
       waiting.current = stop;
     };
-  }, [enabled, run, size]);
+  }, [run, size]);
 }

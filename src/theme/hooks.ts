@@ -5,8 +5,8 @@ import { invalidateCSSVarCache } from "./css-variables";
 
 const SYSTEM_DARK_QUERY = "(prefers-color-scheme: dark)";
 
-// Constructed once and reused: getSnapshot runs on every render (per-node in
-// the 3D graph), so we must not build a fresh MediaQueryList each call.
+// Constructed once and reused: getSnapshot runs on every render, so we must
+// not build a fresh MediaQueryList each call.
 const systemDarkQuery =
   typeof window !== "undefined" ? window.matchMedia(SYSTEM_DARK_QUERY) : null;
 
@@ -26,9 +26,8 @@ function getSystemTheme(): ResolvedTheme {
  * Resolve the active theme, expanding 'system' to the live OS preference.
  *
  * Reactive by design: `useSyncExternalStore` re-renders consumers when the OS
- * flips light/dark while the user is on 'system'. This is what keeps the 3D
- * graph (which reads the resolved theme to pick colour overrides) in sync with
- * the 2D/CSS side.
+ * flips light/dark while the user is on 'system', so the applied theme follows
+ * the OS live.
  */
 export function useResolvedTheme() {
   const theme = useSettingsStore((state) => state.theme);
@@ -57,7 +56,7 @@ export function useResolvedTheme() {
  *
  * Sets `data-theme` on <html> (the single switch that activates the matching
  * token block in tokens.css) and invalidates the CSS-var cache so JS render
- * paths (Canvas 2D, Three.js) re-read fresh values. useLayoutEffect ensures the
+ * paths (Canvas 2D) re-read fresh values. useLayoutEffect ensures the
  * attribute is set before paint. User-preference persistence is handled by
  * settingsStore's zustand persist middleware.
  */
