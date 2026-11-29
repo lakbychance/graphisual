@@ -22,9 +22,18 @@ export interface RandomGraph {
 }
 
 /**
+ * Names for the suite's labelled graphs: letters, and letters with numbers that only read in the
+ * right order when numbers compare as numbers ("B2" before "B10", D66).
+ */
+const LABELS = ["A", "B", "C", "D", "B1", "B2", "B10", "C1", "C2", "C10", "D2"];
+
+/**
  * Graphs of 1 to 8 nodes with scattered ids, sparse to dense, directed, undirected or mixed,
  * weights 0 to 9 (small range, so ties are common), the odd self-loop and parallel edge.
- * Start and end are random and sometimes the same node.
+ * Start and end are random and sometimes the same node. About two in five graphs name their nodes
+ * (all of them, or now and then only some, the rest going by their numbers), so ties broken by name
+ * order meet names whose order differs from the ids'. The names come from a generator of their own,
+ * so the graphs are the same with or without them.
  */
 export function randomGraphs(count = 200, firstSeed = 1): RandomGraph[] {
   const graphs: RandomGraph[] = [];
@@ -58,13 +67,26 @@ export function randomGraphs(count = 200, firstSeed = 1): RandomGraph[] {
       seed,
       input: {
         adjacencyList,
-        nodes: ids.map((id) => ({ id })),
+        nodes: named(ids, seed),
         startNodeId: ids[int(size)],
         endNodeId: ids[int(size)],
       },
     });
   }
   return graphs;
+}
+
+/** The suite's nodes: plain, or named from `LABELS` in a seeded shuffle (see `randomGraphs`). */
+function named(ids: number[], seed: number): AlgorithmInput["nodes"] {
+  const rand = random(seed + 15485863);
+  if (rand() >= 0.4) return ids.map((id) => ({ id }));
+  const names = [...LABELS];
+  for (let i = names.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [names[i], names[j]] = [names[j], names[i]];
+  }
+  const some = rand() < 0.25;
+  return ids.map((id, i) => (some && rand() < 0.4 ? { id } : { id, label: names[i] }));
 }
 
 /**

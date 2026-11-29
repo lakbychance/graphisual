@@ -174,7 +174,9 @@ export function rolesAt(run: Run, index: number): Map<number, NodeRole> {
   for (const id of frame.settled) {
     roles.set(id, !DEPTH_FIRST.has(run.algorithmId) ? "final" : finished.has(id) ? "done" : "open");
   }
-  if (!settles) for (const id of frame.dist.keys()) roles.set(id, answered ? "final" : "reached");
+  // Bellman-Ford's distances are final once it answers, unless it stopped at a negative cycle: then none can be trusted.
+  const trusted = answered && !(frame.answer?.kind === "route" && frame.answer.negativeCycle);
+  if (!settles) for (const id of frame.dist.keys()) roles.set(id, trusted ? "final" : "reached");
   // Once the answer is in nothing is waiting any more; a node left in the queue keeps a value that may still improve.
   for (const { id } of frame.queue) {
     if (!answered) roles.set(id, "waiting");
@@ -339,7 +341,9 @@ export function runMarksAt(run: Run, index: number): RunMarks {
   // Topological sort keeps no parent links (the edges it is done with read through the walked colour, see `walkedAt`).
   const parents = run.algorithmId !== TOPOLOGICAL_SORT;
   if (valued && parents) {
-    for (const [to, from] of frame.prev) edges.push({ from, to, kind: settled.has(to) || answered ? "tree" : "tentative" });
+    // A negative cycle leaves every parent link a best-so-far one.
+    const trusted = answered && !(frame.answer?.kind === "route" && frame.answer.negativeCycle);
+    for (const [to, from] of frame.prev) edges.push({ from, to, kind: settled.has(to) || trusted ? "tree" : "tentative" });
   } else if (!valued) {
     for (const [to, from] of frame.via) edges.push({ from, to, kind: depthFirst && !finished.has(to) && !answered ? "branch" : "tree" });
     if (!depthFirst) {
@@ -486,7 +490,12 @@ function answerMessage(answer: AnswerEvent): string {
   const unreached = (start: number, ids: number[]) => (ids.length > 0 ? `\nNot reachable from ${nid(start)}: **${names(ids)}**` : "");
   switch (answer.kind) {
     case "route": {
-      const path = answer.path ?? [];
+      if (answer.negativeCycle) {
+        const { loop } = answer.negativeCycle;
+        return `**Negative cycle:** ${[...loop.map((e) => e.from), loop[0].from].map(nid).join(" → ")}\nNo distance can be trusted`;
+      }
+      if (!answer.path) return `**No route** from ${nid(answer.start)} to ${nid(answer.target)}`;
+      const path = answer.path;
       const edges = path.length - 1;
       const size = answer.cost === undefined
         ? `Length: **${edges}** ${edges === 1 ? "edge" : "edges"}`
@@ -584,7 +593,9 @@ const frontier = (kind: "queue" | "stack"): StepView => (change, _step, frame) =
     return { message: `**Start and destination are the same** (node ${nid(node)})`, dataStructure: { type: kind, items: [], processing: { id: node } } };
   }
   if (target) return { message: `**Found destination node ${nid(node)}!**`, dataStructure: { type: kind, items, processing: { id: node } } };
-  return { message: `**Visiting node ${nid(node)}**`, dataStructure: { type: kind, items, processing: { id: node } } };
+  // A breadth-first search marks nodes visited as they join the queue; it takes this one out to look at its edges.
+  const message = kind === "queue" ? `**Taking node ${nid(node)}** from the queue` : `**Visiting node ${nid(node)}**`;
+  return { message, dataStructure: { type: kind, items, processing: { id: node } } };
 };
 
 /** Cycle detection: the call stack is the branch in progress (visited, not yet done), oldest first. */

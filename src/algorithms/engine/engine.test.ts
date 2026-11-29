@@ -98,8 +98,27 @@ function expectRealRoute(at: string, input: AlgorithmInput, path: number[]): num
  */
 type Oracle = (at: string, input: AlgorithmInput, events: AlgorithmEvent[]) => void;
 
-/** The nodes in name order (D66): the suite's nodes have no labels, so they are named, and ordered, by number. */
-const byName = (input: AlgorithmInput) => input.nodes.map((n) => n.id).sort((a, b) => a - b);
+/**
+ * The nodes in name order (D66): by label, or by number for a node without one, read as people read
+ * them: runs of digits compare as numbers and come before letters ("2" before "10" before "A", "B2"
+ * before "B10"); two nodes with one name keep their numbers' order.
+ */
+function byName(input: AlgorithmInput): number[] {
+  const parts = (name: string) => name.match(/\d+|\D+/g) ?? [];
+  const compare = (a: string, b: string) => {
+    const [x, y] = [parts(a), parts(b)];
+    for (let i = 0; i < Math.min(x.length, y.length); i++) {
+      const [p, q] = [x[i], y[i]];
+      const [pd, qd] = [/^\d/.test(p), /^\d/.test(q)];
+      if (pd && qd && Number(p) !== Number(q)) return Number(p) - Number(q);
+      if (pd !== qd) return pd ? -1 : 1;
+      if (!pd && p !== q) return p < q ? -1 : 1;
+    }
+    return x.length - y.length;
+  };
+  const name = (n: { id: number; label?: string }) => n.label || String(n.id);
+  return [...input.nodes].sort((a, b) => compare(name(a), name(b)) || a.id - b.id).map((n) => n.id);
+}
 
 /** BFS and DFS visit exactly the nodes reachable from the start, each once. */
 const traversalOracle: Oracle = (at, input, events) => {
@@ -161,17 +180,40 @@ const oracles: Record<string, Oracle> = {
     }
   },
 
+  /**
+   * Bellman-Ford, the start being the destination too: it stops exactly when a negative cycle can be
+   * reached from the start, and its refusal names a loop that is real (edges of those weights, each
+   * starting where the one before ends, back round to the first), weighs less than 0 and can be
+   * reached; one two-way edge walked there and back is said as that. Otherwise the app refuses
+   * exactly when there is no route, and the route is a cheapest one.
+   */
   "bellman-ford"(at, input, events) {
     const answer = answerOf(events, "route");
     const end = input.endNodeId!;
-    if (input.startNodeId === end) {
-      expect(answer?.path, `${at}: start is the destination`).toEqual([end]);
-      return;
-    }
+    const refusal = bellmanFordAdapter.refusal?.(events, input);
     const negativeCycle = hasReachableNegativeCycle(input);
     expect(answer?.negativeCycle !== undefined, `${at}: negative cycle`).toBe(negativeCycle);
-    if (negativeCycle) return;
+    if (negativeCycle) {
+      const { loop, twoWay } = answer!.negativeCycle!;
+      expect(answer?.path, `${at}: no route given`).toBeNull();
+      loop.forEach(({ from, to, weight }, i) => {
+        expect(loop[(i + 1) % loop.length].from, `${at}: the loop joins up at ${to}`).toBe(to);
+        const real = (input.adjacencyList.get(from) ?? []).some((e) => e.to === to && e.weight === weight);
+        expect(real, `${at}: loop edge ${from}→${to} weighs ${weight}`).toBe(true);
+      });
+      expect(loop.reduce((total, e) => total + e.weight, 0), `${at}: the loop is negative`).toBeLessThan(0);
+      expect(reachable(input, input.startNodeId).has(loop[0].from), `${at}: the loop can be reached`).toBe(true);
+      const [a, b] = loop;
+      const oneEdge = loop.length === 2 && a.weight === b.weight
+        && (input.adjacencyList.get(a.from) ?? []).some((e) => e.to === a.to && e.weight === a.weight && e.type === "undirected");
+      expect(twoWay === true, `${at}: one two-way edge there and back`).toBe(oneEdge);
+      // The refusal names the loop's nodes in order (once for a two-way edge), and only them.
+      const named = [...(refusal ?? "").matchAll(/\{n:(\d+)\}/g)].map((m) => Number(m[1]));
+      expect(named, `${at}: the refusal names the loop`).toEqual(oneEdge ? [a.from, a.to] : [...loop.map((e) => e.from), loop[0].from]);
+      return;
+    }
     const best = bruteForceDistances(input);
+    expect(refusal === undefined, `${at}: refuses exactly when there is no route`).toBe(best.has(end));
     if (!best.has(end)) {
       expect(answer?.path, `${at}: no route exists`).toBeNull();
       return;
@@ -272,7 +314,7 @@ describe("oracle check", () => {
   it("A*'s route matches brute-force shortest paths, every node it settles has f no more than the route's cost, and its count against Dijkstra's is true", () =>
     oracleCheck(aStarAdapter, aStarSuite));
 
-  it("Bellman-Ford's route matches brute-force shortest paths, and it reports a negative cycle exactly when one is reachable", () =>
+  it("Bellman-Ford's route matches brute-force shortest paths, even from a start that is the destination, and it refuses at a negative cycle exactly when one is reachable, naming a real reachable loop below 0", () =>
     oracleCheck(bellmanFordAdapter, signedSuite));
 
   for (const adapter of [bfsAdapter, dfsAdapter]) {
@@ -1153,6 +1195,13 @@ describe("golden narration", () => {
       transcript(bellmanFordAdapter, "Parallel edges, one of them improves", lettered([[0, 1, 6], [0, 1, 9], [0, 1, 5], [0, 1, 7]], 2, 0, 1, { directed: true })),
       transcript(bellmanFordAdapter, "Parallel edges around another change", lettered([[0, 1, 1], [0, 1, 5], [0, 2, 1], [0, 1, 5]], 3, 0, 1, { directed: true })),
       transcript(bellmanFordAdapter, "Parallel edges in a negative cycle", lettered([[0, 1, 1], [1, 2, -2], [2, 1, 1], [2, 1, 3]], 3, 0, 1, { directed: true })),
+      transcript(
+        bellmanFordAdapter, "A negative cycle away from the route",
+        lettered([[0, 1, 1], [1, 2, 1], [0, 3, -1], [3, 4, -1], [4, 3, -1]], 5, 0, 2, { directed: true }),
+      ),
+      transcript(bellmanFordAdapter, "One two-way negative edge", lettered([[0, 1, -3]], 2, 0, 1)),
+      transcript(bellmanFordAdapter, "Start is the destination", lettered([[0, 1, 3], [1, 2, -1]], 3, 0, 0, { directed: true })),
+      transcript(bellmanFordAdapter, "Start is the destination, on a negative cycle", lettered([[0, 1, 2], [1, 0, -3]], 2, 0, 0, { directed: true })),
       transcript(bellmanFordAdapter, "The graph the app generates", generated(generateWeighted(), 1, 12)),
       questionTranscript("The graph the app generates", generated(generateWeighted(), 1, 12)),
     );

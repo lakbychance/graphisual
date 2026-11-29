@@ -64,9 +64,9 @@ From A to C. Edges: A→B 1, B→C −2, C→B 1
  4. Round 1: C → B costs 1: −1 + 1 = 0 beats 1, so B's distance drops to 0
  5. Round 2: A → B is no better; B → C costs −2: 0 − 2 = −2 beats −1, so C's distance drops to −2
  6. Round 2: C → B costs 1: −2 + 1 = −1 beats 0, so B's distance drops to −1
- 7. One more pass: A → B is still no better; B → C costs −2: −1 − 2 = −3 still beats −2 after every round, so a negative cycle can lower distances forever and there is no shortest route
+ 7. One more pass: A → B is still no better; B → C costs −2: −1 − 2 = −3 still beats −2 after every round, as B → C → B goes round at a total of −1, so distances can keep dropping; Bellman-Ford stops because its answers can't be trusted
 
-The app says: A negative cycle can lower the cost forever, so there's no shortest route
+The app says: B → C → B goes round at a total of −1, so distances can keep dropping; Bellman-Ford stops because its answers can't be trusted
 
 ## No route
 
@@ -119,9 +119,61 @@ From A to B. Edges: A→B 1, B→C −2, C→B 1, C→B 3
  4. Round 1: C → B costs 1: −1 + 1 = 0 beats 1, so B's distance drops to 0; another C → B edge is no better
  5. Round 2: A → B is no better; B → C costs −2: 0 − 2 = −2 beats −1, so C's distance drops to −2
  6. Round 2: C → B costs 1: −2 + 1 = −1 beats 0, so B's distance drops to −1; another C → B edge is no better
- 7. One more pass: A → B is still no better; B → C costs −2: −1 − 2 = −3 still beats −2 after every round, so a negative cycle can lower distances forever and there is no shortest route
+ 7. One more pass: A → B is still no better; B → C costs −2: −1 − 2 = −3 still beats −2 after every round, as B → C → B goes round at a total of −1, so distances can keep dropping; Bellman-Ford stops because its answers can't be trusted
 
-The app says: A negative cycle can lower the cost forever, so there's no shortest route
+The app says: B → C → B goes round at a total of −1, so distances can keep dropping; Bellman-Ford stops because its answers can't be trusted
+
+## A negative cycle away from the route
+
+From A to C. Edges: A→B 1, B→C 1, A→D −1, D→E −1, E→D −1
+
+ 1. Start at A with distance 0; every other node is unreached (∞) for now
+ 2. Round 1: A → B costs 1: 0 + 1 = 1 beats ∞, so B gets 1
+ 3. Round 1: A → D costs −1: 0 − 1 = −1 beats ∞, so D gets −1
+ 4. Round 1: B → C costs 1: 1 + 1 = 2 beats ∞, so C gets 2
+ 5. Round 1: D → E costs −1: −1 − 1 = −2 beats ∞, so E gets −2
+ 6. Round 1: E → D costs −1: −2 − 1 = −3 beats −1, so D's distance drops to −3
+ 7. Round 2: A → B, A → D and B → C are no better; D → E costs −1: −3 − 1 = −4 beats −2, so E's distance drops to −4
+ 8. Round 2: E → D costs −1: −4 − 1 = −5 beats −3, so D's distance drops to −5
+ 9. Round 3: A → B, A → D and B → C are no better; D → E costs −1: −5 − 1 = −6 beats −4, so E's distance drops to −6
+10. Round 3: E → D costs −1: −6 − 1 = −7 beats −5, so D's distance drops to −7
+11. Round 4: A → B, A → D and B → C are no better; D → E costs −1: −7 − 1 = −8 beats −6, so E's distance drops to −8
+12. Round 4: E → D costs −1: −8 − 1 = −9 beats −7, so D's distance drops to −9
+13. One more pass: A → B, A → D and B → C are still no better; D → E costs −1: −9 − 1 = −10 still beats −8 after every round, as D → E → D goes round at a total of −2, so distances can keep dropping; Bellman-Ford stops because its answers can't be trusted
+
+The app says: D → E → D goes round at a total of −2, so distances can keep dropping; Bellman-Ford stops because its answers can't be trusted
+
+## One two-way negative edge
+
+From A to B. Edges: A–B −3
+
+ 1. Start at A with distance 0; every other node is unreached (∞) for now
+ 2. Round 1: A → B costs −3: 0 − 3 = −3 beats ∞, so B gets −3
+ 3. Round 1: B → A costs −3: −3 − 3 = −6 beats 0, so A's distance drops to −6
+ 4. One more pass: A → B costs −3: −6 − 3 = −9 still beats −3 after every round, as A – B weighs −3 both ways, so going back and forth keeps lowering the cost; Bellman-Ford stops because its answers can't be trusted
+
+The app says: A – B weighs −3 both ways, so going back and forth keeps lowering the cost; Bellman-Ford stops because its answers can't be trusted
+
+## Start is the destination
+
+From A to A. Edges: A→B 3, B→C −1
+
+ 1. Start at A with distance 0; every other node is unreached (∞) for now
+ 2. Round 1: A → B costs 3: 0 + 3 = 3 beats ∞, so B gets 3
+ 3. Round 1: B → C costs −1: 3 − 1 = 2 beats ∞, so C gets 2
+ 4. Round 2: checking every edge improves nothing, so every distance is final and there is no negative cycle
+ 5. A is both the start and the destination, so the route is just A, total distance 0
+
+## Start is the destination, on a negative cycle
+
+From A to A. Edges: A→B 2, B→A −3
+
+ 1. Start at A with distance 0; every other node is unreached (∞) for now
+ 2. Round 1: A → B costs 2: 0 + 2 = 2 beats ∞, so B gets 2
+ 3. Round 1: B → A costs −3: 2 − 3 = −1 beats 0, so A's distance drops to −1
+ 4. One more pass: A → B costs 2: −1 + 2 = 1 still beats 2 after every round, as A → B → A goes round at a total of −1, so distances can keep dropping; Bellman-Ford stops because its answers can't be trusted
+
+The app says: A → B → A goes round at a total of −1, so distances can keep dropping; Bellman-Ford stops because its answers can't be trusted
 
 ## The graph the app generates
 

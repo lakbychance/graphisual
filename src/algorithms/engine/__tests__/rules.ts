@@ -25,24 +25,113 @@ export const pointsAtPseudocode: Rule = (events, { pseudocode }) => {
   return bad ? `${bad.type} event points at line ${bad.line}, which does not exist` : null;
 };
 
+/** The distinct nodes `node` has an edge to, as the textbook's "for each neighbor v of u". */
+const neighbours = ({ adjacencyList }: AlgorithmInput, node: number) => [...new Set((adjacencyList.get(node) ?? []).map((e) => e.to))];
+
+/** Every order of `items`. */
+function orderings<T>(items: readonly T[]): T[][] {
+  if (items.length <= 1) return [[...items]];
+  return items.flatMap((item, i) => orderings([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [item, ...rest]));
+}
+
+/**
+ * For each visit order so far, the nodes that can be visited next, over every order a textbook search
+ * from the start can visit the graph's nodes in, whatever order each node lists its neighbours in:
+ * - breadth first: take the front of the queue; put each neighbour not yet seen at the back, in any order;
+ * - depth first, as recursion: visit a node, then each neighbour not yet visited, in any order,
+ *   going back up once a node has none left.
+ * Written from those definitions alone, sharing nothing with the adapters. Kept per graph and start.
+ */
+const searchCache = new WeakMap<AlgorithmInput["adjacencyList"], Map<string, Map<string, Set<number>>>>();
+function nextInSomeSearch(input: AlgorithmInput, breadth: boolean): Map<string, Set<number>> {
+  const byStart = searchCache.get(input.adjacencyList) ?? new Map<string, Map<string, Set<number>>>();
+  searchCache.set(input.adjacencyList, byStart);
+  const key = `${breadth ? "bfs" : "dfs"} ${input.startNodeId}`;
+  const known = byStart.get(key);
+  if (known) return known;
+  const next = new Map<string, Set<number>>();
+  const record = (order: readonly number[], node: number) => {
+    const prefix = order.join(",");
+    next.set(prefix, (next.get(prefix) ?? new Set()).add(node));
+  };
+  const breadthFirst = (queue: number[], seen: Set<number>, order: number[]) => {
+    if (queue.length === 0) return;
+    const [node, ...rest] = queue;
+    record(order, node);
+    const fresh = neighbours(input, node).filter((v) => !seen.has(v));
+    const now = new Set([...seen, ...fresh]);
+    for (const ordered of orderings(fresh)) breadthFirst([...rest, ...ordered], now, [...order, node]);
+  };
+  const depthFirst = (branch: number[], order: number[]) => {
+    const visited = new Set(order);
+    const path = [...branch];
+    while (path.length > 0 && neighbours(input, path[path.length - 1]).every((v) => visited.has(v))) path.pop();
+    if (path.length === 0) return;
+    for (const v of neighbours(input, path[path.length - 1]).filter((n) => !visited.has(n))) {
+      record(order, v);
+      depthFirst([...path, v], [...order, v]);
+    }
+  };
+  const start = input.startNodeId;
+  if (breadth) breadthFirst([start], new Set([start]), []);
+  else {
+    record([], start);
+    depthFirst([start], [start]);
+  }
+  byStart.set(key, next);
+  return next;
+}
+
+/**
+ * Cycle detection: whether picking `to`, already seen, from the node being worked on closes a cycle
+ * with the search's tree. Written from the definition of a cycle (see `hasCycle`) and the tree the
+ * learner sees, not from the adapter's climb: some edge from the node to `to`, then a walk in the
+ * tree from `to` back to the node, makes a closed walk that uses no edge twice. A tree link is the
+ * edge the search went in along (one-way when one leads from the parent, as the decision's words
+ * say); it can be walked down always, and back up only when it is two-way. Two-way edges between the
+ * same two nodes count as one, so a two-way edge can't close a loop with a two-way link between the same nodes.
+ */
+function closesWithTree(input: AlgorithmInput, frame: Frame, to: number): boolean {
+  const node = frame.current!;
+  const twoWayLink = (child: number) => {
+    const parent = frame.via.get(child);
+    return parent !== undefined && !(input.adjacencyList.get(parent) ?? []).some((e) => e.to === child && e.type === "directed");
+  };
+  // Walk the tree from `to`: down any link, up a two-way one. `came` holds the step before each node reached.
+  const came = new Map<number, number>([[to, to]]);
+  const queue = [to];
+  while (queue.length > 0) {
+    const at = queue.shift()!;
+    const ways = [...frame.via].filter(([, parent]) => parent === at).map(([child]) => child);
+    if (twoWayLink(at)) ways.push(frame.via.get(at)!);
+    for (const way of ways) {
+      if (came.has(way)) continue;
+      came.set(way, at);
+      queue.push(way);
+    }
+  }
+  if (!came.has(node)) return false;
+  // A walk of one link between the two: the edge back must not be that same two-way connection.
+  const child = node !== to && came.get(node) === to ? (frame.via.get(node) === to ? node : to) : null;
+  return (input.adjacencyList.get(node) ?? []).some((e) => e.to === to && !(child !== null && e.type === "undirected" && twoWayLink(child)));
+}
+
 /**
  * The valid choices at a decision, read from what the learner sees just before it (see the adapters):
  * - Dijkstra's and Prim's: every waiting node at the least value;
  * - A*: every waiting node at the least f, its value (g) plus its guess (h);
- * - BFS and DFS: the waiting nodes that came from the same node as the front of the queue, or the
- *   top of the stack (any order of a node's neighbours is a valid search);
- * - cycle detection: every neighbour of the node being worked on that is unvisited; still in
- *   progress along an edge other than the one it came in on (the undirected edge back to its
- *   parent, when it came in on one: a parent with a directed edge to it sends it along that); or
- *   done, along an edge other than the one that neighbour came in on, with the undirected ways in of
- *   it and its ancestors leading back up to a node in progress. Each such edge is still to check:
- *   checking it would have gone into the node or ended the run. To start again: every unvisited node.
+ * - BFS and DFS: every node some textbook search from the start visits next, after the nodes visited
+ *   so far in this order (`nextInSomeSearch`: any order of each node's neighbours is a valid search);
+ * - cycle detection: every neighbour of the node being worked on that is unvisited, and every one
+ *   already seen that closes a cycle with the search's tree (`closesWithTree`). Each such edge is
+ *   still to check: checking it would have gone into the node or ended the run. To start again:
+ *   every unvisited node.
  * - topological sort: every node on the ready list (any of them can go next).
  * - Kruskal's: every edge not yet looked at, at the least weight of those, whose ends are in two
  *   different groups (by its place in the run's list of edges).
  */
-function validChoices(algorithmId: string, { kind }: DecideEvent, frame: Frame, { adjacencyList }: AlgorithmInput): number[] {
-  const unvisited = (ids: number[]) => [...new Set(ids)].filter((id) => !frame.settled.includes(id));
+function validChoices(algorithmId: string, { kind }: DecideEvent, frame: Frame, input: AlgorithmInput): number[] {
+  const { adjacencyList } = input;
   switch (algorithmId) {
     case "dijkstra":
     case "prims": {
@@ -64,32 +153,13 @@ function validChoices(algorithmId: string, { kind }: DecideEvent, frame: Frame, 
     case "bfs":
     case "bfs-pathfinding":
     case "dfs":
-    case "dfs-pathfinding": {
-      const queue = algorithmId.startsWith("bfs") ? frame.queue : [...frame.queue].reverse();
-      if (queue.length === 0) return [];
-      const from = frame.prev.get(queue[0].id);
-      return queue.filter((item) => frame.prev.get(item.id) === from).map((item) => item.id);
-    }
+    case "dfs-pathfinding":
+      return [...(nextInSomeSearch(input, algorithmId.startsWith("bfs")).get(frame.settled.join(",")) ?? [])];
     case "cycle-detection": {
-      if (kind === "restart") return unvisited([...adjacencyList.keys()]);
-      const node = frame.current ?? NaN;
-      const inProgress = (id: number) => frame.settled.includes(id) && !frame.finished.includes(id);
-      const cameUndirected = (id: number) => {
-        const parent = frame.via.get(id);
-        return parent !== undefined && !(adjacencyList.get(parent) ?? []).some((e) => e.to === id && e.type === "directed");
-      };
-      const cameIn = (from: number, to: number, type: string) => type === "undirected" && frame.via.get(to) === from && cameUndirected(to);
-      const climbs = (to: number) => {
-        for (let at = to; cameUndirected(at);) {
-          at = frame.via.get(at)!;
-          if (inProgress(at)) return true;
-        }
-        return false;
-      };
-      const open = (adjacencyList.get(node) ?? []).filter(({ to, type }) =>
-        !frame.settled.includes(to)
-        || (inProgress(to) ? !cameIn(to, node, type) : !cameIn(node, to, type) && climbs(to)));
-      return [...new Set(open.map((e) => e.to))];
+      const unvisited = (adjacencyList.size > 0 ? [...adjacencyList.keys()] : []).filter((id) => !frame.settled.includes(id));
+      if (kind === "restart") return unvisited;
+      // Any neighbour not yet visited (a textbook depth-first search takes them in any order), or one already seen that closes a cycle.
+      return neighbours(input, frame.current ?? NaN).filter((to) => !frame.settled.includes(to) || closesWithTree(input, frame, to));
     }
     default:
       return [];

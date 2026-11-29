@@ -21,7 +21,7 @@ export const meta = {
     faq: [
       { question: "What is the Bellman-Ford algorithm?", answer: "The Bellman-Ford algorithm finds the shortest paths from a single source to all other vertices in a weighted graph. Unlike Dijkstra's, it correctly handles negative edge weights and can detect negative-weight cycles." },
       { question: "Why does Bellman-Ford run V-1 iterations?", answer: "In a graph with V vertices, the shortest path between any two nodes can have at most V-1 edges. Each iteration guarantees at least one more edge of each shortest path is finalized, so V-1 iterations are sufficient to find all shortest paths." },
-      { question: "What is a negative-weight cycle?", answer: "A negative-weight cycle is a cycle in a graph where the sum of edge weights is negative. If such a cycle is reachable from the source, shortest paths are undefined because you can keep traversing the cycle to reduce the distance infinitely." },
+      { question: "What is a negative-weight cycle?", answer: "A negative-weight cycle is a cycle in a graph where the sum of edge weights is negative. If such a cycle is reachable from the source, any route that can pass through it has no shortest version, since every extra lap lowers the cost; routes that can't reach the cycle still have one. Bellman-Ford can't tell which distances the cycle affects, so when it finds one it stops: its answers can't be trusted." },
       { question: "When should I use Bellman-Ford over Dijkstra's?", answer: "Use Bellman-Ford when the graph has negative edge weights, which Dijkstra's cannot handle. If all weights are non-negative, Dijkstra's is faster with O((V + E) log V) time compared to Bellman-Ford's O(V × E)." },
     ],
   }),
@@ -35,15 +35,15 @@ export default function BellmanFordPage() {
       howItWorks={{
         description: [
           "The Bellman-Ford algorithm finds the shortest paths from a single source node to all other nodes in a weighted graph. Unlike Dijkstra's, it handles negative edge weights and can detect negative-weight cycles. It was developed by Richard Bellman and Lester Ford Jr. in 1958.",
-          "The algorithm works by repeatedly relaxing all edges in the graph. After V-1 iterations (where V is the number of vertices), all shortest paths are guaranteed to be found. A final iteration checks for negative-weight cycles.",
+          "The algorithm works by repeatedly relaxing all edges in the graph. After at most V-1 rounds (where V is the number of vertices), all shortest paths are found, unless a negative-weight cycle is reachable from the source. It stops early when a round changes nothing; if the last round still changed a distance, one more pass over the edges checks for such a cycle.",
         ],
         steps: [
           "Initialize the source node distance to 0 and all others to infinity",
-          "Repeat V-1 times: for each edge, check if the path through this edge is shorter",
-          "If a shorter path is found, update the distance (relax the edge)",
-          "After V-1 iterations, all shortest paths are finalized",
-          "Run one more iteration over all edges to check for negative-weight cycles",
-          "If any distance can still be reduced, a negative-weight cycle exists",
+          "In each round, check every edge: if the path through it is shorter, update the distance (relax the edge)",
+          "Repeat the rounds up to V-1 times, stopping early as soon as a round changes nothing",
+          "If the rounds stopped early, every distance is final",
+          "If the last round still changed a distance, check every edge once more",
+          "If an edge can still lower a distance, a negative-weight cycle is reachable and the distances can't be trusted",
         ],
       }}
       useCases={[
@@ -54,7 +54,7 @@ export default function BellmanFordPage() {
       faq={[
         { question: "What is the Bellman-Ford algorithm?", answer: "The Bellman-Ford algorithm finds the shortest paths from a single source to all other vertices in a weighted graph. Unlike Dijkstra's, it correctly handles negative edge weights and can detect negative-weight cycles." },
         { question: "Why does Bellman-Ford run V-1 iterations?", answer: "In a graph with V vertices, the shortest path between any two nodes can have at most V-1 edges. Each iteration guarantees at least one more edge of each shortest path is finalized, so V-1 iterations are sufficient to find all shortest paths." },
-        { question: "What is a negative-weight cycle?", answer: "A negative-weight cycle is a cycle in a graph where the sum of edge weights is negative. If such a cycle is reachable from the source, shortest paths are undefined because you can keep traversing the cycle to reduce the distance infinitely." },
+        { question: "What is a negative-weight cycle?", answer: "A negative-weight cycle is a cycle in a graph where the sum of edge weights is negative. If such a cycle is reachable from the source, any route that can pass through it has no shortest version, since every extra lap lowers the cost; routes that can't reach the cycle still have one. Bellman-Ford can't tell which distances the cycle affects, so when it finds one it stops: its answers can't be trusted." },
         { question: "When should I use Bellman-Ford over Dijkstra's?", answer: "Use Bellman-Ford when the graph has negative edge weights, which Dijkstra's cannot handle. If all weights are non-negative, Dijkstra's is faster with O((V + E) log V) time compared to Bellman-Ford's O(V × E)." },
       ]}
     />

@@ -8,8 +8,10 @@
 
 import { BellmanFordIcon } from "../icons";
 import { nid } from "../traceHelpers";
-import type { AlgorithmEvent } from "../engine";
+import { negativeLoop, untrusted, type AlgorithmEvent, type WeightedEdge } from "../engine";
 import { AlgorithmAdapter, AlgorithmInput, AlgorithmType } from "../types";
+import { EDGE_TYPE } from "../../constants/graph";
+import { nameOrder } from "./nameOrder";
 import { noRoute } from "./refusals";
 
 const PSEUDOCODE = [
@@ -31,24 +33,55 @@ const PSEUDOCODE = [
 const LINE = { start: 0, rounds: 1, check: 3, relax: 4, cycleCheck: 6, cycle: 7, walk: 8 } as const;
 
 /**
+ * The negative loop behind an edge that still improves after every round (`from` → `to`): the loop
+ * the parent links close once `to`'s parent is `from`, walked back from `to`. After V − 1 rounds a
+ * walk back from a node the extra pass can still lower always meets a loop, and a loop of parent
+ * links always weighs less than 0 (each link is the edge that last lowered its end). `parents` maps
+ * each node to the edge that last lowered it. Read from the node first by name.
+ */
+function loopBehind(input: AlgorithmInput, parents: Map<number, WeightedEdge>, edge: WeightedEdge): { loop: WeightedEdge[]; twoWay?: true } {
+  const back = new Map(parents).set(edge.to, edge);
+  const seen = new Set<number>();
+  let at = edge.to;
+  while (!seen.has(at)) {
+    seen.add(at);
+    at = back.get(at)!.from;
+  }
+  const loop: WeightedEdge[] = [];
+  let node = at;
+  do {
+    const link = back.get(node)!;
+    loop.unshift(link);
+    node = link.from;
+  } while (node !== at);
+  const order = nameOrder({ nodes: loop.map((e) => input.nodes.find((n) => n.id === e.from) ?? { id: e.from }) });
+  const first = loop.findIndex((e) => e.from === order[0]);
+  const read = [...loop.slice(first), ...loop.slice(0, first)];
+  // One two-way edge walked there and back: both ways weigh the same, and a two-way edge of that weight joins the two.
+  const [a, b] = read;
+  const twoWay = read.length === 2 && a.weight === b.weight
+    && (input.adjacencyList.get(a.from) ?? []).some((e) => e.to === a.to && e.weight === a.weight && e.type === EDGE_TYPE.UNDIRECTED);
+  return { loop: read, ...(twoWay && { twoWay: true as const }) };
+}
+
+/**
  * Everything Bellman-Ford does on this input, as events. Empty when there is no destination.
  * Group 0 is the start and group k is round k. A round that changes nothing ends the rounds early;
- * if every round changed something, one more pass looks for a negative cycle.
+ * if every round changed something, one more pass looks for a negative cycle. A start that is also
+ * the destination runs the rounds too: a negative cycle through it makes even its distance 0 untrue.
  */
 function bellmanFordEvents(input: AlgorithmInput): AlgorithmEvent[] {
   const { adjacencyList, nodes, startNodeId: start, endNodeId: end } = input;
   if (end === undefined) return [];
   const events: AlgorithmEvent[] = [{ type: "start", node: start, value: 0, line: LINE.start, group: 0 }];
-  if (start === end) {
-    events.push({ type: "answer", kind: "route", start, target: end, path: [start], cost: 0, line: LINE.walk, group: 1 });
-    return events;
-  }
 
   const edges = [...adjacencyList.values()].flat();
   const dist = new Map<number, number>();
   for (const node of nodes) dist.set(node.id, node.id === start ? 0 : Infinity);
   for (const id of adjacencyList.keys()) if (!dist.has(id)) dist.set(id, id === start ? 0 : Infinity);
   const prev = new Map<number, number>();
+  /** The edge that last lowered each node. */
+  const parents = new Map<number, WeightedEdge>();
   const rounds = Math.max(nodes.length, dist.size) - 1;
 
   let group = 0;
@@ -65,6 +98,7 @@ function bellmanFordEvents(input: AlgorithmInput): AlgorithmEvent[] {
       } else if (base + weight < old) {
         dist.set(to, base + weight);
         prev.set(to, from);
+        parents.set(to, { from, to, weight });
         changed = true;
         events.push({ type: "relax", ...edge, old, next: base + weight, line: LINE.relax });
       } else {
@@ -88,7 +122,8 @@ function bellmanFordEvents(input: AlgorithmInput): AlgorithmEvent[] {
       } else if (base + weight < current) {
         events.push({
           type: "answer", kind: "route", start, target: end, path: null,
-          negativeCycle: { from, to, weight, value: base + weight, current }, line: LINE.cycle, group,
+          negativeCycle: { from, to, weight, value: base + weight, current, ...loopBehind(input, parents, { from, to, weight }) },
+          line: LINE.cycle, group,
         });
         return events;
       } else {
@@ -123,7 +158,7 @@ const bellmanFordAdapter: AlgorithmAdapter = {
   events: bellmanFordEvents,
 
   refusal: noRoute((answer) => answer.negativeCycle
-    ? "A negative cycle can lower the cost forever, so there's no shortest route"
+    ? `${negativeLoop(answer.negativeCycle)}; ${untrusted}`
     : `No route from ${nid(answer.start)} to ${nid(answer.target)}`),
 };
 

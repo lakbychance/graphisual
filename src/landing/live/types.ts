@@ -1,3 +1,5 @@
+import type { Change } from "../run";
+
 export interface LabNode { id: number; label: string; x: number; y: number }
 export interface LabEdge { from: number; to: number; weight: number; directed?: boolean }
 /** A page's small graph. `end` is set for pathfinding algorithms only. */
@@ -13,6 +15,11 @@ export interface PhaseMap {
   /** The frame where the destination, or a cycle, is found. */
   found: number[];
   answer: number[];
+  /**
+   * While exploring, the steps lit by what a step does, where that is not the same for every step
+   * (see `Change`); a step of another kind lights `explore`.
+   */
+  changes?: Partial<Record<Change, number[]>>;
 }
 
 export interface Spec { label: string; value: string; note: string }

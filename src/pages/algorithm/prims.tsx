@@ -35,7 +35,7 @@ export default function PrimsPage() {
       howItWorks={{
         description: [
           "Prim's algorithm is a greedy algorithm that finds a minimum spanning tree (MST) for a weighted undirected graph. It builds the tree by starting from an arbitrary node and repeatedly adding the cheapest edge that connects a tree node to a non-tree node.",
-          "The algorithm was developed by Vojtěch Jarník in 1930 and later independently rediscovered by Robert C. Prim in 1957. It guarantees the minimum total edge weight needed to connect all nodes.",
+          "The algorithm was developed by Vojtěch Jarník in 1930 and later independently rediscovered by Robert C. Prim in 1957. It guarantees the minimum total edge weight needed to connect every node the start can reach; on a disconnected graph, that is the start's own piece.",
         ],
         steps: [
           "Start with an arbitrary node and add it to the MST",

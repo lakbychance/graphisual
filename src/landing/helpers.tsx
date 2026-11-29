@@ -21,7 +21,8 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 export function lit(map: PhaseMap, frame: Frame): number[] {
   if (frame.phase === "ready") return map.ready;
   if (frame.phase === "answer") return map.answer;
-  return frame.found ? map.found : map.explore;
+  if (frame.found) return map.found;
+  return (frame.change && map.changes?.[frame.change]) ?? map.explore;
 }
 
 /** The app link that opens a graph with the page's algorithm selected. */

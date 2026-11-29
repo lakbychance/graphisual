@@ -127,7 +127,7 @@ const RULE: Record<Family, string> = {
   prims: "Prim's always adds the node joined to the tree by the cheapest edge",
   bfs: "BFS always takes the node at the front of the queue",
   dfs: "DFS always takes the node on top of the stack",
-  "cycle-detection": "the search follows an edge to a node not yet visited, or back to one still in progress",
+  "cycle-detection": "the search follows an edge to a node not yet visited, or back to one still in progress, or to a done one whose two-way edges lead back up to one",
   "topological-sort": "the sort takes a node only once nothing points into it",
   kruskal: "Kruskal's always adds the cheapest edge left whose ends are in two different groups",
 };

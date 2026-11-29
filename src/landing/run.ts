@@ -8,18 +8,27 @@
  * page's graph, and the direction each was walked.
  */
 import { algorithmRegistry, type EdgeInfo } from "@/algorithms";
-import { frameAt, type AlgorithmEvent } from "@/algorithms/engine";
+import { changes, frameAt, type AlgorithmEvent } from "@/algorithms/engine";
 import { EDGE_TYPE } from "@/constants/graph";
 import { createRun, lineAt, traceAt, walkedAt } from "@/utils/visualization/runView";
 import type { LabGraph } from "./live/types";
 
 export type Phase = "ready" | "explore" | "answer";
 
+/**
+ * What a step does, for pages that light a different how-it-works step for each: take a node to
+ * work on (`visit`), add a node to the queue or stack (`add`), move a waiting node to the top of the
+ * stack (`moved`), or finish a node and back up (`backtrack`).
+ */
+export type Change = "visit" | "add" | "moved" | "backtrack";
+
 /** One step of a run, as the page draws it. */
 export interface Frame {
   phase: Phase;
   /** The step reached the destination or found the cycle. */
   found: boolean;
+  /** What the step does, when it is one of the kinds a page may light a step for. */
+  change: Change | null;
   /** The pseudocode line the step lights (`lineAt`). */
   line: number | null;
   visited: Set<number>;
@@ -71,7 +80,7 @@ function adjacency(graph: LabGraph): Map<number, EdgeInfo[]> {
 }
 
 const emptyFrame = (): Frame => ({
-  phase: "ready", found: false, line: null, visited: new Set(), current: null, traversed: new Set(), activeEdge: null,
+  phase: "ready", found: false, change: null, line: null, visited: new Set(), current: null, traversed: new Set(), activeEdge: null,
   path: new Set(), pathNodes: new Set(), reversed: new Map(), dist: new Map(), queue: [], processing: null, order: [], message: "",
 });
 
@@ -103,6 +112,10 @@ export function runAlgorithm(algorithmId: string, graph: LabGraph): Run {
 
     view.phase = index === 0 ? "ready" : frame.answer ? "answer" : "explore";
     view.found = step.some((e) => (e.type === "settle" && e.target) || (e.type === "classify" && e.loop));
+    const change = step.find(changes);
+    view.change = change?.type === "settle" ? "visit"
+      : change?.type === "enqueue" && change.from !== undefined ? (change.moved ? "moved" : "add")
+      : change?.type === "finish" ? "backtrack" : null;
     view.line = lineAt(run, index);
     view.order = [...frame.settled];
     view.visited = new Set(walked.visited);

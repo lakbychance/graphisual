@@ -168,11 +168,25 @@ function aStar(events: readonly AlgorithmEvent[]): Voice {
 
 /* ------------------------------------------------------------- Bellman-Ford */
 
-const noShortestRoute = "so a negative cycle can lower distances forever and there is no shortest route";
+/**
+ * The negative loop a Bellman-Ford run found, named: "B → C → B goes round at a total of −1, so
+ * distances can keep dropping". One two-way edge walked there and back is said as that, as the graph's
+ * facts do not count it as a cycle: "A – B weighs −3 both ways, so going back and forth keeps lowering
+ * the cost". The app's refusal says it too.
+ */
+export function negativeLoop({ loop, twoWay }: NonNullable<RouteAnswer["negativeCycle"]>): string {
+  if (twoWay) return `${nid(loop[0].from)} – ${nid(loop[0].to)} weighs ${num(loop[0].weight)} both ways, so going back and forth keeps lowering the cost`;
+  const total = loop.reduce((t, e) => t + e.weight, 0);
+  return `${route([...loop.map((e) => e.from), loop[0].from])} goes round at a total of ${num(total)}, so distances can keep dropping`;
+}
+
+/** Why Bellman-Ford stops at a negative loop: not that the destination has no shortest route (it may), but that no distance can be trusted. */
+export const untrusted = "Bellman-Ford stops because its answers can't be trusted";
 
 function negativeCycleSentence(event: RouteAnswer): string {
-  const { from, to, weight, value, current } = event.negativeCycle!;
-  return `${arrow(from, to)} costs ${num(weight)}: ${sum(value - weight, weight, value)} still beats ${num(current)} after every round, ${noShortestRoute}`;
+  const found = event.negativeCycle!;
+  const { from, to, weight, value, current } = found;
+  return `${arrow(from, to)} costs ${num(weight)}: ${sum(value - weight, weight, value)} still beats ${num(current)} after every round, as ${negativeLoop(found)}; ${untrusted}`;
 }
 
 /**
@@ -274,6 +288,11 @@ interface Frontier {
   begins: string;
   /** What happens to a newly found node. */
   joins: string;
+  /**
+   * What happens to the node taken out: a breadth-first search marks nodes visited as they join the
+   * queue, so it takes the node out to look at its edges; a depth-first search visits it now.
+   */
+  takes: (who: string) => string;
   /** What happens to a node found again while it waits (depth first only). */
   moves?: string;
   /** Pathfinding: name each new node's parent. */
@@ -286,6 +305,7 @@ const queue = (parents: boolean): Frontier => ({
   front: "at the front of the queue",
   begins: "it joins the queue",
   joins: "it joins the queue",
+  takes: (who) => `take ${who} out`,
   parents,
 });
 
@@ -295,6 +315,7 @@ const stack = (parents: boolean): Frontier => ({
   front: "on top of the stack",
   begins: "it goes on the stack",
   joins: "push it onto the stack",
+  takes: (who) => `visit ${who}`,
   moves: "move it to the top of the stack",
   parents,
 });
@@ -309,10 +330,10 @@ function frontierVoice(frontier: Frontier): Voice {
       const choice = `${names(ties)} came from ${nid(via)}, so ${ties.length === 2 ? "either" : "any of them"} can be ${frontier.front}`;
       return target
         ? `${choice}; take ${nid(node)}, and it is the destination, so the search stops`
-        : `${choice}; visit ${nid(node)}`;
+        : `${choice}; ${frontier.takes(nid(node))}`;
     }
     if (target) return `${nid(node)} is ${frontier.front} and it is the destination, so the search stops`;
-    return `${nid(node)} is ${frontier.front}, so visit it`;
+    return `${nid(node)} is ${frontier.front}, so ${frontier.takes("it")}`;
   };
   const foundSentence = ({ node, from, moved }: EnqueueEvent) => {
     if (from === undefined) return `Start at ${nid(node)}: ${frontier.begins}, and every other node is unvisited for now`;

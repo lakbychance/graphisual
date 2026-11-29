@@ -252,7 +252,9 @@ export interface WeightedEdge {
 /**
  * A route answer. `path` is the route from start to target as node ids, or null when there is
  * none. `cost` is the route's total weight (absent when the algorithm counts edges instead).
- * `negativeCycle` is the edge that still improved after every round, when one did.
+ * `negativeCycle` is the edge that still improved after every round, when one did, with the loop
+ * behind it: `loop`, its edges in order (the last one ends where the first starts), whose weights add
+ * up to less than 0; `twoWay` when it is one two-way edge walked there and back.
  */
 export interface RouteAnswer extends Tagged {
   type: "answer";
@@ -261,7 +263,7 @@ export interface RouteAnswer extends Tagged {
   target: number;
   path: number[] | null;
   cost?: number;
-  negativeCycle?: WeightedEdge & { value: number; current: number };
+  negativeCycle?: WeightedEdge & { value: number; current: number; loop: WeightedEdge[]; twoWay?: true };
   /**
    * A*: how many nodes it settled, when that is fewer than Dijkstra's would settle on the same graph
    * (`dijkstra`, every node closer to the start than the target, and the target). With other nodes

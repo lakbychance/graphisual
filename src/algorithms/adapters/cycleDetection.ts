@@ -34,6 +34,8 @@ const PSEUDOCODE = [
   "        if v = parent (undirected): skip",
   "        if state[v] = in progress:",
   "            report cycle (u → v)",
+  "        if state[v] = done: walk back up two-way edges",
+  "            if one is in progress: report cycle",
   "        if state[v] = unvisited:",
   "            visit(v, u)",
   "    state[u] ← done",
@@ -41,7 +43,9 @@ const PSEUDOCODE = [
 ];
 
 /** Pseudocode line of each kind of event. */
-const LINE = { enter: 1, neighbours: 2, parent: 3, inProgress: 4, report: 5, unvisited: 6, recurse: 7, done: 8, outer: 9 } as const;
+const LINE = {
+  enter: 1, neighbours: 2, parent: 3, inProgress: 4, report: 5, climb: 6, climbReport: 7, unvisited: 8, recurse: 9, done: 10, outer: 11,
+} as const;
 
 /**
  * Everything cycle detection does on this input, as events. A depth-first search from the start,
@@ -118,11 +122,12 @@ function cycleDetectionEvents(input: AlgorithmInput, choose: ChoicePolicy = firs
         const through = state.get(to) === "done" ? climb(edge)! : [];
         const closes = through.length > 0 ? through[through.length - 1] : to;
         const kind = through.length === 0 ? "back" : discovered.indexOf(to) > discovered.indexOf(node) ? "forward" : "cross";
-        events.push({ type: "classify", from: node, to, kind, loop: true, ...(through.length > 0 && { through }), line: LINE.inProgress, group });
+        const climbed = through.length > 0;
+        events.push({ type: "classify", from: node, to, kind, loop: true, ...(climbed && { through }), line: climbed ? LINE.climb : LINE.inProgress, group });
         const cycle = [node];
         for (let at = node; at !== closes; at = parent.get(at)!) cycle.unshift(parent.get(at)!);
         if (through.length > 0) cycle.push(to, ...through.slice(0, -1));
-        events.push({ type: "answer", kind: "cycle", cycle, line: LINE.report, group: group + 1 });
+        events.push({ type: "answer", kind: "cycle", cycle, line: climbed ? LINE.climbReport : LINE.report, group: group + 1 });
         return true;
       }
       const { to } = pending.shift()!;

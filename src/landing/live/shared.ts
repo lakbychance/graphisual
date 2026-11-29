@@ -68,8 +68,8 @@ export const TRAVERSAL_TABLE: CompareTable = {
   title: "BFS and DFS side by side",
   columns: ["Algorithm", "Order", "Structure", "Memory"],
   rows: [
-    { name: "BFS", cells: ["Level by level, nearest nodes first", "Queue", "The widest level"] },
-    { name: "DFS", cells: ["One branch to its end, then back up", "Stack", "The deepest branch"] },
+    { name: "BFS", cells: ["Level by level, nearest nodes first", "Queue", "Up to one entry per node: found, not yet taken out"] },
+    { name: "DFS", cells: ["One branch to its end, then back up", "Stack", "Up to one entry per node: neighbors waiting their turn"] },
   ],
 };
 
