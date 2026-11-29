@@ -436,8 +436,11 @@ const prims: Voice = {
           ? `; ${names(event.unreached)} cannot be reached from ${nid(event.start)}, so the tree leaves ${event.unreached.length === 1 ? "it" : "them"} out`
           : "";
         if (event.edges.length === 0) return `The queue is empty, so the tree is just ${nid(event.start)}, total weight 0${unreached}`;
-        const edges = event.edges.map(({ from, to }) => `${nid(from)} – ${nid(to)}`);
-        return `The queue is empty, so the tree is done: ${joinAnd(edges)}, total weight ${num(event.total)}${unreached}`;
+        // A long tree is counted, not named, as Kruskal's is (the graph shows it, the State tab lists it).
+        const edges = event.edges.length > MOST_EDGES_NAMED
+          ? `${event.edges.length} edges`
+          : joinAnd(event.edges.map(({ from, to }) => `${nid(from)} – ${nid(to)}`));
+        return `The queue is empty, so the tree is done: ${edges}, total weight ${num(event.total)}${unreached}`;
       }
       default: return "";
     }
@@ -490,7 +493,7 @@ const edgeName = ({ from, to }: { from: number; to: number }) => `${nid(from)} �
 /** A group of nodes: "{A, B, D}"; a big one by its size, so a sentence stays short (the State tab lists it). */
 const groupName = (ids: readonly number[]) => (ids.length > MOST_IN_GROUP ? `a group of ${ids.length}` : `{${ids.map(nid).join(", ")}}`);
 
-/** Kruskal's sentences name at most this many tied edges, and at most this many edges of the answer's tree; past that, they count them. */
+/** Kruskal's sentences name at most this many tied edges, and Kruskal's and Prim's at most this many edges of the answer's tree; past that, they count them. */
 const MOST_NAMED = 3;
 const MOST_EDGES_NAMED = 5;
 /** Kruskal's sentences name the nodes of a group of at most this many, and of a path through at most one more. */

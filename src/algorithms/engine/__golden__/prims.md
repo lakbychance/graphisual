@@ -61,6 +61,27 @@ From A. Edges: A–B 3, A–C 1, C–B 9, C–B 9, C–D 1, C–D 4, C–D 4
  8. B is the cheapest node in the queue, at 3, so it joins the tree through A; B → A: A is already in the tree, so skip it; two B → C edges: C is already in the tree, so skip them
  9. The queue is empty, so the tree is done: A – C, C – D and A – B, total weight 5
 
+## A long tree: counted, not named
+
+From A. Edges: A–B 2, B–C 2, C–D 2, D–E 2, E–F 2, F–G 2, A–G 3
+
+ 1. Start the tree at A, at cost 0; every other node is unreached (∞) for now
+ 2. A is the cheapest node in the queue, at 0, so it joins the tree first
+ 3. A → B costs 2, which beats ∞, so B joins the queue at 2
+ 4. A → G costs 3, which beats ∞, so G joins the queue at 3
+ 5. B is the cheapest node in the queue, at 2, so it joins the tree through A
+ 6. B → A: A is already in the tree, so skip it; B → C costs 2, which beats ∞, so C joins the queue at 2
+ 7. C is the cheapest node in the queue, at 2, so it joins the tree through B
+ 8. C → B: B is already in the tree, so skip it; C → D costs 2, which beats ∞, so D joins the queue at 2
+ 9. D is the cheapest node in the queue, at 2, so it joins the tree through C
+10. D → C: C is already in the tree, so skip it; D → E costs 2, which beats ∞, so E joins the queue at 2
+11. E is the cheapest node in the queue, at 2, so it joins the tree through D
+12. E → D: D is already in the tree, so skip it; E → F costs 2, which beats ∞, so F joins the queue at 2
+13. F is the cheapest node in the queue, at 2, so it joins the tree through E
+14. F → E: E is already in the tree, so skip it; F → G costs 2, which beats 3, so G's cost drops to 2
+15. G is the cheapest node in the queue, at 2, so it joins the tree through F; G → F: F is already in the tree, so skip it; G → A: A is already in the tree, so skip it
+16. The queue is empty, so the tree is done: 6 edges, total weight 12
+
 ## Directed edges
 
 From A. Edges: A→B 3

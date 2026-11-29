@@ -210,8 +210,15 @@ const oracles: Record<string, Oracle> = {
       // The refusal names the loop's nodes in order (once for a two-way edge), and only them.
       const named = [...(refusal ?? "").matchAll(/\{n:(\d+)\}/g)].map((m) => Number(m[1]));
       expect(named, `${at}: the refusal names the loop`).toEqual(oneEdge ? [a.from, a.to] : [...loop.map((e) => e.from), loop[0].from]);
+      // The canvas lights the loop the refusal names, and only it: its nodes, and the edge from each to the next.
+      const ring = oneEdge ? [a.from, a.to, a.from] : named;
+      expect(bellmanFordAdapter.refusalEvidence?.(events), `${at}: the named loop is lit`).toEqual({
+        nodes: ring.slice(0, -1),
+        edges: ring.slice(0, -1).map((from, i) => ({ from, to: ring[i + 1] })),
+      });
       return;
     }
+    expect(bellmanFordAdapter.refusalEvidence?.(events), `${at}: nothing lit without a negative loop`).toBeUndefined();
     const best = bruteForceDistances(input);
     expect(refusal === undefined, `${at}: refuses exactly when there is no route`).toBe(best.has(end));
     if (!best.has(end)) {
@@ -275,6 +282,13 @@ const oracles: Record<string, Oracle> = {
       expect(real, `${at}: edge ${from}–${to} weighs ${weight}`).toBe(true);
     }
     expect(answer?.unreached, `${at}: left out`).toEqual(byName(input).filter((id) => !part.has(id)));
+    // A long tree is counted in the answer's sentence, as Kruskal's is: the count and the total it says are the tree's.
+    const counted = narrate(events, "prims").at(-1)?.match(/the tree is done: (\d+) edges, total weight (−?\d+)/);
+    expect(counted != null, `${at}: a tree of ${part.size - 1} edges is counted`).toBe(part.size - 1 > 5);
+    if (counted) {
+      expect(Number(counted[1]), `${at}: edges counted`).toBe(part.size - 1);
+      expect(Number(counted[2].replace("−", "-")), `${at}: total said`).toBe(kruskalWeight(input));
+    }
   },
 
   "topological-sort"(at, input, events) {
@@ -1289,6 +1303,7 @@ describe("golden narration", () => {
       transcript(primsAdapter, "Disconnected graph", experiment(landing.prims, true)),
       transcript(primsAdapter, "Parallel edges", lettered([[0, 1, 6], [0, 1, 9], [0, 1, 5], [0, 2, 1], [2, 1, 1], [2, 1, 9]], 3, 0)),
       transcript(primsAdapter, "Parallel edges that cost the same", lettered([[0, 1, 3], [0, 2, 1], [2, 1, 9], [2, 1, 9], [2, 3, 1], [2, 3, 4], [2, 3, 4]], 4, 0)),
+      transcript(primsAdapter, "A long tree: counted, not named", lettered([[0, 1, 2], [1, 2, 2], [2, 3, 2], [3, 4, 2], [4, 5, 2], [5, 6, 2], [0, 6, 3]], 7, 0)),
       transcript(primsAdapter, "Directed edges", lettered([[0, 1, 3]], 2, 0, undefined, { directed: true }), false),
     );
     await expect(text).toMatchFileSnapshot("./__golden__/prims.md");

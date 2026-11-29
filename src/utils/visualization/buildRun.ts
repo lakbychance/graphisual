@@ -11,7 +11,8 @@ import { createRun, type Run } from "./runView";
 
 /**
  * A run to play, or the message the app shows instead (`warning` before running, when the graph
- * lacks a fact the algorithm needs, with the `evidence` to light on the canvas; `error` after).
+ * lacks a fact the algorithm needs; `error` after), with the `evidence` to light on the canvas when
+ * it points at part of the graph (the missing fact, or Bellman-Ford's negative loop).
  */
 export type BuiltRun = { run: Run } | { problem: string; severity: "warning" | "error"; evidence?: Evidence };
 
@@ -72,6 +73,6 @@ export function buildRun(
   const events = algorithm.events(input);
   const noCycle = events.some((e) => e.type === "answer" && e.kind === "cycle" && e.cycle === null);
   const refusal = stepMode && noCycle ? undefined : algorithm.refusal?.(events, input);
-  if (refusal) return { problem: named(refusal), severity: "error" };
+  if (refusal) return { problem: named(refusal), severity: "error", evidence: algorithm.refusalEvidence?.(events) };
   return { run: createRun(id, events, [...adjacencyList.keys()], input) };
 }

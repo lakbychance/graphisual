@@ -282,13 +282,16 @@ export function StateView({ run, index, nodes }: { run: Run; index: number; node
 }
 
 /**
- * Marks the notebook page holding `el` (`data-more`) while some of it sits below the part shown, so
- * its foot fades (see notebook.css); unmarked once scrolled to the end. Returns the cleanup.
+ * Marks the notebook page holding `el` (`data-more`) while at least half a line of it sits below the
+ * part shown, so its foot fades (see notebook.css); unmarked once scrolled to the end. A few hidden
+ * pixels are left clear: faded, the last line would read as a ghost. Returns the cleanup.
  */
 function fadeWhileMore(el: Element | null) {
   const page = el?.closest<HTMLElement>(".nb-page");
   if (!page) return;
-  const mark = () => page.toggleAttribute("data-more", page.scrollTop + page.clientHeight < page.scrollHeight - 1);
+  const { lineHeight, fontSize } = getComputedStyle(el!);
+  const halfLine = (parseFloat(lineHeight) || 1.2 * parseFloat(fontSize)) / 2;
+  const mark = () => page.toggleAttribute("data-more", page.scrollHeight - page.scrollTop - page.clientHeight >= halfLine);
   mark();
   page.addEventListener("scroll", mark, { passive: true });
   const watch = new ResizeObserver(mark);

@@ -43,12 +43,7 @@ export function useResolvedTheme() {
   const resolvedTheme: ResolvedTheme =
     theme === THEME.SYSTEM ? systemTheme : (theme as ResolvedTheme);
 
-  return {
-    theme: resolvedTheme,
-    isDark: resolvedTheme === THEME.DARK,
-    isLight: resolvedTheme === THEME.LIGHT,
-    isBlueprint: resolvedTheme === THEME.BLUEPRINT,
-  };
+  return { theme: resolvedTheme };
 }
 
 /**

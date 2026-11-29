@@ -8,7 +8,7 @@
 
 import { BellmanFordIcon } from "../icons";
 import { nid } from "../traceHelpers";
-import { negativeLoop, untrusted, type AlgorithmEvent, type WeightedEdge } from "../engine";
+import { negativeLoop, untrusted, type AlgorithmEvent, type RouteAnswer, type WeightedEdge } from "../engine";
 import { AlgorithmAdapter, AlgorithmInput, AlgorithmType } from "../types";
 import { EDGE_TYPE } from "../../constants/graph";
 import { nameOrder } from "./nameOrder";
@@ -160,6 +160,12 @@ const bellmanFordAdapter: AlgorithmAdapter = {
   refusal: noRoute((answer) => answer.negativeCycle
     ? `${negativeLoop(answer.negativeCycle)}; ${untrusted}`
     : `No route from ${nid(answer.start)} to ${nid(answer.target)}`),
+
+  // The negative loop the refusal names: its edges and nodes, in the cycle colour.
+  refusalEvidence: (events) => {
+    const loop = events.find((e): e is RouteAnswer => e.type === "answer" && e.kind === "route")?.negativeCycle?.loop;
+    return loop && { nodes: loop.map((e) => e.from), edges: loop.map(({ from, to }) => ({ from, to })) };
+  },
 };
 
 export default bellmanFordAdapter;
