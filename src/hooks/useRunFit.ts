@@ -328,6 +328,48 @@ export function usePanelFit(open: boolean) {
   }, [open, nodes, size]);
 }
 
+/**
+ * When the edge list closes because the window became a phone (D89; not when the learner closes it),
+ * the whole graph fits the free canvas once, as a generated graph does (`fitFree`): as large as it
+ * shows whole, up to 100%, down to the usual floors (a graph too big for them shows as much as it
+ * can, centred). It waits for the panel to leave, which hands over anything still typed, and for the
+ * page to lay itself out for the phone. The view stays where it is when every node already shows, or
+ * when the learner moves it meanwhile.
+ */
+export function usePhoneCloseFit(open: boolean, phone: boolean) {
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    const closed = wasOpen.current && !open;
+    wasOpen.current = open;
+    if (!closed || !phone) return;
+    let moved = false;
+    const stop = useGraphStore.subscribe((state, prev) => {
+      if (state.viewport !== prev.viewport && !appMoving) moved = true;
+    });
+    let cancel = () => {};
+    let frame = requestAnimationFrame(function waitForPanel() {
+      if (document.querySelector(".tp-dock")) {
+        frame = requestAnimationFrame(waitForPanel);
+        return;
+      }
+      cancel = whenLaidOut(true, () => {
+        stop();
+        const { data, viewport } = useGraphStore.getState();
+        if (moved || data.nodes.length === 0) return;
+        const size = { width: window.innerWidth, height: window.innerHeight };
+        const view = { zoom: viewport.zoom, pan: viewport.pan };
+        if (shows(runBounds(data.nodes, { valueWidth: 0 }, markScale(view.zoom)), view, size, barInsets(size, undefined, NEW_GRAPH_AVOID), GUTTER)) return;
+        setView(fitFree(data.nodes, size, isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN, NEW_GRAPH_AVOID));
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      cancel();
+      stop();
+    };
+  }, [open, phone]);
+}
+
 /** Whether a mouse button, finger or pen is down on the page (a drag may be going on). */
 let pointerDown = false;
 if (typeof window !== "undefined") {

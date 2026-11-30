@@ -36,8 +36,14 @@ export const GraphGenerator = ({ disabled }: GraphGeneratorProps) => {
         <Sparkles className="h-4 w-4 shrink-0" />
         <span className="hidden md:inline">Generate</span>
       </ToolbarButton>
-      <PopoverContent className="w-[300px] p-0" align="center" sideOffset={12} aria-label="Generate a graph">
-        <Tabs defaultValue="templates" className="gap-0">
+      {/* Never taller than the screen shows (a phone on its side): the tabs stay, and what is under them scrolls. */}
+      <PopoverContent
+        className="w-[300px] p-0 flex flex-col max-h-[min(var(--available-height),calc(100dvh_-_1rem))]"
+        align="center"
+        sideOffset={12}
+        aria-label="Generate a graph"
+      >
+        <Tabs defaultValue="templates" className="gap-0 min-h-0">
           <div className="p-2">
             <TabsList aria-label="Generator mode">
               <TabsTab value="templates">Templates</TabsTab>
@@ -45,7 +51,7 @@ export const GraphGenerator = ({ disabled }: GraphGeneratorProps) => {
             </TabsList>
           </div>
           <Divider orientation="horizontal" />
-          <div className="p-3">
+          <div className="p-3 min-h-0 overflow-y-auto overscroll-contain scroll-py-3">
             <TabsPanel value="templates">
               <TemplatesTab onGenerate={handleGenerate} />
             </TabsPanel>

@@ -10,7 +10,7 @@ import { useSettingsStore } from "../../store/settingsStore";
 import { useGraphActions, useGraphKeyboardShortcuts } from "../../hooks/useGraphActions";
 import { useAutoPlay } from "../../hooks/useAutoPlay";
 import { useAlgorithmFromUrl } from "../../hooks/useAlgorithmFromUrl";
-import { useNewGraphFit, usePanelFit } from "../../hooks/useRunFit";
+import { useNewGraphFit, usePanelFit, usePhoneCloseFit } from "../../hooks/useRunFit";
 import { VisualizationState } from "../../constants/visualization";
 
 import { MainToolbar } from "./MainToolbar";
@@ -95,6 +95,8 @@ export const Board = () => {
   const showText = textOpen && !isVisualizing;
   // While it is open the graph keeps clear of it, as it does of the notebook during a run.
   usePanelFit(showText);
+  // Closed by the window becoming a phone, the graph (with anything typed) fits the phone once.
+  usePhoneCloseFit(showText, isPhone);
   // A generated graph stays whole on screen when the phone turns, until the learner moves the view.
   useNewGraphFit(showText);
   const textButtonRef = useRef<HTMLButtonElement>(null);
@@ -229,7 +231,6 @@ export const Board = () => {
         <AnimatePresence>
           {showText && (
             <m.div
-              data-place="panel"
               className="tp-dock"
               initial={{ opacity: 0, ...enter }}
               animate={{ opacity: 1, x: 0, y: 0 }}

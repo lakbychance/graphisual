@@ -124,8 +124,7 @@ interface GraphActions {
   /**
    * The text panel: makes the canvas what `text` says (see `edgeList.ts`), one undo step, new nodes
    * placed around `anchor`; the view stays where it is. When any line is malformed, or the canvas
-   * cannot be written as text, the graph stays as it is and the problems come back. `phoneLimit`, on
-   * a phone, keeps the text from adding nodes past it (D71).
+   * cannot be written as text, the graph stays as it is and the problems come back.
    */
   applyEdgeListText: (text: string, anchor: { x: number; y: number }) => LineProblem[];
 
@@ -1083,7 +1082,8 @@ export const useGraphStore = create<GraphStore>()(
           const steered = steerRun(step.run, picks);
           if (steered.rejected) {
             const label = (id: number) => data.nodes.find((n) => n.id === id)?.label || String(id);
-            const { text } = misconception(step.run.algorithmId, steered.run.events, steered.rejected, step.run.input!.adjacencyList, label);
+            // The clue shows under the second wrong try's message (D49).
+            const { text } = misconception(step.run.algorithmId, steered.run.events, steered.rejected, step.run.input!.adjacencyList, label, runIt.tries === 1);
             set({ visualization: { ...visualization, runIt: { ...runIt, tries: runIt.tries + 1, said: { tone: "miss", text, at: step.index } } } });
             return;
           }

@@ -227,15 +227,16 @@ export function hint(algorithmId: string, decision: DecideEvent, frame: Frame): 
 /**
  * Why `rejection`'s pick is not valid, named for the misconception it most likely comes from. Read
  * from the frame the learner saw at that decision, the graph, and (to tell node names apart in
- * label order) `label`.
+ * label order) `label`. `withClue`: the clue (`clue`) shows under it, so it leaves to the clue what
+ * the clue says.
  */
 export function misconception(
   algorithmId: string, events: readonly AlgorithmEvent[], rejection: Rejection, graph: RunGraph,
-  label: (id: number) => string = String,
+  label: (id: number) => string = String, withClue = false,
 ): Misconception {
   const family = familyOf(algorithmId);
   const frame = frameAt(events, rejection.event);
-  const found = family ? CLASSIFY[family]({ frame, pick: rejection.choice, decision: rejection.decide, graph, label, events, at: rejection.event }) : null;
+  const found = family ? CLASSIFY[family]({ frame, pick: rejection.choice, decision: rejection.decide, graph, label, events, at: rejection.event, withClue }) : null;
   return found ?? { kind: "other", text: `Not ${choiceName(algorithmId, frame, rejection.choice)} — ${RULE[family ?? "dijkstra"]}` };
 }
 
@@ -247,6 +248,8 @@ interface Seen {
   label: (id: number) => string;
   events: readonly AlgorithmEvent[];
   at: number;
+  /** The clue shows under the message. */
+  withClue: boolean;
 }
 
 type Classify = (seen: Seen) => Misconception | null;
@@ -411,7 +414,7 @@ const cycleDetection: Classify = ({ frame, pick, decision, graph }) => {
  * name, or any other. No message names a node that could go next (D81): the edge it names comes from
  * a node that can't, and with none such it names no edge.
  */
-const topologicalSort: Classify = ({ frame, pick, decision, graph, label }) => {
+const topologicalSort: Classify = ({ frame, pick, decision, graph, label, withClue }) => {
   const P = nid(pick);
   if (frame.settled.includes(pick)) return { kind: "placed", text: `${P} is already in the order — each node goes in once` };
   const placed = new Set(frame.settled);
@@ -431,8 +434,9 @@ const topologicalSort: Classify = ({ frame, pick, decision, graph, label }) => {
   }
   return {
     kind: "pointed-at",
-    // Not which node has none: that would name the pick before the hints do (D81).
-    text: `${P} still has ${n} ${n === 1 ? "edge" : "edges"} pointing into it${into !== undefined ? `, like ${nid(into)} → ${P}` : ""} — look for a count of 0`,
+    // Not which node has none: that would name the pick before the hints do (D81). The clue, when it
+    // shows under this, ends the same way, so this leaves it to the clue.
+    text: `${P} still has ${n} ${n === 1 ? "edge" : "edges"} pointing into it${into !== undefined ? `, like ${nid(into)} → ${P}` : ""}${withClue ? "" : " — look for a count of 0"}`,
   };
 };
 

@@ -903,7 +903,7 @@ describe("steering check: topological sort's turns (D81)", STEERING, () => {
     expect(litInWatch).toBeGreaterThan(20);
   });
 
-  it("at every turn, the message for any pick that is not valid names no valid pick", () => {
+  it("at every turn, the message for any pick that is not valid names no valid pick, and leaves the clue's ending to the clue when it shows", () => {
     let messages = 0;
     for (const { seed, input } of dagSuite) {
       const run = (choose: ChoicePolicy) => topologicalSortAdapter.events(input, choose);
@@ -916,9 +916,14 @@ describe("steering check: topological sort's turns (D81)", STEERING, () => {
         if (!asks("topological-sort", events, at, input.adjacencyList)) return;
         for (const wrong of [...input.adjacencyList.keys()].filter((id) => !event.options.includes(id))) {
           const steered = steer(run, [...taken.slice(0, k), wrong]);
-          const { text } = misconception("topological-sort", steered.events, steered.rejected!, input.adjacencyList);
-          for (const option of event.options) expect(text, `seed ${seed}, decision ${k}, ${wrong}: names ${option}`).not.toContain(nid(option));
-          messages++;
+          for (const withClue of [false, true]) {
+            const { kind, text } = misconception("topological-sort", steered.events, steered.rejected!, input.adjacencyList, String, withClue);
+            for (const option of event.options) expect(text, `seed ${seed}, decision ${k}, ${wrong}: names ${option}`).not.toContain(nid(option));
+            // The clue ends "look for a count of 0": the message says it only when the clue isn't under it.
+            if (kind === "pointed-at") expect(text.endsWith(" — look for a count of 0"), `seed ${seed}, decision ${k}, ${wrong}`).toBe(!withClue);
+            else expect(text, `seed ${seed}, decision ${k}, ${wrong}`).not.toContain("count of 0");
+            messages++;
+          }
         }
       });
     }
