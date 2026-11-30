@@ -3,7 +3,8 @@
 /*
  * Where the app docks it (`data-place`): on desktop a side panel under the toolbar, clear of the
  * settings in the corner; in a short window (a phone on its side) a side panel the full height; on an
- * upright phone a card along the bottom.
+ * upright phone a sheet along the bottom (`NotebookSheet`), whose height is set as it opens and closes
+ * and glides there (at once with reduced motion, or under a dragging finger).
  */
 .nb-dock {
   position: fixed;
@@ -18,13 +19,16 @@
   bottom: max(0.75rem, env(safe-area-inset-bottom));
   width: min(340px, 55vw);
 }
-.nb-dock[data-place="card"] {
+.nb-dock[data-place="sheet"] {
   top: auto;
   left: max(1rem, env(safe-area-inset-left));
-  right: max(1rem, env(safe-area-inset-right));
   bottom: max(0.75rem, env(safe-area-inset-bottom));
   width: auto;
-  height: max(36vh, 260px);
+  transition: height 0.24s var(--ease-out);
+}
+.nb-dock[data-dragging] { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .nb-dock[data-place="sheet"] { transition: none; }
 }
 
 .nb {
@@ -279,6 +283,56 @@
 .nb-moment[data-kind="found"],
 .nb-moment[data-kind="answer"] { --ink: var(--color-edge-path); }
 .nb-moment[data-kind="loop"] { --ink: var(--color-edge-cycle); }
+
+/* ----------------------------------------------------------------- sheet */
+
+/*
+ * An upright phone's sheet: its head (the grabber and the sentence) at the top, the
+ * pages and the timeline under it. The sheet's height cuts it off below the head at peek; the panel
+ * clips, never scrolls, so the head always shows whole.
+ */
+.nb.nb-sheet { padding: 0 12px; gap: 0; overflow: clip; }
+.nb-sheet-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 12px;
+  /* The head is the sheet's handle: a drag on it moves the sheet, never the page or the graph. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
+}
+.nb-dock[data-dragging] .nb-sheet-head { cursor: grabbing; }
+.nb-grab {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  margin: 0 -12px -4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--panel-radius) var(--panel-radius) 0 0;
+  background: none;
+  cursor: inherit;
+}
+.nb-grab-bar { width: 36px; height: 4px; border-radius: 2px; background: var(--color-text-muted); opacity: 0.5; }
+.nb-grab:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: calc(-1 * var(--focus-width)); }
+/* The sentence on screen over the run's others, unseen: the room is the longest one's. */
+.nb-words-room { display: grid; }
+.nb-words-room > .nb-words { grid-area: 1 / 1; }
+.nb-words[data-room] { visibility: hidden; }
+.nb-words[data-room]::before { content: attr(data-room); }
+.nb-sheet-body {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+}
 
 /* --------------------------------------------------------- short windows */
 

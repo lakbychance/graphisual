@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { create } from "zustand";
 import type { GraphNode } from "../components/Graph/types";
 import { markScale, num, runBounds, VALUE_BADGE, type RunBadges } from "../components/Graph/runMarkShapes";
 import { ZOOM } from "../constants/ui";
@@ -120,8 +121,16 @@ function barInsets(size: Size, only: (bar: HTMLElement) => boolean = () => true)
   return insets;
 }
 
+/**
+ * How far up from the bottom of the window a phone's notebook sheet reaches while it is open (half),
+ * in pixels; null while it shows only the step's sentence (peek), and in a short window, where it sits
+ * beside the graph. The run fit makes room for it (see `useRunFit`). Set by `NotebookSheet` to where
+ * the sheet comes to rest, so the graph moves with the sheet rather than after it.
+ */
+export const useSheetRoom = create<{ room: number | null }>(() => ({ room: null }));
+
 /** The window's size, kept up to date. */
-function useWindowSize(): Size {
+export function useWindowSize(): Size {
   const [size, setSize] = useState<Size>(() => ({ width: window.innerWidth, height: window.innerHeight }));
   useEffect(() => {
     const onResize = () => setSize({ width: window.innerWidth, height: window.innerHeight });
@@ -131,15 +140,18 @@ function useWindowSize(): Size {
   return size;
 }
 
-/** Moves the view to `fit`; returns what puts the view back as it was, unless the learner has moved it since. */
-function moveTo(fit: View): () => void {
+/**
+ * Moves the view to `fit`; returns what puts the view back as it was, unless the learner has moved it
+ * since: unless it is no longer `current()`, the view the app last gave (`fit` itself by default).
+ */
+function moveTo(fit: View, current: () => View = () => fit): () => void {
   const store = useGraphStore.getState();
   const before = store.viewport;
   store.setViewportZoom(fit.zoom);
   store.setViewportPan(fit.pan.x, fit.pan.y);
   return () => {
     const { viewport, setViewportZoom, setViewportPan } = useGraphStore.getState();
-    if (viewport.zoom !== fit.zoom || viewport.pan.x !== fit.pan.x || viewport.pan.y !== fit.pan.y) return;
+    if (!same(viewport, current())) return;
     setViewportZoom(before.zoom);
     setViewportPan(before.pan.x, before.pan.y);
   };
@@ -251,8 +263,10 @@ if (typeof window !== "undefined") {
  * Keeps a run's nodes and badges on screen (see `runFit`): when a run begins, the view makes room for
  * them if it must, and when the run ends it goes back to where it was, unless the learner has moved it
  * meanwhile. A run that ends by itself (Auto) leaves its result on the graph, so the view waits until
- * that result is cleared. The graph fills the window, so the window is the screen it fits. With
- * reduced motion the view jumps rather than glides (`useSpringViewport`).
+ * that result is cleared. The graph fills the window, so the window is the screen it fits. On a phone
+ * it also makes room for the notebook sheet when it opens (`useSheetRoom`), and gives it back when it
+ * closes, as long as the learner has not moved the view meanwhile. With reduced motion the view jumps
+ * rather than glides (`useSpringViewport`).
  */
 export function useRunFit() {
   const run = useGraphStore(selectStepRun);
@@ -260,26 +274,87 @@ export function useRunFit() {
   const waiting = useRef<(() => void) | null>(null);
   useEffect(() => () => waiting.current?.(), []);
   const size = useWindowSize();
+  // The view the app last gave this run (its fit, or the view it began in when it needed none): once
+  // the view is another, the learner has moved it, and the app leaves it be.
+  const appView = useRef<View | null>(null);
+  const room = useSheetRoom((s) => s.room);
+
+  // The window size each fit last ran for: a new size may mean a phone turned (see `whenLaidOut`).
+  const runSize = useRef(size);
+  const roomSize = useRef(size);
 
   useEffect(() => {
     if (run.ends.length === 0) return;
     waiting.current?.();
     waiting.current = null;
-    const store = useGraphStore.getState();
-    const before = store.viewport;
-    const floor = isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN;
-    const fit = runFit(store.data.nodes, badgesOf(run), size, before, barInsets(size), floor);
-    if (!fit) return;
-    const putBack = moveTo(fit);
+    const resized = runSize.current !== size;
+    runSize.current = size;
+    let putBack: (() => void) | null = null;
+    const cancel = whenLaidOut(resized, () => {
+      const store = useGraphStore.getState();
+      const before = store.viewport;
+      const floor = isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN;
+      const fit = runFit(store.data.nodes, badgesOf(run), size, before, barInsets(size), floor);
+      appView.current = fit ?? { zoom: before.zoom, pan: before.pan };
+      if (fit) putBack = moveTo(fit, () => appView.current ?? fit);
+    });
     return () => {
-      if (useGraphStore.getState().visualization.state !== VisualizationState.DONE) return putBack();
+      cancel();
+      const back = putBack;
+      if (!back) return;
+      if (useGraphStore.getState().visualization.state !== VisualizationState.DONE) return back();
       const stop = useGraphStore.subscribe((state) => {
         if (state.visualization.state === VisualizationState.DONE) return;
         stop();
         waiting.current = null;
-        putBack();
+        back();
       });
       waiting.current = stop;
     };
   }, [run, size]);
+
+  // The sheet opened: room for it along the bottom, from the view the app gave (never one the learner
+  // chose); on closing, the view goes back, unless the learner has moved it since.
+  useEffect(() => {
+    const resized = roomSize.current !== size;
+    roomSize.current = size;
+    if (room === null || run.ends.length === 0) return;
+    let undo: (() => void) | null = null;
+    const cancel = whenLaidOut(resized, () => {
+      const own = appView.current;
+      const { data, viewport } = useGraphStore.getState();
+      const view = { zoom: viewport.zoom, pan: viewport.pan };
+      if (!own || !same(view, own)) return;
+      const insets = barInsets(size);
+      insets.bottom = Math.max(insets.bottom, room);
+      const fit = runFit(data.nodes, badgesOf(run), size, view, insets, isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN, true);
+      if (!fit) return;
+      appView.current = fit;
+      const putBack = moveTo(fit);
+      undo = () => {
+        putBack();
+        if (appView.current === fit) appView.current = own;
+      };
+    });
+    return () => {
+      cancel();
+      undo?.();
+    };
+  }, [room, run, size]);
+}
+
+/**
+ * Runs `fit` now, or when `later`, once the page has laid itself out again, two frames on: after the
+ * window changes size (a phone turned) the notebook may switch between the sheet and the side panel,
+ * and the fit must measure the bars where they now rest, not where they were. Returns what cancels it.
+ */
+function whenLaidOut(later: boolean, fit: () => void): () => void {
+  if (!later) {
+    fit();
+    return () => {};
+  }
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(fit);
+  });
+  return () => cancelAnimationFrame(frame);
 }

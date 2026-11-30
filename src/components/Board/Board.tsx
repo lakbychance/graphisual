@@ -1,5 +1,5 @@
-import { useRef, useCallback, useEffect, useState } from "react";
-import { useIsDesktop, useIsShortWindow } from "../../hooks/useMediaQuery";
+import { useRef, useCallback, useEffect, useState, type ComponentProps } from "react";
+import { useIsDesktop, useIsPhone, useIsShortWindow } from "../../hooks/useMediaQuery";
 import { GraphRenderer, type GraphRendererHandle } from "../GraphRenderer";
 import { algorithmRegistry } from "../../algorithms";
 import { Button, Toolbar } from "@/components/ui-sdk";
@@ -21,9 +21,20 @@ import { StepControls } from "./StepControls";
 import { KeyboardShortcuts } from "./KeyboardShortcuts";
 import { ZoomControls } from "./ZoomControls";
 import { Notebook } from "./Notebook";
+import { NotebookSheet } from "./NotebookSheet";
 import { TextPanel } from "./TextPanel";
-import { AnimatePresence, useReducedMotion } from "motion/react";
+import { AnimatePresence, useIsPresent, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
+
+/**
+ * A bar that comes and goes over the graph (the step keys, the notebook), which the run fit keeps clear
+ * of (`data-run-fit-avoid`, its value given as `avoid`) only while it is here: once it is leaving, its
+ * exit still playing (a phone turned, swapping the notebook's sheet for its side panel), it no longer counts.
+ */
+function AvoidedBar({ avoid, ...props }: ComponentProps<typeof m.div> & { avoid: string }) {
+  const present = useIsPresent();
+  return <m.div data-run-fit-avoid={present ? avoid : undefined} {...props} />;
+}
 
 export const Board = () => {
   const visualizationAlgorithm = useGraphStore((state) => state.visualization.algorithm);
@@ -59,6 +70,10 @@ export const Board = () => {
   // the settings corner it would cover wait for the run to end.
   const isShortWindow = useIsShortWindow();
   const notebookBeside = isDesktop || isShortWindow;
+  // On an upright phone the notebook is a sheet along the bottom, its step keys still along the top; a
+  // phone on its side keeps the full-height side panel (D36).
+  const isPhone = useIsPhone();
+  const notebookSheet = isPhone && !isShortWindow;
   const runHidesToolbar = isInStepMode && (!isDesktop || isShortWindow);
   // Run it is for the side panel on desktop and wide windows; phones (upright, or on their side) only
   // watch for now (D8).
@@ -70,7 +85,7 @@ export const Board = () => {
 
   // The notebook slides in from its edge (none with reduced motion).
   const reduceMotion = useReducedMotion();
-  const enter = reduceMotion ? {} : notebookBeside ? { x: 12 } : { y: 12 };
+  const enter = reduceMotion ? {} : { x: 12 };
 
   // The edge list: the one panel beside the canvas outside a run (the notebook has its place during one).
   // On phones it is a card along the top, where the keyboard does not cover it.
@@ -165,8 +180,8 @@ export const Board = () => {
         {/* DOM order: After main toolbar for natural tab flow during step mode */}
         <AnimatePresence>
           {isInStepMode && !notebookBeside && (
-            <m.div
-              data-run-fit-avoid
+            <AvoidedBar
+              avoid=""
               initial={{ opacity: 0, y: -8, filter: "blur(4px)" }}
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
@@ -174,16 +189,19 @@ export const Board = () => {
               className="fixed z-50 top-[max(0.75rem,env(safe-area-inset-top))] left-4 right-4 min-[450px]:left-1/2 min-[450px]:right-auto min-[450px]:-translate-x-1/2"
             >
               {stepControls(false)}
-            </m.div>
+            </AvoidedBar>
           )}
         </AnimatePresence>
 
-        {/* Notebook - the step in words, then its code or state; a side panel on desktop and on a phone on its side, a card along the bottom on an upright phone */}
+        {/* Notebook - the step in words, then its code or state; a side panel on desktop and on a phone on its side, a sheet along the bottom on an upright phone */}
         <AnimatePresence>
-          {showNotebook && (
-            <m.div
-              data-run-fit-avoid={notebookBeside ? "right" : ""}
-              data-place={isShortWindow ? "full-side" : isDesktop ? "panel" : "card"}
+          {showNotebook && (notebookSheet ? (
+            <NotebookSheet key="sheet" run={stepRun} index={stepIndex} onScrub={scrubTo} />
+          ) : (
+            <AvoidedBar
+              key="panel"
+              avoid="right"
+              data-place={isShortWindow ? "full-side" : "panel"}
               className="nb-dock"
               initial={{ opacity: 0, ...enter }}
               animate={{ opacity: 1, x: 0, y: 0 }}
@@ -193,14 +211,14 @@ export const Board = () => {
               <Notebook
                 run={stepRun}
                 index={stepIndex}
-                desktop={notebookBeside}
+                desktop
                 runItHere={runItHere}
                 controls={stepControls(true)}
                 shareable
                 onScrub={scrubTo}
               />
-            </m.div>
-          )}
+            </AvoidedBar>
+          ))}
         </AnimatePresence>
 
         {/* Edge list - the graph as text, in step with the canvas; beside it on desktop, a card along the top on phones */}

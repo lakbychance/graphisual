@@ -4,9 +4,11 @@
  * the step's line lit), State (the table of distances or costs, or the queue / stack) or Storage
  * (the graph as an adjacency list or matrix, the row of the node being worked on lit). A plain
  * scrubber moves through the run, its key moments marked above the track (see `keyMoments`). On
- * desktop it is a side panel whose head carries the step keys; on phones a card along the bottom,
- * view-only (the step keys stay along the top). Phones (`useIsPhone`) go without Storage, which
- * shows as State there, and mark only where the run finds its destination and its answer (D79).
+ * desktop and on a phone on its side it is a side panel whose head carries the step keys; on an upright
+ * phone a sheet along the bottom (`NotebookSheet`), view-only (the step keys stay along the top), whose
+ * head (a grabber and the sentence) opens and closes it over the pages and the timeline. Phones (`useIsPhone`) go without
+ * Storage, which shows as State there, and mark only where the run finds its destination and its
+ * answer (D79).
  *
  * On desktop the head also switches between watching the run and running it yourself (Run it, see
  * `runIt.ts`): the run plays on its own to each decision a learner could get wrong, and below the
@@ -24,7 +26,7 @@
  *
  * The rework lab's notebook variant is this component too.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { useShallow } from "zustand/shallow";
 import { toast } from "sonner";
 import { Check, Flag, Link, RotateCcw, type LucideIcon } from "lucide-react";
@@ -631,6 +633,20 @@ function ShareStep({ run, index, runIt, side }: { run: Run; index: number; runIt
 /** The only key moments a phone marks (D79). */
 const PHONE_MOMENTS = new Set<MomentKind>(["found", "answer"]);
 
+/** What an upright phone's sheet (`NotebookSheet`) gives the notebook: its head, which opens and closes it, and whether it is open. */
+export interface NotebookSheetParts {
+  /** Half: the pages and the timeline show under the sentence. Otherwise peek: the head alone, the rest out of reach. */
+  open: boolean;
+  /** The id the pages and timeline go by, for the grabber's `aria-controls`. */
+  bodyId: string;
+  /** The head's box, measured for the sheet's peek height. */
+  headRef: RefObject<HTMLDivElement | null>;
+  /** The head's handlers: drag it, or tap it, to open or close the sheet. */
+  head: ComponentProps<"div">;
+  /** The grabber at the head's top: a button that opens and closes the sheet. */
+  grabber: ReactNode;
+}
+
 export interface NotebookProps {
   run: Run;
   /** The step on screen, 0 to N - 1. */
@@ -640,12 +656,14 @@ export interface NotebookProps {
   runItHere?: boolean;
   /** The step keys, in the head on desktop. */
   controls?: ReactNode;
+  /** On an upright phone, the notebook is a sheet along the bottom (see `NotebookSheet`). */
+  sheet?: NotebookSheetParts;
   /** Whether Copy link is offered (the app's runs, on the graph in the store). */
   shareable?: boolean;
   onScrub: (index: number) => void;
 }
 
-export function Notebook({ run, index, desktop, runItHere = false, controls, shareable = false, onScrub }: NotebookProps) {
+export function Notebook({ run, index, desktop, runItHere = false, controls, shareable = false, sheet, onScrub }: NotebookProps) {
   const roomy = useIsRoomyScreen();
   const nodes = useGraphStore(useShallow((s) => s.data.nodes));
   const edges = useGraphStore((s) => s.data.edges);
@@ -672,22 +690,8 @@ export function Notebook({ run, index, desktop, runItHere = false, controls, sha
   const sentence = named(nodes, (atTurn ? turnSentence(run.algorithmId, frameAt(run.events, turn.event)) : null) ?? narration[index] ?? "");
   const lit = lineAt(run, index);
 
-  return (
-    <Panel className="nb" role="region" aria-label="Notebook">
-      {desktop && (
-        <header className="nb-head">
-          <div className="nb-head-row">
-            <span className="gs-label">{adapter?.metadata.name}</span>
-            <div className="nb-head-keys">
-              {shareable && <ShareStep run={run} index={index} runIt={runIt !== null} side="bottom" />}
-              {runItHere && <ModeSwitch run={run} runIt={runIt} />}
-            </div>
-          </div>
-          {controls}
-        </header>
-      )}
-      <Narration text={sentence} />
-      {runItHere && runIt && <Turn run={run} index={index} runIt={runIt} nodes={nodes} />}
+  const pages = (
+    <>
       <Tabs value={page} onValueChange={(v) => setPage(v as NotebookPage)} className="nb-tabs">
         <div className="nb-tabs-row">
           <TabsList aria-label="Notebook page">
@@ -695,7 +699,7 @@ export function Notebook({ run, index, desktop, runItHere = false, controls, sha
             <TabsTab value="state">State</TabsTab>
             {!phone && <TabsTab value="storage">Storage</TabsTab>}
           </TabsList>
-          {/* On phones Copy link ends this row (the card has no head). */}
+          {/* On phones Copy link ends this row (the sheet keeps its head small). */}
           {shareable && !desktop && <ShareStep run={run} index={index} runIt={runIt !== null} side="top" />}
         </div>
         <TabsPanel value="code" className="nb-page"><CodeList lines={adapter?.pseudocode ?? []} lit={lit} step={index} /></TabsPanel>
@@ -713,6 +717,45 @@ export function Notebook({ run, index, desktop, runItHere = false, controls, sha
         </TabsPanel>}
       </Tabs>
       <Scrubber index={index} total={run.ends.length} onScrub={onScrub} moments={moments} />
+    </>
+  );
+
+  if (sheet) {
+    return (
+      <Panel className="nb nb-sheet" role="region" aria-label="Notebook">
+        <div className="nb-sheet-head" ref={sheet.headRef} {...sheet.head}>
+          {sheet.grabber}
+          {/* At peek the sentence has room for the run's longest one, so the sheet stays still from step to
+              step; open, the page under it takes up the difference, as on desktop. */}
+          <div className="nb-words-room">
+            <Narration text={sentence} />
+            {/* Each unseen one's words are drawn by CSS from `data-room`, so no search for the step's words finds them. */}
+            {!sheet.open && narration.map((text, i) => <p key={i} className="nb-words" data-room={named(nodes, text)} aria-hidden="true" />)}
+          </div>
+        </div>
+        {/* At peek the pages and the timeline are out of sight and out of reach. */}
+        <div className="nb-sheet-body" id={sheet.bodyId} inert={!sheet.open}>{pages}</div>
+      </Panel>
+    );
+  }
+
+  return (
+    <Panel className="nb" role="region" aria-label="Notebook">
+      {desktop && (
+        <header className="nb-head">
+          <div className="nb-head-row">
+            <span className="gs-label">{adapter?.metadata.name}</span>
+            <div className="nb-head-keys">
+              {shareable && <ShareStep run={run} index={index} runIt={runIt !== null} side="bottom" />}
+              {runItHere && <ModeSwitch run={run} runIt={runIt} />}
+            </div>
+          </div>
+          {controls}
+        </header>
+      )}
+      <Narration text={sentence} />
+      {runItHere && runIt && <Turn run={run} index={index} runIt={runIt} nodes={nodes} />}
+      {pages}
     </Panel>
   );
 }
