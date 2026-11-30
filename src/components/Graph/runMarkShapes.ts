@@ -16,6 +16,7 @@ export type DrawnMark = RunMark;
 export const MARK_STYLE: Record<MarkKind, { stroke: string; width: number; dash?: number[]; opacity?: number }> = {
   change: { stroke: "--color-state-change", width: 5, opacity: 0.9 },
   loop: { stroke: "--color-edge-cycle", width: 5, opacity: 0.9 },
+  skip: { stroke: "--color-edge-cycle", width: 5, dash: [10, 7], opacity: 0.9 },
   tentative: { stroke: "--color-edge-traversal", width: 2.5, dash: [7, 6] },
   tree: { stroke: "--color-edge-traversal", width: 2.5, opacity: 0 },
   branch: { stroke: "--color-edge-traversal", width: 6, opacity: 0.85 },
@@ -26,8 +27,8 @@ export const MARK_STYLE: Record<MarkKind, { stroke: string; width: number; dash?
 /** A final link (a parent link, or one along the answer's cycle): its edge's own drawing carries it, weight and all. */
 export const isQuiet = (kind: MarkKind) => kind === "tree" || kind === "cycle";
 
-/** This step's edge: the change it made, the loop cycle detection found, or the edge Bellman-Ford's Run it asks about. */
-export const isStepEdge = (kind: MarkKind) => kind === "change" || kind === "loop" || kind === "ask";
+/** This step's edge: the change it made, the loop cycle detection found (or Kruskal's skip closes), or the edge Bellman-Ford's Run it asks about. */
+export const isStepEdge = (kind: MarkKind) => kind === "change" || kind === "loop" || kind === "skip" || kind === "ask";
 
 /** Badges keep a readable size on screen whatever the zoom: they grow by 1 / zoom, within limits. */
 export const markScale = (zoom: number) => Math.min(1.8, Math.max(1, 1 / zoom));

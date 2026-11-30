@@ -93,6 +93,7 @@ export interface Walked {
   /**
    * The walked edge a cycle search found leading back to a node in progress (its loop), drawn so it
    * stands out; on the step it finds it at a done node, the undirected edges it walks back up too.
+   * Kruskal's: on a skip, the path that already joins the skipped edge's ends.
    */
   back: Walk[];
   /** The answer's nodes and edges, when the step shows a route or a cycle. */
@@ -110,9 +111,10 @@ export interface Walked {
 export function walkedAt(run: Run, index: number): Walked {
   if (index < 0) return { visited: [], walks: [], back: [], answer: null };
   const frame = frameOf(run, index);
-  // Kruskal's: its tree's edges and nodes, and on a skip the loop the edge would close (drawn so it stands out).
+  // Kruskal's: its tree's edges and nodes, and on a skip the path that already joins the skipped edge's ends (drawn so it stands out).
   if (run.algorithmId === KRUSKAL) {
-    const back = kruskalLoop(run, index);
+    // The skipped edge itself keeps its plain drawing, so the dashes its mark draws over it read as dashes (D86).
+    const back = kruskalLoop(run, index).slice(1);
     return { visited: kruskalTreeNodes(frame), walks: [...addedEdges(frame), ...back], back, answer: null };
   }
   const settles = run.events.some((e) => e.type === "settle");
@@ -252,14 +254,17 @@ export interface NodeBadge {
  * - `ask`: in Bellman-Ford's Run it, the edge a question asks about, while the run waits for the answer (the app adds it)
  * - `cycle`: on cycle detection's answer, a parent link along the cycle, turned the way the answer reads
  *   the cycle (drawn as a final parent link)
+ * - `skip`: the edge Kruskal's skips because it would close a loop (drawn dashed in the cycle colour, so
+ *   a skip never reads as an add, D86)
  *
- * Kruskal's marks only its step's edge: `change` for an edge it adds, and `loop` for an edge it skips
- * and the path that already joins its ends. Its edges have no way round, so its marks are `bare`.
+ * Kruskal's marks only its step's edge: `change` for an edge it adds, and for an edge it skips, `skip`
+ * for the edge and `loop` for the path that already joins its ends. Its edges have no way round, so its
+ * marks are `bare`.
  *
  * A depth-first search's edge classes (back, forward, cross) stay in the engine for its rule checks;
  * the graph does not show them.
  */
-export type RunMarkKind = "change" | "loop" | "tentative" | "tree" | "branch" | "ask" | "cycle";
+export type RunMarkKind = "change" | "loop" | "skip" | "tentative" | "tree" | "branch" | "ask" | "cycle";
 
 export interface RunMark {
   from: number;
@@ -361,9 +366,12 @@ export function runMarksAt(run: Run, index: number, { turn = false } = {}): RunM
   const used = stepEdge(change);
   const walk = used && change?.type === "finish" ? { from: used.to, to: used.from } : used;
   if (run.algorithmId === KRUSKAL) {
-    // Kruskal's edge, or on a skip the loop it would close (the edge first, then the path joining its ends).
+    // Kruskal's edge, or on a skip the loop it would close (the edge, dashed, then the path joining its ends).
     const loop = kruskalLoop(run, index);
-    if (walk && !answered) for (const w of loop.length > 0 ? loop : [walk]) edges.push({ ...w, kind: loop.length > 0 ? "loop" : "change", bare: true });
+    if (walk && !answered) {
+      if (loop.length === 0) edges.push({ ...walk, kind: "change", bare: true });
+      else loop.forEach((w, i) => edges.push({ ...w, kind: i === 0 ? "skip" : "loop", bare: true }));
+    }
     return { valued, nodes, edges };
   }
   if (walk && !answered) edges.push({ ...walk, kind: change?.type === "classify" && change.loop ? "loop" : "change" });

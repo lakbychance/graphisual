@@ -4,7 +4,7 @@
  * depth-first search, the branch it is on. Who waits, who is being worked on and who is done is the
  * nodes' own drawing (`rolesAt`). Only what this step changed is emphasised: a badge it changed and
  * the edge it used carry the change colour (the cycle colour for the edge that closes cycle
- * detection's loop). The Canvas renderer draws the same (`runRenderer.ts`).
+ * detection's loop; dashed for the edge Kruskal's skips). The Canvas renderer draws the same (`runRenderer.ts`).
  *
  * Badges keep a readable size on screen whatever the zoom (they scale by 1 / zoom, within limits).
  */

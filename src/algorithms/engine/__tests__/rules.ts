@@ -591,9 +591,10 @@ export const kahnReadyIsExact: Rule = (events, { input }) => {
  * found afresh from them): an added edge joins two different groups, the ones it names, and a skipped
  * edge has both ends in one group, joined by the path it names along edges added so far; the groups
  * the State tab shows (the frame's) are the true ones at every change. The answer holds the edges
- * added, their total, the number of pieces they leave, and the nodes no edge added touches.
+ * added, their total, the number of pieces they leave, and the nodes no edge added touches. The graph
+ * dashes exactly the edge a step skips, and nothing on any other step (D86).
  */
-export const kruskalGroupsAreTrue: Rule = (events, { input }) => {
+export const kruskalGroupsAreTrue: Rule = (events, { algorithmId, input }) => {
   const ids = [...new Set([...input.nodes.map((n) => n.id), ...input.adjacencyList.keys()])];
   const key = (a: number, b: number, w: number) => `${Math.min(a, b)}-${Math.max(a, b)}-${w}`;
   const tally = (keys: string[]) => keys.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new Map<string, number>());
@@ -661,6 +662,13 @@ export const kruskalGroupsAreTrue: Rule = (events, { input }) => {
       if (e.pieces !== pieces) return `the answer says ${e.pieces} pieces, but the edges added leave ${pieces}`;
       if (!same(e.alone, ids.filter((id) => links(id).length === 0))) return `the answer says ${e.alone.join(", ")} are on their own, which is not so`;
     }
+  }
+  const run = createRun(algorithmId, [...events], [], input);
+  for (let index = 0, from = 0; index < run.ends.length; from = run.ends[index++]) {
+    const change = events.slice(from, run.ends[index]).find(changes);
+    const dashed = runMarksAt(run, index).edges.filter((m) => m.kind === "skip").map((m) => `${m.from}–${m.to}`).join(", ");
+    const skipped = change?.type === "closes" ? `${change.from}–${change.to}` : "";
+    if (dashed !== skipped) return `step ${index + 1} dashes ${dashed || "no edge"}, but it skips ${skipped || "none"}`;
   }
   return null;
 };
