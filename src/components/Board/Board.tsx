@@ -10,7 +10,7 @@ import { useSettingsStore } from "../../store/settingsStore";
 import { useGraphActions, useGraphKeyboardShortcuts } from "../../hooks/useGraphActions";
 import { useAutoPlay } from "../../hooks/useAutoPlay";
 import { useAlgorithmFromUrl } from "../../hooks/useAlgorithmFromUrl";
-import { usePanelFit } from "../../hooks/useRunFit";
+import { useNewGraphFit, usePanelFit } from "../../hooks/useRunFit";
 import { VisualizationState } from "../../constants/visualization";
 
 import { MainToolbar } from "./MainToolbar";
@@ -88,11 +88,15 @@ export const Board = () => {
   const enter = reduceMotion ? {} : { x: 12 };
 
   // The edge list: the one panel beside the canvas outside a run (the notebook has its place during one).
-  // On phones it is a card along the top, where the keyboard does not cover it.
+  // Phones have none: the graph is edited on the canvas (D89). Becoming a phone (a window narrowed, a
+  // tablet turned) closes it, and closing hands over anything still typed.
   const [textOpen, setTextOpen] = useState(false);
+  if (isPhone && textOpen) setTextOpen(false);
   const showText = textOpen && !isVisualizing;
   // While it is open the graph keeps clear of it, as it does of the notebook during a run.
   usePanelFit(showText);
+  // A generated graph stays whole on screen when the phone turns, until the learner moves the view.
+  useNewGraphFit(showText);
   const textButtonRef = useRef<HTMLButtonElement>(null);
   const closeText = useCallback(() => {
     setTextOpen(false);
@@ -221,18 +225,18 @@ export const Board = () => {
           ))}
         </AnimatePresence>
 
-        {/* Edge list - the graph as text, in step with the canvas; beside it on desktop, a card along the top on phones */}
+        {/* Edge list - the graph as text, in step with the canvas, beside it (not on phones, D89) */}
         <AnimatePresence>
           {showText && (
             <m.div
-              data-place={isDesktop ? "panel" : "card"}
+              data-place="panel"
               className="tp-dock"
-              initial={{ opacity: 0, ...(reduceMotion ? {} : isDesktop ? { x: 12 } : { y: -12 }) }}
+              initial={{ opacity: 0, ...enter }}
               animate={{ opacity: 1, x: 0, y: 0 }}
-              exit={{ opacity: 0, ...(reduceMotion ? {} : isDesktop ? { x: 12 } : { y: -12 }) }}
+              exit={{ opacity: 0, ...enter }}
               transition={{ duration: 0.2, ease: "easeOut" }}
             >
-              <TextPanel focusOnOpen={isDesktop} onClose={closeText} />
+              <TextPanel onClose={closeText} />
             </m.div>
           )}
         </AnimatePresence>
@@ -244,10 +248,9 @@ export const Board = () => {
         </div>
 
         {/* Algorithm Instruction Hint - appears when algorithm is selected */}
-        {/* On phones the edge list's card takes the top, where the hint would cover its switch, so the hint waits for it to close */}
         <AnimatePresence>
           {/* An algorithm that starts on pick has no hint: nothing waits for a tap (D80) */}
-          {visualizationAlgorithm?.key && visualizationAlgorithm.key !== "select" && !isVisualizing && !(showText && !isDesktop) && getAlgorithmHintText() && (
+          {visualizationAlgorithm?.key && visualizationAlgorithm.key !== "select" && !isVisualizing && getAlgorithmHintText() && (
             <AlgorithmHint text={getAlgorithmHintText()} algorithmName={visualizationAlgorithm.key} />
           )}
         </AnimatePresence>
@@ -274,9 +277,9 @@ export const Board = () => {
 
         {/* Theme selector & keyboard shortcuts - Top left on mobile, bottom right on desktop */}
         {/* Below 450px the step controls span the top during a run and would only half cover it, so it hides */}
-        {/* The run fit keeps the graph clear of it, except on an upright phone, where it is a small key in the corner */}
+        {/* The run fit keeps the graph clear of it, except on an upright phone, where it is a small key in the corner (a generated graph keeps clear of it there too) */}
         {/* In a short window it would sit under the notebook during a step-mode run, so it waits for the run to end */}
-        <div data-run-fit-avoid={notebookBeside ? "" : undefined} className={`${(isInStepMode && isDesktop && isShortWindow) || (showText && !isDesktop) ? "hidden " : ""}fixed top-[max(1rem,env(safe-area-inset-top))] left-[max(1rem,env(safe-area-inset-left))] md:top-auto md:left-auto md:bottom-[max(1rem,env(safe-area-inset-bottom))] md:right-[max(1rem,env(safe-area-inset-right))] z-40 gs-toolbar gs-panel ${isInStepMode ? "max-[450px]:hidden" : ""}`}>
+        <div data-run-fit-avoid={notebookBeside ? "" : undefined} data-new-graph-fit-avoid className={`${isInStepMode && isDesktop && isShortWindow ? "hidden " : ""}fixed top-[max(1rem,env(safe-area-inset-top))] left-[max(1rem,env(safe-area-inset-left))] md:top-auto md:left-auto md:bottom-[max(1rem,env(safe-area-inset-bottom))] md:right-[max(1rem,env(safe-area-inset-right))] z-40 gs-toolbar gs-panel ${isInStepMode ? "max-[450px]:hidden" : ""}`}>
           <div className="hidden md:block">
             <KeyboardShortcuts />
           </div>

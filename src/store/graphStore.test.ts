@@ -672,16 +672,9 @@ function ringOf(count: number): { nodes: GraphNode[]; edges: Map<number, GraphEd
   return { nodes, edges, nodeCounter: count };
 }
 
-/** Text a learner might type on a phone: up to 24 names (`P1`, `P2`, …), some joined, some alone. */
-function phoneText(rand: () => number): string {
-  const int = (n: number) => Math.floor(rand() * n);
-  const names = Array.from({ length: 1 + int(24) }, (_, i) => `P${i + 1}`);
-  return names.map((name, i) => (i > 0 && rand() < 0.6 ? `${names[int(i)]} ${name} ${1 + int(9)}` : name)).join("\n");
-}
 
 describe("editor integrity: a phone's node limit (D71)", () => {
   const LIMIT = 15;
-  const anchor = { x: 40, y: -20 };
   const count = () => store().data.nodes.length;
 
   it("no way of adding nodes takes the graph past the limit, refused adds change nothing, and a bigger graph is never trimmed", () => {
@@ -708,11 +701,6 @@ describe("editor integrity: a phone's node limit (D71)", () => {
           expect(added, `${at}: a node is added only below the limit`).toBe(before < LIMIT);
           expect(count(), at).toBe(added ? before + 1 : before);
           if (!added) expect(graphState(), `${at}: a refused add changes nothing`).toBe(state);
-        } else if (r < 0.5) {
-          const text = rand() < 0.5 ? phoneText(rand) : `${writeEdgeList(store().data.nodes, store().data.edges)}\n${phoneText(rand)}`;
-          const problems = store().applyEdgeListText(text, anchor, LIMIT);
-          expect(count(), `${at}: the text adds no node past the limit`).toBeLessThanOrEqual(Math.max(LIMIT, before));
-          if (problems.length > 0) expect(graphState(), `${at}: refused text changes nothing`).toBe(state);
         } else if (r < 0.55) {
           // Generate: its Custom tab goes up to 15 nodes, and every template is smaller.
           const made = generateRandomGraph({ nodeCount: 3 + int(13), edgeDensity: rand(), directed: rand() < 0.5, weighted: rand() < 0.5 });
@@ -725,18 +713,6 @@ describe("editor integrity: a phone's node limit (D71)", () => {
         expect(inconsistency(), at).toBeNull();
       }
     }
-  });
-
-  it("the line that adds the sixteenth node is the one named, wherever it is typed, and nothing is drawn", () => {
-    const lines = Array.from({ length: 18 }, (_, i) => `P${i + 1}`);
-    expect(store().applyEdgeListText(lines.join("\n"), anchor, LIMIT).map((p) => p.line)).toEqual([16]);
-    expect(count()).toBe(0);
-    expect(store().applyEdgeListText(lines.slice(0, 15).join("\n"), anchor, LIMIT)).toEqual([]);
-    expect(count()).toBe(15);
-    const before = graphState();
-    // A new node typed among the fifteen on the canvas: its line, not the last one, is named.
-    expect(store().applyEdgeListText([...lines.slice(0, 2), "Q", ...lines.slice(2, 15)].join("\n"), anchor, LIMIT).map((p) => p.line)).toEqual([3]);
-    expect(graphState()).toBe(before);
   });
 });
 

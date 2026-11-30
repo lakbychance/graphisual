@@ -1,6 +1,5 @@
 /*
- * The edge list panel: the graph as text, in the notebook's place beside the canvas (desktop), or a
- * card along the top on phones, clear of the bottom toolbar and of the keyboard.
+ * The edge list panel: the graph as text, in the notebook's place beside the canvas (phones have none, D89).
  */
 .tp-dock {
   position: fixed;
@@ -9,14 +8,6 @@
   right: max(1rem, env(safe-area-inset-right));
   bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 3.75rem);
   width: 320px;
-}
-.tp-dock[data-place="card"] {
-  top: max(0.75rem, env(safe-area-inset-top));
-  left: max(1rem, env(safe-area-inset-left));
-  right: max(1rem, env(safe-area-inset-right));
-  bottom: auto;
-  width: auto;
-  height: min(42dvh, 340px);
 }
 
 .tp {
@@ -52,15 +43,6 @@
 }
 .tp-key dt, .tp-key dd { margin: 0; }
 .tp-key-note { grid-column: 1 / -1; margin-top: 2px !important; }
-/* Phones, and short windows (a phone on its side), keep the room for the text: the key shrinks to one line. */
-.tp-key-line { display: none; margin: -2px 0 0; font-size: 12.5px; color: var(--color-text-muted); }
-.tp-key-line code { margin-right: 5px; }
-.tp-dock[data-place="card"] .tp-key { display: none; }
-.tp-dock[data-place="card"] .tp-key-line { display: block; }
-@media (max-height: 500px) {
-  .tp-key { display: none; }
-  .tp-key-line { display: block; }
-}
 
 .tp-editor {
   flex: 1;
@@ -114,7 +96,6 @@
 .tp-problems li { display: flex; align-items: baseline; gap: 8px; font-size: 13px; line-height: 1.4; color: var(--color-text); }
 .tp-problems li.tp-more { color: var(--color-text-muted); font-size: 12px; }
 .tp-why { margin: 0; font-size: 13px; line-height: 1.4; color: var(--color-text-muted); }
-.tp-dock[data-place="card"] .tp-problems { max-height: 4.4em; overflow-y: auto; }
 
 /* "Line 3": jumps to the line. */
 .tp-line {

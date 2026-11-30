@@ -127,7 +127,7 @@ interface GraphActions {
    * cannot be written as text, the graph stays as it is and the problems come back. `phoneLimit`, on
    * a phone, keeps the text from adding nodes past it (D71).
    */
-  applyEdgeListText: (text: string, anchor: { x: number; y: number }, phoneLimit?: number) => LineProblem[];
+  applyEdgeListText: (text: string, anchor: { x: number; y: number }) => LineProblem[];
 
   // === History Actions ===
   undo: () => void;
@@ -727,14 +727,14 @@ export const useGraphStore = create<GraphStore>()(
           return null;
         },
 
-        applyEdgeListText: (text, anchor, phoneLimit) => {
+        applyEdgeListText: (text, anchor) => {
           const { data } = get();
           const why = whyNotWritable(data.nodes);
           if (why) return [{ line: 0, text: why }];
           // A canvas already past the size limits can still be trimmed here.
           const edgeCount = [...data.edges.values()].flat().reduce((n, e) => n + (e.type === EDGE_TYPE.UNDIRECTED ? 0.5 : 1), 0);
-          const canvas = { nodes: data.nodes.length, edges: Math.ceil(edgeCount), names: new Set(data.nodes.map(nameOf)) };
-          const read = readEdgeList(text, canvas, phoneLimit);
+          const canvas = { nodes: data.nodes.length, edges: Math.ceil(edgeCount) };
+          const read = readEdgeList(text, canvas);
           if (!read.list) return read.problems;
           // Notes, blank lines or another order of the same graph change nothing (and add no undo step).
           if (meaningOfList(read.list) === meaningOf(data.nodes, data.edges)) return [];

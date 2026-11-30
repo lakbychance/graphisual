@@ -105,17 +105,20 @@ export function MainToolbar({ graphRendererRef, textOpen, onToggleText, textButt
 
       <ToolbarSeparator />
       <GraphGenerator disabled={isVisualizing} />
-      <IconAction
-        ref={textButtonRef}
-        label="Edge list"
-        tip={textOpen ? "Close edge list" : isPhone ? "Show edge list" : "Edit as text"}
-        aria-pressed={textOpen}
-        data-pressed={textOpen ? "" : undefined}
-        disabled={isVisualizing}
-        onClick={onToggleText}
-      >
-        <FileText aria-hidden="true" />
-      </IconAction>
+      {/* Phones have no edge list: the graph is edited on the canvas (D89). */}
+      {!isPhone && (
+        <IconAction
+          ref={textButtonRef}
+          label="Edge list"
+          tip={textOpen ? "Close edge list" : "Edit as text"}
+          aria-pressed={textOpen}
+          data-pressed={textOpen ? "" : undefined}
+          disabled={isVisualizing}
+          onClick={onToggleText}
+        >
+          <FileText aria-hidden="true" />
+        </IconAction>
+      )}
 
       {isDesktop && !isPhone && (
         <SpeedControl

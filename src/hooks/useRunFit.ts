@@ -62,8 +62,39 @@ function shows(box: ReturnType<typeof runBounds>, { zoom, pan }: View, { width, 
   return box.minX >= left && box.maxX <= right && box.minY >= top && box.maxY <= bottom;
 }
 
-/** The view a graph opens in (see `setGraph`). */
-const isOpeningView = ({ zoom, pan }: View) => zoom === 1 && pan.x === 0 && pan.y === 0;
+/**
+ * The view the app last gave a generated graph (see `fitNewGraph`), while it is still the app's: once
+ * the learner moves the view or edits the graph, it is theirs, and no longer counts as the one it opened in.
+ */
+let newGraphView: View | null = null;
+
+/** The window size `newGraphView` was fitted for. */
+let newGraphSize: Size | null = null;
+
+/** Whether the app (one of the fits here), not the learner, is moving the view. */
+let appMoving = false;
+
+/** Moves the view to `view` as the app (see `appMoving`). */
+function setView(view: View) {
+  const { setViewportZoom, setViewportPan } = useGraphStore.getState();
+  appMoving = true;
+  try {
+    setViewportZoom(view.zoom);
+    setViewportPan(view.pan.x, view.pan.y);
+  } finally {
+    appMoving = false;
+  }
+}
+
+useGraphStore.subscribe((state, prev) => {
+  if (!newGraphView) return;
+  const edited = state.data.nodes !== prev.data.nodes || state.data.edges !== prev.data.edges;
+  const moved = state.viewport !== prev.viewport && !appMoving && !same(state.viewport, newGraphView);
+  if (edited || moved) newGraphView = null;
+});
+
+/** The view a graph opens in (see `setGraph`), or the one a generated graph was fitted to (`fitNewGraph`). */
+const isOpeningView = (view: View) => (view.zoom === 1 && view.pan.x === 0 && view.pan.y === 0) || (newGraphView !== null && same(view, newGraphView));
 
 /**
  * The view that shows every node and its badges whole, clear of the bars, when the current one cuts
@@ -102,15 +133,24 @@ function fitFrom(nodes: readonly GraphNode[], badges: RunBadges, size: Size, ins
   return centred(Math.min(top, minZoom)).view;
 }
 
+/** What the run fit keeps the graph clear of (see `barInsets`). */
+const RUN_AVOID = "[data-run-fit-avoid]";
+
+/**
+ * What a generated graph is kept clear of: what a run is, and the settings key wherever it shows (on an
+ * upright phone a run lets the graph pass under it, but a new graph has the whole screen to itself).
+ */
+const NEW_GRAPH_AVOID = `${RUN_AVOID}, [data-new-graph-fit-avoid]`;
+
 /**
  * The bars and panels that float over the graph, marked `data-run-fit-avoid`: the toolbar, the step
  * controls, the notebook, and on wider screens the zoom, history and settings corners. A bar covers the rows along the top or bottom edge it sits nearer; one
  * marked `data-run-fit-avoid="right"` (the notebook's side panel) covers the columns along the right.
  * Each is fixed to the screen and measured where it rests, not where its entrance has it now.
  */
-function barInsets(size: Size, only: (bar: HTMLElement) => boolean = () => true): Insets {
+function barInsets(size: Size, only: (bar: HTMLElement) => boolean = () => true, avoid = RUN_AVOID): Insets {
   const insets = { ...NO_INSETS };
-  for (const bar of document.querySelectorAll<HTMLElement>("[data-run-fit-avoid]")) {
+  for (const bar of document.querySelectorAll<HTMLElement>(avoid)) {
     const top = bar.offsetTop;
     const bottom = top + bar.offsetHeight;
     if (bottom <= top || !only(bar)) continue;
@@ -145,39 +185,79 @@ export function useWindowSize(): Size {
  * since: unless it is no longer `current()`, the view the app last gave (`fit` itself by default).
  */
 function moveTo(fit: View, current: () => View = () => fit): () => void {
-  const store = useGraphStore.getState();
-  const before = store.viewport;
-  store.setViewportZoom(fit.zoom);
-  store.setViewportPan(fit.pan.x, fit.pan.y);
+  const before = useGraphStore.getState().viewport;
+  setView(fit);
   return () => {
-    const { viewport, setViewportZoom, setViewportPan } = useGraphStore.getState();
-    if (!same(viewport, current())) return;
-    setViewportZoom(before.zoom);
-    setViewportPan(before.pan.x, before.pan.y);
+    if (same(useGraphStore.getState().viewport, current())) setView(before);
   };
 }
 
 /**
  * The view that fits the whole graph on the free canvas, as large as it shows whole, up to 100%. A
- * small corner bar (the settings key) need not take its whole row: the graph may sit beside it, as
- * long as no node comes under it.
+ * small bar (the settings key, a phone's toolbar narrower than half the screen) need not take its
+ * whole row: the graph may sit beside it, as long as no node comes under it; one it would come under
+ * takes its row, and the graph fits again.
  */
-function fitFree(nodes: readonly GraphNode[], size: Size, minZoom: number): View {
-  const wide = (bar: HTMLElement) => bar.dataset.runFitAvoid === "right" || bar.offsetWidth >= size.width / 2;
-  const beside = fitFrom(nodes, { valueWidth: 0 }, size, barInsets(size, wide), minZoom, 1);
-  const box = runBounds(nodes, { valueWidth: 0 }, markScale(beside.zoom));
-  // Screen point (s, t) shows graph point ((s - width / 2) / zoom - pan.x, (t - height / 2) / zoom - pan.y).
-  const screen = (x: number, y: number) => [(x + beside.pan.x) * beside.zoom + size.width / 2, (y + beside.pan.y) * beside.zoom + size.height / 2];
-  const [left, top] = screen(box.minX, box.minY);
-  const [right, bottom] = screen(box.maxX, box.maxY);
-  const under = [...document.querySelectorAll<HTMLElement>("[data-run-fit-avoid]")].some((bar) => !wide(bar) && bar.offsetHeight > 0
-    && left < bar.offsetLeft + bar.offsetWidth + GUTTER && right > bar.offsetLeft - GUTTER
-    && top < bar.offsetTop + bar.offsetHeight + GUTTER && bottom > bar.offsetTop - GUTTER);
-  return under ? fitFrom(nodes, { valueWidth: 0 }, size, barInsets(size), minZoom, 1) : beside;
+function fitFree(nodes: readonly GraphNode[], size: Size, minZoom: number, avoid = RUN_AVOID): View {
+  const bars = [...document.querySelectorAll<HTMLElement>(avoid)].filter((bar) => bar.offsetHeight > 0);
+  const rows = new Set(bars.filter((bar) => bar.dataset.runFitAvoid === "right" || bar.offsetWidth >= size.width / 2));
+  for (;;) {
+    const fit = fitFrom(nodes, { valueWidth: 0 }, size, barInsets(size, (bar) => rows.has(bar), avoid), minZoom, 1);
+    const box = runBounds(nodes, { valueWidth: 0 }, markScale(fit.zoom));
+    // Screen point (s, t) shows graph point ((s - width / 2) / zoom - pan.x, (t - height / 2) / zoom - pan.y).
+    const screen = (x: number, y: number) => [(x + fit.pan.x) * fit.zoom + size.width / 2, (y + fit.pan.y) * fit.zoom + size.height / 2];
+    const [left, top] = screen(box.minX, box.minY);
+    const [right, bottom] = screen(box.maxX, box.maxY);
+    const under = bars.filter((bar) => !rows.has(bar)
+      && left < bar.offsetLeft + bar.offsetWidth + GUTTER && right > bar.offsetLeft - GUTTER
+      && top < bar.offsetTop + bar.offsetHeight + GUTTER && bottom > bar.offsetTop - GUTTER);
+    if (under.length === 0) return fit;
+    for (const bar of under) rows.add(bar);
+  }
 }
 
 /** Whether two views are the same. */
 const same = (a: View, b: View) => a.zoom === b.zoom && a.pan.x === b.pan.x && a.pan.y === b.pan.y;
+
+/**
+ * Fits a graph just generated on the free canvas, clear of the bars and the settings key: where graphs
+ * open (100%, centred) when it shows whole there, and otherwise as large as it shows whole, up to 100%
+ * (`fitFree`). The edge list, if open, then makes room for it as it does for any new graph
+ * (`usePanelFit` takes this view for the one the graph opened in). With reduced motion the view jumps
+ * rather than glides.
+ */
+export function fitNewGraph() {
+  const { data } = useGraphStore.getState();
+  if (data.nodes.length === 0) return;
+  const size = { width: window.innerWidth, height: window.innerHeight };
+  const opening: View = { zoom: 1, pan: { x: 0, y: 0 } };
+  const fit = shows(runBounds(data.nodes, { valueWidth: 0 }, 1), opening, size, barInsets(size, undefined, NEW_GRAPH_AVOID), GUTTER)
+    ? opening
+    : fitFree(data.nodes, size, isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN, NEW_GRAPH_AVOID);
+  setView(fit);
+  newGraphView = fit;
+  newGraphSize = size;
+}
+
+/**
+ * Keeps a generated graph whole on screen when the window changes size (a phone turned): as long as the
+ * view is still the one the app gave it (`fitNewGraph`) and the window is no longer the size it was
+ * fitted for, it fits again once the page has laid itself out for the new size. The edge list
+ * (`usePanelFit`) and a run (`useRunFit`) look after the view while they are open, so it waits for them,
+ * and fits once they have put the view back (a phone turned during a run fits when the run ends).
+ */
+export function useNewGraphFit(panelOpen: boolean) {
+  const size = useWindowSize();
+  const running = useGraphStore((s) => selectStepRun(s).ends.length > 0);
+  useEffect(() => {
+    if (panelOpen || running) return;
+    return whenLaidOut(true, () => {
+      const fitted = newGraphSize;
+      if (!newGraphView || !fitted || (fitted.width === size.width && fitted.height === size.height)) return;
+      if (same(useGraphStore.getState().viewport, newGraphView)) fitNewGraph();
+    });
+  }, [size, panelOpen, running]);
+}
 
 /**
  * Keeps the graph clear of the edge list panel while it is open, as a run keeps it clear of the
@@ -204,7 +284,7 @@ export function usePanelFit(open: boolean) {
     return () => {
       const own = views.current;
       views.current = null;
-      const { data, viewport, setViewportZoom, setViewportPan } = useGraphStore.getState();
+      const { data, viewport } = useGraphStore.getState();
       if (!own?.fit || !same(viewport, own.fit)) return;
       const { before, had } = own;
       // Nodes that came while the panel was open (typed, or a new graph) and would be off screen there:
@@ -215,8 +295,7 @@ export function usePanelFit(open: boolean) {
       const back = added.length === 0 || shows(runBounds(added, { valueWidth: 0 }, markScale(before.zoom)), before, size, insets, GUTTER)
         ? before
         : fitFree(data.nodes, size, isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN);
-      setViewportZoom(back.zoom);
-      setViewportPan(back.pan.x, back.pan.y);
+      setView(back);
     };
   }, [open]);
 
@@ -225,7 +304,7 @@ export function usePanelFit(open: boolean) {
     const refit = () => {
       const own = views.current;
       if (!own) return;
-      const { data, viewport, setViewportZoom, setViewportPan } = useGraphStore.getState();
+      const { data, viewport } = useGraphStore.getState();
       const view = { zoom: viewport.zoom, pan: viewport.pan };
       const graphsOwn = isOpeningView(view);
       // The learner moved the view: it stays where they put it.
@@ -234,15 +313,13 @@ export function usePanelFit(open: boolean) {
       if (graphsOwn && !same(view, own.fit ?? own.before)) own.before = view;
       const floor = isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN;
       const insets = barInsets(size);
-      // The panel (not marked for runs, which it leaves as they begin): beside the graph on desktop, a card along the top on phones.
+      // The panel (not marked for runs, which it leaves as they begin), beside the graph.
       const panel = document.querySelector<HTMLElement>(".tp-dock");
-      if (panel?.dataset.place === "panel") insets.right = Math.max(insets.right, size.width - panel.offsetLeft);
-      else if (panel) insets.top = Math.max(insets.top, panel.offsetTop + panel.offsetHeight);
+      if (panel) insets.right = Math.max(insets.right, size.width - panel.offsetLeft);
       const fit = runFit(data.nodes, { valueWidth: 0 }, size, view, insets, floor, true);
       if (!fit) return;
       own.fit = fit;
-      setViewportZoom(fit.zoom);
-      setViewportPan(fit.pan.x, fit.pan.y);
+      setView(fit);
     };
     // In the middle of a drag the view holds still, and makes room once the pointer is let go.
     if (!pointerDown) return refit();

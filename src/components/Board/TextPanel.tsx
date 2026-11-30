@@ -1,5 +1,6 @@
 /**
- * The graph as text, one edge per line (`edgeList.ts`), beside the canvas outside a run. Both stay in
+ * The graph as text, one edge per line (`edgeList.ts`), beside the canvas outside a run (bigger screens
+ * only: phones have no edge list, D89). Both stay in
  * step: typing redraws the canvas once the learner pauses (or leaves the text), and an edit on the
  * canvas rewrites the text. Each change the text makes is one step in the canvas's own undo history,
  * so Undo / Redo in the text undo and redo the graph. A line that does not read is named under the
@@ -7,8 +8,6 @@
  *
  * A switch in the head shows the same graph as it is stored instead, an adjacency list or matrix
  * (`StorageView`), to read; the text comes back with the switch, and with every opening of the panel.
- * Phones (`useIsPhone`) only read: the switch offers the list and the matrix, and the panel opens on
- * the list (D79); typing happens on bigger screens.
  *
  * Under either, on a roomy screen (`useIsRoomyScreen`; on smaller ones they would crowd the views),
  * the graph's facts (`facts.ts`): connected, has a cycle, bipartite and so on, worked out as the graph changes. Pointing at one (or tapping it, or reaching it with the keyboard) says why
@@ -22,7 +21,7 @@ import {
 import { factList, type Fact } from "../../algorithms/facts";
 import type { GraphEdge, GraphNode } from "../Graph/types";
 import { useGraphStore } from "../../store/graphStore";
-import { phoneNodeLimit, useIsPhone, useIsRoomyScreen } from "../../hooks/useMediaQuery";
+import { useIsRoomyScreen } from "../../hooks/useMediaQuery";
 import { useSettingsStore, type StorageForm } from "../../store/settingsStore";
 import { followCanvas, MAX_TEXT, readEdgeList, textAfterCommit, textOf, whyNotWritable, type LineProblem, type TextState } from "../../utils/graph/edgeList";
 import { isModKey } from "../../utils/keyboard";
@@ -35,19 +34,11 @@ const PAUSE = 500;
 /** How many problems are named at once; the rest are counted. */
 const SHOWN_PROBLEMS = 4;
 
-/**
- * The middle of the canvas the learner can see, beside the panel (desktop) or between it and the
- * bottom toolbar (phones), as a point on the graph: new nodes are placed around it.
- */
+/** The middle of the canvas the learner can see beside the panel, as a point on the graph: new nodes are placed around it. */
 function visibleMiddle(panel: HTMLElement | null) {
   const { zoom, pan } = useGraphStore.getState().viewport;
   const [width, height] = [window.innerWidth, window.innerHeight];
-  const box = panel?.getBoundingClientRect();
-  const toolbar = document.querySelector("[aria-label='Graph controls']")?.closest("[data-run-fit-avoid]")?.getBoundingClientRect();
-  const beside = box !== undefined && box.left > width / 2;
-  const [x, y] = beside || !box
-    ? [(box?.left ?? width) / 2, height / 2]
-    : [width / 2, (box.bottom + (toolbar && toolbar.top > box.bottom ? toolbar.top : height)) / 2];
+  const [x, y] = [(panel?.getBoundingClientRect().left ?? width) / 2, height / 2];
   // Screen point (x, y) shows graph point ((x - width / 2) / zoom - pan.x, (y - height / 2) / zoom - pan.y).
   return { x: Math.round((x - width / 2) / zoom - pan.x), y: Math.round((y - height / 2) / zoom - pan.y) };
 }
@@ -108,12 +99,10 @@ function Facts({ nodes, edges }: { nodes: GraphNode[]; edges: Map<number, GraphE
 }
 
 interface TextPanelProps {
-  /** Puts the caret in the text on opening (not on phones, where it would raise the keyboard over the canvas). */
-  focusOnOpen: boolean;
   onClose: () => void;
 }
 
-export function TextPanel({ focusOnOpen, onClose }: TextPanelProps) {
+export function TextPanel({ onClose }: TextPanelProps) {
   const nodes = useGraphStore((s) => s.data.nodes);
   const edges = useGraphStore((s) => s.data.edges);
   const [state, setState] = useState<TextState>(() => textOf(nodes, edges));
@@ -130,11 +119,9 @@ export function TextPanel({ focusOnOpen, onClose }: TextPanelProps) {
   const why = whyNotWritable(nodes);
   const roomy = useIsRoomyScreen();
   // The text, or the graph as stored (the form chosen here is the notebook's Storage form too).
-  // A phone has no text: it opens on the list, and shows the list where a bigger window showed the text.
-  const phone = useIsPhone();
-  const [view, setView] = useState<"text" | StorageForm>(() => (phone ? "list" : "text"));
+  const [view, setView] = useState<"text" | StorageForm>("text");
   const setStorageForm = useSettingsStore((s) => s.setStorageForm);
-  const asText = view === "text" && !phone;
+  const asText = view === "text";
   const form: StorageForm = view === "text" ? "list" : view;
 
   const panel = useRef<HTMLDivElement>(null);
@@ -152,7 +139,7 @@ export function TextPanel({ focusOnOpen, onClose }: TextPanelProps) {
     typed.current = null;
     if (next === null) return;
     const store = useGraphStore.getState();
-    const found = store.applyEdgeListText(next, visibleMiddle(panel.current), phoneNodeLimit());
+    const found = store.applyEdgeListText(next, visibleMiddle(panel.current));
     const { nodes: now, edges: nowEdges } = useGraphStore.getState().data;
     // The text now stands for the canvas as it is, so a change straight after (Undo) is seen as one.
     setState(textAfterCommit(next, now, nowEdges));
@@ -164,14 +151,12 @@ export function TextPanel({ focusOnOpen, onClose }: TextPanelProps) {
   });
 
   useEffect(() => {
-    if (focusOnOpen) {
-      const field = area.current;
-      field?.focus();
-      field?.setSelectionRange(field.value.length, field.value.length);
-    }
+    const field = area.current;
+    field?.focus();
+    field?.setSelectionRange(field.value.length, field.value.length);
     // Closing the panel hands over anything still typed.
     return () => commitRef.current();
-  }, [focusOnOpen]);
+  }, []);
 
   const change = (next: string) => {
     setState((s) => ({ ...s, text: next }));
@@ -241,7 +226,7 @@ export function TextPanel({ focusOnOpen, onClose }: TextPanelProps) {
       <header className="tp-head">
         <span className="gs-label" id="tp-title">Edge list</span>
         <SegmentedControl className="tp-views" aria-label="Show the graph as" value={asText ? "text" : form} onValueChange={(v) => v && show(v as "text" | StorageForm)}>
-          {!phone && <SegmentedControlItem value="text">Text</SegmentedControlItem>}
+          <SegmentedControlItem value="text">Text</SegmentedControlItem>
           <SegmentedControlItem value="list">List</SegmentedControlItem>
           <SegmentedControlItem value="matrix">Matrix</SegmentedControlItem>
         </SegmentedControl>
@@ -262,7 +247,6 @@ export function TextPanel({ focusOnOpen, onClose }: TextPanelProps) {
             <dd className="tp-key-note">No weight means 1 · <code>#</code> starts a note</dd>
             <dd className="tp-key-note">Edits on the canvas rewrite this text</dd>
           </dl>
-          <p className="tp-key-line"><code>A B 4</code>two-way &nbsp;·&nbsp; <code>A -&gt; B</code>one-way</p>
 
           <div className="tp-editor" data-read-only={why ? "" : undefined}>
             <div className="tp-gutter" ref={gutter} aria-hidden="true">

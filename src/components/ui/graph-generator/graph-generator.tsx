@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import { Divider, Popover, PopoverContent, PopoverTrigger, Tabs, TabsList, TabsPanel, TabsTab, ToolbarButton } from "@/components/ui-sdk";
 import { useGraphStore } from "../../../store/graphStore";
+import { fitNewGraph } from "../../../hooks/useRunFit";
 import { type GeneratedGraph } from "../../../utils/graph/graphGenerator";
 import { TemplatesTab } from "./templates-tab";
 import { CustomGeneratorForm } from "./custom-generator-form";
@@ -17,6 +18,8 @@ export const GraphGenerator = ({ disabled }: GraphGeneratorProps) => {
 
   const handleGenerate = (result: GeneratedGraph) => {
     setGraph(result.nodes, result.edges, result.nodeCounter);
+    // The learner sees the whole new graph, whatever the screen.
+    fitNewGraph();
     setOpen(false);
   };
 
