@@ -7,6 +7,8 @@
  *
  * A switch in the head shows the same graph as it is stored instead, an adjacency list or matrix
  * (`StorageView`), to read; the text comes back with the switch, and with every opening of the panel.
+ * Phones (`useIsPhone`) only read: the switch offers the list and the matrix, and the panel opens on
+ * the list (D79); typing happens on bigger screens.
  *
  * Under either, on a roomy screen (`useIsRoomyScreen`; on smaller ones they would crowd the views),
  * the graph's facts (`facts.ts`): connected, has a cycle, bipartite and so on, worked out as the graph changes. Pointing at one (or tapping it, or reaching it with the keyboard) says why
@@ -20,7 +22,7 @@ import {
 import { factList, type Fact } from "../../algorithms/facts";
 import type { GraphEdge, GraphNode } from "../Graph/types";
 import { useGraphStore } from "../../store/graphStore";
-import { phoneNodeLimit, useIsRoomyScreen } from "../../hooks/useMediaQuery";
+import { phoneNodeLimit, useIsPhone, useIsRoomyScreen } from "../../hooks/useMediaQuery";
 import { useSettingsStore, type StorageForm } from "../../store/settingsStore";
 import { followCanvas, MAX_TEXT, readEdgeList, textAfterCommit, textOf, whyNotWritable, type LineProblem, type TextState } from "../../utils/graph/edgeList";
 import { isModKey } from "../../utils/keyboard";
@@ -127,10 +129,13 @@ export function TextPanel({ focusOnOpen, onClose }: TextPanelProps) {
   const { text } = followed;
   const why = whyNotWritable(nodes);
   const roomy = useIsRoomyScreen();
-  // The text, or the graph as stored (in the form the learner last chose, shared with the notebook).
-  const [asText, setAsText] = useState(true);
-  const storageForm = useSettingsStore((s) => s.storageForm);
+  // The text, or the graph as stored (the form chosen here is the notebook's Storage form too).
+  // A phone has no text: it opens on the list, and shows the list where a bigger window showed the text.
+  const phone = useIsPhone();
+  const [view, setView] = useState<"text" | StorageForm>(() => (phone ? "list" : "text"));
   const setStorageForm = useSettingsStore((s) => s.setStorageForm);
+  const asText = view === "text" && !phone;
+  const form: StorageForm = view === "text" ? "list" : view;
 
   const panel = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -206,14 +211,11 @@ export function TextPanel({ focusOnOpen, onClose }: TextPanelProps) {
   };
 
   /** Shows the text, or the graph as stored, handing over anything still typed first. */
-  const show = (view: "text" | StorageForm) => {
-    if (view === "text") {
-      setAsText(true);
-      return;
-    }
+  const show = (next: "text" | StorageForm) => {
+    setView(next);
+    if (next === "text") return;
     commit();
-    setAsText(false);
-    setStorageForm(view);
+    setStorageForm(next);
   };
 
   const lineCount = text.split("\n").length;
@@ -238,8 +240,8 @@ export function TextPanel({ focusOnOpen, onClose }: TextPanelProps) {
     >
       <header className="tp-head">
         <span className="gs-label" id="tp-title">Edge list</span>
-        <SegmentedControl className="tp-views" aria-label="Show the graph as" value={asText ? "text" : storageForm} onValueChange={(v) => v && show(v as "text" | StorageForm)}>
-          <SegmentedControlItem value="text">Text</SegmentedControlItem>
+        <SegmentedControl className="tp-views" aria-label="Show the graph as" value={asText ? "text" : form} onValueChange={(v) => v && show(v as "text" | StorageForm)}>
+          {!phone && <SegmentedControlItem value="text">Text</SegmentedControlItem>}
           <SegmentedControlItem value="list">List</SegmentedControlItem>
           <SegmentedControlItem value="matrix">Matrix</SegmentedControlItem>
         </SegmentedControl>
@@ -319,7 +321,7 @@ export function TextPanel({ focusOnOpen, onClose }: TextPanelProps) {
           </div>
         </>
       ) : (
-        <StorageView nodes={nodes} edges={edges} form={storageForm} label={storageForm === "list" ? "Adjacency list" : "Adjacency matrix"} />
+        <StorageView nodes={nodes} edges={edges} form={form} label={form === "list" ? "Adjacency list" : "Adjacency matrix"} />
       )}
 
       {roomy && <Facts nodes={nodes} edges={edges} />}

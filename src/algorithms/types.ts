@@ -108,8 +108,14 @@ export interface AlgorithmMetadata {
   tagline: string;
   /** Icon component for algorithm picker */
   icon: React.ComponentType<{ className?: string }>;
-  /** Hints shown for each input step (no full stops) */
+  /** Hints shown for each input step (no full stops); none for an algorithm that starts on pick */
   inputStepHints: string[];
+  /**
+   * The algorithm works on the whole graph, so it needs no node tapped: picking it from the menu
+   * starts its run (D80), and a step link carries no start node for it. Its input's `startNodeId` is
+   * any node of the graph, and changes nothing.
+   */
+  startsOnPick?: true;
   /** False when the algorithm has no landing page yet (the picker then offers no "Learn more" link). */
   landing?: false;
 }

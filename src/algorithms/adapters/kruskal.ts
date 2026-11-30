@@ -6,8 +6,8 @@
  * different groups (which then become one), skipping it when they are already in one group, as it
  * would close a loop. On a graph in pieces this builds a tree for each piece: a spanning forest.
  *
- * It works on the whole graph, so the node tapped to start it changes nothing. The app runs it only
- * on an undirected graph (`needs`).
+ * It works on the whole graph, so it starts as soon as it is picked (`startsOnPick`) and its start
+ * node changes nothing. The app runs it only on an undirected graph (`needs`).
  */
 
 import { KruskalIcon } from "../icons";
@@ -120,7 +120,8 @@ const kruskalAdapter: AlgorithmAdapter = {
     type: AlgorithmType.TREE,
     tagline: "Cheapest edges first, skipping loops",
     icon: KruskalIcon,
-    inputStepHints: ["Select any node to start"],
+    inputStepHints: [],
+    startsOnPick: true,
     landing: false,
   },
 

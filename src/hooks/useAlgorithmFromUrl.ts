@@ -4,7 +4,7 @@ import { algorithmRegistry } from "../algorithms";
 import { VisualizationMode } from "../constants/visualization";
 import { buildRun, tooBigToRun } from "../utils/visualization/buildRun";
 import { sayProblem } from "../utils/visualization/sayProblem";
-import { decodeStepLink, needsDestination } from "../utils/visualization/stepLink";
+import { decodeStepLink, needsDestination, needsStart } from "../utils/visualization/stepLink";
 import { phoneNodeLimit } from "./useMediaQuery";
 
 /**
@@ -12,8 +12,9 @@ import { phoneNodeLimit } from "./useMediaQuery";
  *
  * `?algorithm=` selects the algorithm and loads the linked graph (or the algorithm's own). With
  * `from` (and `to` where the algorithm needs one) the run starts, at the linked step, as if the
- * learner had tapped the nodes and stepped there. Whatever the link cannot honour leaves the app
- * waiting for the taps it still needs.
+ * learner had tapped the nodes and stepped there; an algorithm that starts on pick starts with or
+ * without them (D80). Whatever the link cannot honour leaves the app waiting for the taps it still
+ * needs, or, for an algorithm with no tap to wait for, puts the algorithm down.
  */
 export function useAlgorithmFromUrl() {
   useEffect(() => {
@@ -28,7 +29,12 @@ export function useAlgorithmFromUrl() {
 
     // On a phone, a graph past its limit opens as it is but doesn't run (D71): the message says so.
     const tooBig = from === null ? null : tooBigToRun(graph.nodes.length, phoneNodeLimit());
+    // With no tap to wait for, a run the app won't play leaves no algorithm selected, as picking it does.
+    const putDown = () => {
+      if (!needsStart(algorithm)) store.resetVisualization();
+    };
     if (tooBig) {
+      putDown();
       window.setTimeout(() => sayProblem(tooBig));
     } else if (from !== null && needsDestination(algorithm) && to === null) {
       // As after the first tap: waiting for the destination.
@@ -40,8 +46,10 @@ export function useAlgorithmFromUrl() {
         store.startVisualization(built.run);
         store.jumpToStep((step ?? 1) - 1);
       } else if (built) {
-        // The message tapping these nodes would show; the algorithm stays selected for another try.
+        // The message tapping these nodes would show; the algorithm stays selected for another try,
+        // unless there is no tap to try again with.
         // Sent once this first render's effects are done, so the toaster is listening.
+        putDown();
         window.setTimeout(() => sayProblem(built));
       }
     }

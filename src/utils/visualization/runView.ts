@@ -194,8 +194,10 @@ const isMarked = (role: NodeRole): role is NodeRunState => role === "waiting" ||
 /**
  * The canvas highlights once step `index` is shown, from `walkedAt` and `rolesAt`. Undirected edges
  * light both ways. An edge back to a node in progress lights in the cycle colour as soon as it is found.
+ * In topological sort's Run it (`runIt`) a ready node wears no ring: the learner finds the nodes
+ * nothing points into from the counts (D81).
  */
-export function highlightsAt(run: Run, index: number, edges: Map<number, GraphEdge[]>): VisualizationTrace {
+export function highlightsAt(run: Run, index: number, edges: Map<number, GraphEdge[]>, { runIt = false } = {}): VisualizationTrace {
   const trace = emptyTrace();
   const markNode = (id: number, flags: NodeVisualizationFlags) => trace.nodes.set(id, { ...trace.nodes.get(id), ...flags });
   const markEdge = ({ from, to }: Walk, flags: EdgeVisualizationFlags) => {
@@ -206,8 +208,9 @@ export function highlightsAt(run: Run, index: number, edges: Map<number, GraphEd
 
   const { visited, walks, back, answer } = walkedAt(run, index);
   for (const id of visited) markNode(id, { isVisited: true });
+  const ringsReady = !(runIt && run.algorithmId === TOPOLOGICAL_SORT);
   for (const [id, role] of rolesAt(run, index)) {
-    if (isMarked(role)) markNode(id, { runState: role });
+    if (isMarked(role) && (ringsReady || role !== "waiting")) markNode(id, { runState: role });
   }
   for (const walk of walks) markEdge(walk, { isUsedInTraversal: true });
   for (const walk of back) markEdge(walk, { isUsedInCycle: true });
@@ -303,12 +306,15 @@ function stepEdge(change: AlgorithmEvent | undefined): Walk | null {
  * node's value, with the old one when this step lowered it; the parent links, final or best so far (Bellman-Ford keeps only each node's
  * current best); and the edge this step used. A depth-first search adds the branch it is on. On cycle
  * detection's answer, the links along the cycle read the way the answer does.
+ * `turn`: the step is shown at a learner's Run it turn. There topological sort marks nothing as this
+ * step's change, as the step before its decision makes a node ready: its badge shows the count alone
+ * and its edge reads like any other that no longer counts, so the counts, not the change, tell (D81).
  * Both renderers and the rework lab draw from this.
  */
-export function runMarksAt(run: Run, index: number): RunMarks {
+export function runMarksAt(run: Run, index: number, { turn = false } = {}): RunMarks {
   const frame = frameOf(run, index);
   const step = index < 0 ? [] : eventsOf(run, index);
-  const change = step.find(changes);
+  const change = turn && run.algorithmId === TOPOLOGICAL_SORT ? undefined : step.find(changes);
   const answered = frame.answer !== null;
   // Topological sort's counts are all 0 once the order is done, so its answer carries none.
   const valued = keepsValues(run.algorithmId) && !(run.algorithmId === TOPOLOGICAL_SORT && answered);
@@ -392,10 +398,12 @@ export interface StorageLit {
  * worked on (`rolesAt`'s current node), and the entries of the edge this step uses (both ways round
  * for a two-way edge, which is stored in both rows). Nothing on the first step before it and on the
  * answer. Kruskal's works on no node: its row is that of the edge's end first by name.
+ * `turn`: as for `runMarksAt`, at a learner's Run it turn topological sort lights no entry, as the
+ * step's edge is the one that made a node ready (D81).
  */
-export function storageAt(run: Run, index: number): StorageLit {
+export function storageAt(run: Run, index: number, { turn = false } = {}): StorageLit {
   if (index < 0 || index >= run.ends.length) return { row: null, cells: [] };
-  const edge = stepEdge(eventsOf(run, index).find(changes));
+  const edge = turn && run.algorithmId === TOPOLOGICAL_SORT ? null : stepEdge(eventsOf(run, index).find(changes));
   const row = run.algorithmId === KRUSKAL ? edge?.from ?? null : [...rolesAt(run, index)].find(([, role]) => role === "current")?.[0] ?? null;
   if (!edge) return { row, cells: [] };
   const back = edge.from !== edge.to

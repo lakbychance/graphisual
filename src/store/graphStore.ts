@@ -30,7 +30,7 @@ import type { Evidence } from "../algorithms/facts";
 // ============================================================================
 
 // The current run (its events, cut into steps of one change each) and how far through it we are.
-// `index` is -1 before the first step is shown. `trace` is always highlightsAt(run, index).
+// `index` is -1 before the first step is shown. `trace` is always highlightsAt(run, index), in Run it or not.
 interface StepState {
   index: number;
   run: Run;
@@ -54,8 +54,10 @@ export interface RunItState {
    * What the run said about the last pick: why it is not the one, or that it is (node ids marked), and
    * the step it was said at. In Bellman-Ford, the reply to the last answer: `yes` when it was right,
    * `note` when it was wrong or skipped (it says what the edge does, and why), shown on step `at` only.
+   * A yes keeps its `brief` too, the plain yes without the other valid picks, for where those would
+   * give the next pick away (topological sort's next turn, D81).
    */
-  said: { tone: "miss" | "yes" | "note"; text: string; at: number } | null;
+  said: { tone: "miss" | "yes" | "note"; text: string; at: number; brief?: string } | null;
 }
 
 interface Visualization {
@@ -308,7 +310,7 @@ export const useGraphStore = create<GraphStore>()(
         set({
           visualization: {
             ...visualization,
-            trace: highlightsAt(step.run, index, data.edges),
+            trace: highlightsAt(step.run, index, data.edges, { runIt: visualization.runIt !== null }),
             step: {
               ...step,
               index,
@@ -1057,8 +1059,10 @@ export const useGraphStore = create<GraphStore>()(
         setRunItMode: (on) => {
           const { visualization } = get();
           const { step } = visualization;
+          // The step on screen is drawn again for the mode (topological sort's Run it rings no ready node, D81).
+          const trace = (runIt: boolean) => highlightsAt(step.run, step.index, get().data.edges, { runIt });
           if (!on) {
-            set({ visualization: { ...visualization, runIt: null, step: { ...step, isAutoPlaying: false } } });
+            set({ visualization: { ...visualization, runIt: null, trace: trace(false), step: { ...step, isAutoPlaying: false } } });
             return;
           }
           if (visualization.runIt || !canRunIt(step.run)) return;
@@ -1067,7 +1071,7 @@ export const useGraphStore = create<GraphStore>()(
           const picks = takenAt(step.run).slice(0, decidedBy(step.run, index));
           const turn = turnFrom(step.run, asksYesNo(step.run) ? decidedBy(step.run, index) : picks.length);
           const runIt: RunItState = { picks, turn, tries: 0, said: null };
-          set({ visualization: { ...visualization, runIt, step: { ...step, isAutoPlaying: index < lastShown({ ...visualization, runIt }) } } });
+          set({ visualization: { ...visualization, runIt, trace: trace(true), step: { ...step, isAutoPlaying: index < lastShown({ ...visualization, runIt }) } } });
         },
 
         pickNode: (nodeId) => {
@@ -1084,8 +1088,10 @@ export const useGraphStore = create<GraphStore>()(
             return;
           }
           const decision = step.run.events[turn.event] as DecideEvent;
-          const text = accepted(decision, nodeId, frameAt(step.run.events, turn.event), step.run.algorithmId);
-          const next: RunItState = { picks, turn: turnFrom(steered.run, picks.length), tries: 0, said: { tone: "yes", text, at: step.index + 1 } };
+          const frame = frameAt(step.run.events, turn.event);
+          const text = accepted(decision, nodeId, frame, step.run.algorithmId);
+          const brief = accepted({ ...decision, options: [nodeId] }, nodeId, frame, step.run.algorithmId);
+          const next: RunItState = { picks, turn: turnFrom(steered.run, picks.length), tries: 0, said: { tone: "yes", text, at: step.index + 1, brief } };
           const shown = { ...visualization, runIt: next, step: { ...step, run: steered.run } };
           // Show the pick taken, then play on to the next turn.
           set({ visualization: { ...shown, step: { ...shown.step, isAutoPlaying: step.index + 1 < lastShown(shown) } } });

@@ -228,7 +228,8 @@ export const Board = () => {
         {/* Algorithm Instruction Hint - appears when algorithm is selected */}
         {/* On phones the edge list's card takes the top, where the hint would cover its switch, so the hint waits for it to close */}
         <AnimatePresence>
-          {visualizationAlgorithm?.key && visualizationAlgorithm.key !== "select" && !isVisualizing && !(showText && !isDesktop) && (
+          {/* An algorithm that starts on pick has no hint: nothing waits for a tap (D80) */}
+          {visualizationAlgorithm?.key && visualizationAlgorithm.key !== "select" && !isVisualizing && !(showText && !isDesktop) && getAlgorithmHintText() && (
             <AlgorithmHint text={getAlgorithmHintText()} algorithmName={visualizationAlgorithm.key} />
           )}
         </AnimatePresence>

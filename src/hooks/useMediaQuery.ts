@@ -60,6 +60,14 @@ export const useIsRoomyScreen = (): boolean => {
  */
 export const PHONE_SCREEN = "(max-width: 767.98px), (max-height: 500px)";
 
+/**
+ * A phone (`PHONE_SCREEN`), for the extras phones go without (D79): the notebook's Storage page, the
+ * timeline's marks other than found and answer, the speed control and typing in the edge list.
+ */
+export const useIsPhone = (): boolean => {
+  return useMediaQuery(PHONE_SCREEN);
+};
+
 /** The most nodes a phone holds (D71); the Generate maximum too. */
 export const PHONE_NODE_LIMIT = 15;
 

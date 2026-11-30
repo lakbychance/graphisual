@@ -1,6 +1,7 @@
 import { useCallback, type RefObject } from "react";
 import { Download, Feather, FileCode, FileText, Image, RotateCcw, Zap } from "lucide-react";
-import { useIsDesktop } from "../../hooks/useMediaQuery";
+import { useIsDesktop, useIsPhone } from "../../hooks/useMediaQuery";
+import { useVisualizationExecution } from "../../hooks/useVisualizationExecution";
 import { type GraphRendererHandle } from "../GraphRenderer";
 import { algorithmRegistry } from "../../algorithms";
 import { AlgorithmPicker } from "../ui/algorithm-picker";
@@ -52,11 +53,16 @@ export function MainToolbar({ graphRendererRef, textOpen, onToggleText, textButt
 
   const isVisualizing = visualizationState === VisualizationState.RUNNING;
   const isDesktop = useIsDesktop();
+  // Phones go without the speed control (D79): Auto / Step stays.
+  const isPhone = useIsPhone();
+  const { startOnPick } = useVisualizationExecution();
 
   const handleAlgoChange = (algoId: string) => {
     const algo = algorithmRegistry.get(algoId);
     if (!algo) return;
     setVisualizationAlgorithm({ key: algoId, text: algo.metadata.name });
+    // An algorithm that works on the whole graph has no node to tap: its run starts now (D80).
+    if (algo.metadata.startsOnPick) startOnPick();
   };
 
   const currentSpeedIndex = SPEED_LEVELS.findIndex((l) => l.ms === visualizationSpeed);
@@ -102,7 +108,7 @@ export function MainToolbar({ graphRendererRef, textOpen, onToggleText, textButt
       <IconAction
         ref={textButtonRef}
         label="Edge list"
-        tip={textOpen ? "Close edge list" : "Edit as text"}
+        tip={textOpen ? "Close edge list" : isPhone ? "Show edge list" : "Edit as text"}
         aria-pressed={textOpen}
         data-pressed={textOpen ? "" : undefined}
         disabled={isVisualizing}
@@ -111,7 +117,7 @@ export function MainToolbar({ graphRendererRef, textOpen, onToggleText, textButt
         <FileText aria-hidden="true" />
       </IconAction>
 
-      {isDesktop && (
+      {isDesktop && !isPhone && (
         <SpeedControl
           speedMultiplier={currentSpeedMultiplier}
           disabled={isVisualizing}

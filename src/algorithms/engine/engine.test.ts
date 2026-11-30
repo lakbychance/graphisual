@@ -23,9 +23,11 @@ import type { LabGraph, LiveConfig } from "@/landing/live/types";
 import { generateAStarGraph, generateCycleWithDeadEnd, generateWeighted, type GeneratedGraph } from "@/utils/graph/graphGenerator";
 import { buildRun, nodeInfo } from "@/utils/visualization/buildRun";
 import { FRESH_ALGORITHMS, freshGraph } from "@/utils/visualization/freshGraph";
+import { turnFrom } from "@/utils/visualization/runIt";
+import { createRun, runMarksAt, storageAt } from "@/utils/visualization/runView";
 import {
   accepted, applyEvent, asks, CATALOGUE, changes, choiceName, clue, edgeQuestion, edgeQuestions, edgeReply, emptyFrame, familyOf, frameAt, GAP, hint,
-  misconception, MOST, narrate, picksEdges, stepEnds, steer, type AlgorithmEvent, type AnswerEvent, type ChoicePolicy, type DecideEvent, type Frame,
+  misconception, MOST, narrate, picksEdges, stepEnds, steer, turnSentence, type AlgorithmEvent, type AnswerEvent, type ChoicePolicy, type DecideEvent, type Frame,
 } from ".";
 import { nid } from "../traceHelpers";
 import { graphFacts, unmetNeed } from "../facts";
@@ -842,6 +844,87 @@ const LURE_KINDS: Record<string, string[]> = {
 /** Fresh graphs checked per algorithm; Prim's over a thousand (D54). */
 const SEEDS = 100;
 const PRIMS_SEEDS = 1000;
+
+/* ------------------------------------------------ topological sort's turns */
+
+describe("steering check: topological sort's turns (D81)", STEERING, () => {
+  it("at every turn, the sentence shown and the clue name no valid pick and call no node ready", () => {
+    let turns = 0;
+    for (const { seed, input } of dagSuite) {
+      const events = eventsOf(topologicalSortAdapter, input);
+      events.forEach((event, at) => {
+        if (event.type !== "decide" || !asks("topological-sort", events, at, input.adjacencyList)) return;
+        const frame = frameAt(events, at);
+        for (const words of [turnSentence("topological-sort", frame), clue("topological-sort", event, frame)]) {
+          expect(words, `seed ${seed}`).not.toBeNull();
+          expect(words, `seed ${seed}`).not.toMatch(/ready/);
+          for (const option of event.options) expect(words, `seed ${seed}: names ${option}`).not.toContain(nid(option));
+        }
+        turns++;
+      });
+    }
+    expect(turns).toBeGreaterThan(100);
+  });
+
+  it("at every turn, the graph and the State table mark no valid pick as this step's change", () => {
+    let turns = 0;
+    let markedInWatch = 0;
+    for (const { seed, input } of dagSuite) {
+      const run = createRun("topological-sort", eventsOf(topologicalSortAdapter, input), [...input.adjacencyList.keys()], input);
+      for (let turn = turnFrom(run, 0); turn !== null; turn = turnFrom(run, turn.decision + 1)) {
+        const { options } = run.events[turn.event] as DecideEvent;
+        const marked = (turnMarks: boolean) => {
+          const { nodes, edges } = runMarksAt(run, turn!.limit, { turn: turnMarks });
+          return options.filter((o) => nodes.get(o)?.changed || nodes.get(o)?.old !== undefined || edges.some((e) => e.kind === "change" && (e.to === o || e.from === o)));
+        };
+        expect(marked(true), `seed ${seed}, decision ${turn.decision}`).toEqual([]);
+        if (marked(false).length > 0) markedInWatch++;
+        turns++;
+      }
+    }
+    expect(turns).toBeGreaterThan(100);
+    // Watch marks the change, which at a turn is often a valid pick.
+    expect(markedInWatch).toBeGreaterThan(50);
+  });
+
+  it("at every turn, the storage views light no entry, where Watch's would often be the edge that made a valid pick ready", () => {
+    let turns = 0;
+    let litInWatch = 0;
+    for (const { seed, input } of dagSuite) {
+      const run = createRun("topological-sort", eventsOf(topologicalSortAdapter, input), [...input.adjacencyList.keys()], input);
+      for (let turn = turnFrom(run, 0); turn !== null; turn = turnFrom(run, turn.decision + 1)) {
+        const { options } = run.events[turn.event] as DecideEvent;
+        expect(storageAt(run, turn.limit, { turn: true }).cells, `seed ${seed}, decision ${turn.decision}`).toEqual([]);
+        if (storageAt(run, turn.limit).cells.some((c) => options.includes(c.to))) litInWatch++;
+        turns++;
+      }
+    }
+    expect(turns).toBeGreaterThan(100);
+    expect(litInWatch).toBeGreaterThan(20);
+  });
+
+  it("at every turn, the message for any pick that is not valid names no valid pick", () => {
+    let messages = 0;
+    for (const { seed, input } of dagSuite) {
+      const run = (choose: ChoicePolicy) => topologicalSortAdapter.events(input, choose);
+      const events = run(firstOptionOf);
+      const taken = events.flatMap((e) => (e.type === "decide" ? [e.node] : []));
+      let decision = 0;
+      events.forEach((event, at) => {
+        if (event.type !== "decide") return;
+        const k = decision++;
+        if (!asks("topological-sort", events, at, input.adjacencyList)) return;
+        for (const wrong of [...input.adjacencyList.keys()].filter((id) => !event.options.includes(id))) {
+          const steered = steer(run, [...taken.slice(0, k), wrong]);
+          const { text } = misconception("topological-sort", steered.events, steered.rejected!, input.adjacencyList);
+          for (const option of event.options) expect(text, `seed ${seed}, decision ${k}, ${wrong}: names ${option}`).not.toContain(nid(option));
+          messages++;
+        }
+      });
+    }
+    expect(messages).toBeGreaterThan(500);
+  });
+});
 
 /* ------------------------------------------------ Bellman-Ford's Run it questions */
 

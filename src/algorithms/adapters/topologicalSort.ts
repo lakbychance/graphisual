@@ -5,9 +5,9 @@
  * each node; a node with none left is ready; take any ready node, put it next in the order, and let
  * its edges go, which leaves one edge fewer pointing into each node they lead to.
  *
- * It works on the whole graph, so the node tapped to start it changes nothing. The app runs it only on
- * a DAG (`needs`); on any other graph the ready list runs dry while nodes on a cycle still wait, and
- * the answer names them (`SortAnswer.stuck`).
+ * It works on the whole graph, so it starts as soon as it is picked (`startsOnPick`) and its start
+ * node changes nothing. The app runs it only on a DAG (`needs`); on any other graph the ready list
+ * runs dry while nodes on a cycle still wait, and the answer names them (`SortAnswer.stuck`).
  */
 
 import { TopologicalSortIcon } from "../icons";
@@ -87,7 +87,8 @@ const topologicalSortAdapter: AlgorithmAdapter = {
     type: AlgorithmType.TRAVERSAL,
     tagline: "Order nodes along the arrows",
     icon: TopologicalSortIcon,
-    inputStepHints: ["Select any node to start"],
+    inputStepHints: [],
+    startsOnPick: true,
     landing: false,
   },
 

@@ -13,7 +13,7 @@ import { buildRun } from "./buildRun";
 import { freshGraph } from "./freshGraph";
 import { steerRun, takenAt } from "./runIt";
 import type { Run } from "./runView";
-import { decodeStepLink, encodeStepLink, linkToStep, needsDestination, type Moment } from "./stepLink";
+import { decodeStepLink, encodeStepLink, linkToStep, needsDestination, needsStart, type Moment } from "./stepLink";
 
 const ALGORITHMS = ["dijkstra", "astar", "bellman-ford", "bfs", "dfs", "bfs-pathfinding", "dfs-pathfinding", "cycle-detection", "prims", "kruskal"];
 
@@ -101,7 +101,9 @@ describe("step link", () => {
       const decoded = decodeStepLink(link!.slice(1));
       expect(decoded?.algorithm, where).toBe(algorithm);
       expect(seen(decoded!.graph), where).toEqual(seen(graph));
-      expect(decoded!.from === null ? null : nameOf(decoded!.graph, decoded!.from), where).toBe(nameOf(graph, from));
+      // An algorithm that starts on pick carries no start: any node opens the same run (checked by the narration below).
+      if (needsStart(algorithm)) expect(decoded!.from === null ? null : nameOf(decoded!.graph, decoded!.from), where).toBe(nameOf(graph, from));
+      else expect(new URLSearchParams(link!.slice(1)).has("from"), where).toBe(false);
       expect(decoded!.to === null ? null : nameOf(decoded!.graph, decoded!.to), where).toBe(to === null ? null : nameOf(graph, to));
       expect(decoded!.step, where).toBe(moment.step);
       if (moment.step !== null) {
@@ -163,8 +165,9 @@ describe("step link: the step on screen", () => {
         }
         expect(typeof link, `seed ${graphCase.seed}`).toBe("string");
         const opened = decodeStepLink((link as string).slice(1))!;
-        expect([opened.step, opened.from === null ? null : nameOf(opened.graph, opened.from)], `seed ${graphCase.seed}`)
-          .toEqual([index + 1, nameOf(graph, from)]);
+        const start = needsStart(algorithm) ? nameOf(graph, from) : null;
+        expect([opened.step, start && (opened.from === null ? null : nameOf(opened.graph, opened.from))], `seed ${graphCase.seed}`)
+          .toEqual([index + 1, start]);
         linked++;
       }
     }
@@ -318,5 +321,59 @@ describe("step link: malformed input", () => {
   it("names no node when two share the name", () => {
     const twins = encodeURIComponent("0,0,A;100,0,A|0,1,1,u");
     expect(open(`algorithm=bfs&graph=${twins}&from=A&step=1`)!.from).toBeNull();
+  });
+});
+
+describe("step link: algorithms that start on pick (D80)", () => {
+  const open = (query: string) => decodeStepLink(`?${query}`)!;
+  const words = (moment: Moment) => narration(moment).slice(0, moment.step ?? 0);
+  // A DAG and an undirected weighted graph, labelled A to D.
+  const dag = encodeURIComponent("0,0,A;100,0,B;200,0,C;300,0,D|0,1,1,d;0,2,1,d;1,3,1,d;2,3,1,d");
+  const weighted = encodeURIComponent("0,0,A;100,0,B;200,0,C;300,0,D|0,1,3,u;1,2,1,u;2,3,2,u;0,3,4,u");
+
+  it.each([
+    ["topological-sort", "", 8],
+    ["kruskal", "", 7],
+    ["topological-sort", `graph=${dag}&`, 5],
+    ["kruskal", `graph=${weighted}&`, 4],
+  ])("opens an older link that names a start, any start or none on the same moment (%s %s)", (algorithm, graph, step) => {
+    const old = open(`algorithm=${algorithm}&${graph}from=A&step=${step}`);
+    expect(old.step).toBe(step);
+    for (const query of [`${graph}step=${step}`, `${graph}from=C&step=${step}`, `${graph}from=Z&step=${step}`]) {
+      const moment = open(`algorithm=${algorithm}&${query}`);
+      expect(moment.step, query).toBe(step);
+      expect(words(moment), query).toEqual(words(old));
+    }
+  });
+
+  it.each(["topological-sort", "kruskal"])("opens its run at the first step with no step and no start (%s)", (algorithm) => {
+    expect(open(`algorithm=${algorithm}`).step).toBe(1);
+  });
+
+  it.each(["topological-sort", "kruskal"])("opens its own graph from the first step when the graph code is malformed (%s)", (algorithm) => {
+    const moment = open(`algorithm=${algorithm}&graph=${encodeURIComponent("1,2,A|0,0,1,u")}&step=5`);
+    expect(moment.step).toBe(1);
+  });
+
+  it.each(["topological-sort", "kruskal"])("links the step on screen with no start, from whichever node the run began (%s)", (algorithm) => {
+    let linked = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const fresh = freshGraph(algorithm, seed);
+      if (!fresh) continue;
+      const { graph } = fresh;
+      for (const start of [graph.nodes[0], graph.nodes[graph.nodes.length - 1]]) {
+        const built = buildRun(algorithm, graph.nodes, graph.edges, start.id, undefined, { stepMode: true });
+        const { run } = built as { run: Run };
+        const index = run.ends.length - 2;
+        const link = linkToStep(run, index, graph);
+        expect(typeof link, JSON.stringify(link)).toBe("string");
+        expect(new URLSearchParams((link as string).slice(2)).has("from"), link as string).toBe(false);
+        const opened = decodeStepLink((link as string).slice(1))!;
+        expect(opened.step).toBe(index + 1);
+        expect(words(opened)).toEqual(narration({ algorithm, graph, from: start.id, to: null, step: null }).slice(0, index + 1));
+        linked++;
+      }
+    }
+    expect(linked).toBeGreaterThan(20);
   });
 });

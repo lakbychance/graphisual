@@ -13,7 +13,9 @@
  *     (Dijkstra, A*, Bellman-Ford, cycle detection, topological sort, Kruskal's). The others draw a new random graph on each load,
  *     where the same link would land on a different moment, so they are ignored there.
  * - `from`, `to`: nodes by the name the canvas shows (their label, or their id when unlabelled).
- *   `to` only for algorithms that need a destination; elsewhere it is ignored.
+ *   `to` only for algorithms that need a destination; elsewhere it is ignored. The algorithms that
+ *   start on pick (topological sort, Kruskal's: `startsOnPick`) need no `from`: their links carry
+ *   none, a `from` in an older link is ignored, and with or without one the run starts, at `step`.
  * - `step`: the step counter as the learner reads it, 1 (the Start step) to N. Missing or not a
  *   whole number: 1. Out of range (0 included): the nearest step, 1 or N.
  *
@@ -65,6 +67,9 @@ const nameOf = (node: GraphNode) => node.label || String(node.id);
 
 export const needsDestination = (algorithm: string) =>
   algorithmRegistry.get(algorithm)?.metadata.type === AlgorithmType.PATHFINDING;
+
+/** Whether the algorithm's run starts from a node the learner taps; not for those that start on pick (D80). */
+export const needsStart = (algorithm: string) => algorithmRegistry.get(algorithm)?.metadata.startsOnPick !== true;
 
 /**
  * The graph as a spec the graph code carries, in the order the algorithms scan it (so ties break
@@ -123,7 +128,7 @@ export function encodeStepLink(moment: Moment): string | null {
   const { algorithm, graph, from, to, step } = moment;
   const { spec, names } = specOf(graph);
   const params = new URLSearchParams({ algorithm, graph: encodeGraphLink(spec) });
-  if (from !== null) params.set("from", names.get(from) ?? String(from));
+  if (from !== null && needsStart(algorithm)) params.set("from", names.get(from) ?? String(from));
   if (to !== null) params.set("to", names.get(to) ?? String(to));
   if (step !== null) params.set("step", String(step));
   const link = `/?${params}`;
@@ -136,7 +141,7 @@ export function encodeStepLink(moment: Moment): string | null {
   const same = opened !== null
     && opened.algorithm === algorithm
     && seen(opened.graph).join("\n") === seen(graph).join("\n")
-    && nameIn(opened.graph, opened.from) === nameIn(graph, from)
+    && (!needsStart(algorithm) || nameIn(opened.graph, opened.from) === nameIn(graph, from))
     && nameIn(opened.graph, opened.to) === nameIn(graph, to)
     && opened.step === step;
   return same ? link : null;
@@ -159,7 +164,8 @@ export function decodeStepLink(search: string): Moment | null {
     const matches = name === null ? [] : graph.nodes.filter((n) => nameOf(n) === name);
     return matches.length === 1 ? matches[0].id : null;
   };
-  const from = named ? nodeNamed(params.get("from")) : null;
+  // An algorithm that starts on pick takes any node as its start (the first), whatever the link says.
+  const from = !needsStart(algorithm) ? graph.nodes[0]?.id ?? null : named ? nodeNamed(params.get("from")) : null;
   const to = from !== null && needsDestination(algorithm) ? nodeNamed(params.get("to")) : null;
   const moment: Moment = { algorithm, graph, from, to, step: null };
   if (from === null || (needsDestination(algorithm) && to === null)) return moment;
@@ -168,7 +174,8 @@ export function decodeStepLink(search: string): Moment | null {
   if (!built || !("run" in built)) return moment;
   const total = built.run.ends.length;
   const asked = Number(params.get("step") ?? "");
-  const step = params.get("step") && Number.isInteger(asked) ? Math.max(1, Math.min(asked, total)) : 1;
+  // A step of a graph the link could not carry is no step of this one (only an algorithm that starts on pick gets here so).
+  const step = named && params.get("step") && Number.isInteger(asked) ? Math.max(1, Math.min(asked, total)) : 1;
   return { ...moment, step };
 }
 

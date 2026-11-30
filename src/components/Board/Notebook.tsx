@@ -5,7 +5,8 @@
  * (the graph as an adjacency list or matrix, the row of the node being worked on lit). A plain
  * scrubber moves through the run, its key moments marked above the track (see `keyMoments`). On
  * desktop it is a side panel whose head carries the step keys; on phones a card along the bottom,
- * view-only (the step keys stay along the top).
+ * view-only (the step keys stay along the top). Phones (`useIsPhone`) go without Storage, which
+ * shows as State there, and mark only where the run finds its destination and its answer (D79).
  *
  * On desktop the head also switches between watching the run and running it yourself (Run it, see
  * `runIt.ts`): the run plays on its own to each decision a learner could get wrong, and below the
@@ -34,7 +35,7 @@ import {
 import { cn } from "@/lib/utils";
 import { algorithmRegistry } from "../../algorithms";
 import {
-  clue, edgeQuestion, edgeQuestions, frameAt, hint, narrate, picksEdges, question, type DecideEvent, type Frame,
+  clue, edgeQuestion, edgeQuestions, frameAt, hint, narrate, picksEdges, question, turnSentence, type DecideEvent, type Frame,
 } from "../../algorithms/engine";
 import { num } from "../Graph/runMarkShapes";
 import type { GraphNode } from "../Graph/types";
@@ -45,7 +46,7 @@ import {
 } from "../../utils/visualization/runView";
 import { asksYesNo, canRunIt } from "../../utils/visualization/runIt";
 import { linkToStep, type NoLink } from "../../utils/visualization/stepLink";
-import { useIsRoomyScreen } from "../../hooks/useMediaQuery";
+import { useIsPhone, useIsRoomyScreen } from "../../hooks/useMediaQuery";
 import { DataStructureVis } from "./DataStructureVis";
 import { keepShowing } from "./keepInView";
 import { StorageFormSwitch, StorageView } from "./StorageView";
@@ -111,7 +112,8 @@ const edgeLabel = (nodes: readonly GraphNode[], { from, to }: { from: number; to
 /**
  * The run's state at step `index`: a table of values (Dijkstra's, Prim's, Bellman-Ford), the old
  * value struck through on the row this step changed, or the queue / stack the run keeps. Topological
- * sort shows the order so far and the ready list over a table of the edges still pointing into each node.
+ * sort shows the order so far and the ready list over a table of the edges still pointing into each node;
+ * in its Run it the ready list and the table's "ready" are left out, as they would name the pick (D81).
  * Kruskal's shows its groups (`groupsLine`) and its tree's total over its list of edges, cheapest
  * first, each marked added or skipped once looked at, the step's edge lit. A* shows its queue by f
  * (each waiting node with its f, lowest first) and the node it works on, over a table of each node's
@@ -123,6 +125,8 @@ export function StateView({ run, index, nodes }: { run: Run; index: number; node
   const table = useRef<HTMLTableElement>(null);
   const lines = useRef<HTMLDListElement>(null);
   const roomy = useIsRoomyScreen();
+  const runIt = useGraphStore(selectRunIt);
+  const runningIt = runIt !== null;
   // Key lines alone: the page fades at its foot while more of them sit below.
   useEffect(() => fadeWhileMore(lines.current), [run, index, roomy]);
   // The row this step changed, else the node being worked on, stays in view.
@@ -222,12 +226,15 @@ export function StateView({ run, index, nodes }: { run: Run; index: number; node
   }
   if (keepsValues(run.algorithmId)) {
     const sort = run.algorithmId === "topological-sort";
-    const badges = runMarksAt(run, index).nodes;
+    // At the learner's Run it turn, topological sort marks no row as this step's change, as the graph marks none (D81).
+    const badges = runMarksAt(run, index, { turn: runIt?.turn?.limit === index }).nodes;
     const roles = rolesAt(run, index);
     const frame = frameAt(run.events, index < 0 ? 0 : run.ends[index]);
     const { prev } = frame;
     const rows = [...nodes].sort((a, b) => label(a.id).localeCompare(label(b.id), undefined, { numeric: true }));
     const status = sort ? SORT_STATUS : STATUS;
+    // In topological sort's Run it a ready node reads like any unplaced one: saying it is ready would name the pick (D81).
+    const hidesReady = sort && runningIt;
     const values = (
       <table className="nb-table" ref={table}>
         <thead>
@@ -241,7 +248,8 @@ export function StateView({ run, index, nodes }: { run: Run; index: number; node
         <tbody>
           {rows.map((node) => {
             const badge = badges.get(node.id);
-            const role = roles.get(node.id) ?? "unseen";
+            const seen = roles.get(node.id) ?? "unseen";
+            const role = hidesReady && seen === "waiting" ? "unseen" : seen;
             const via = prev.get(node.id);
             return (
               <tr key={node.id} data-changed={badge?.changed || undefined} data-role={role}>
@@ -262,8 +270,13 @@ export function StateView({ run, index, nodes }: { run: Run; index: number; node
       <dl className="nb-sort-lists" ref={roomy ? undefined : lines}>
         <dt className="gs-label">Order</dt>
         <dd>{nodeLine(nodes, frame.settled)}</dd>
-        <dt className="gs-label">Ready</dt>
-        <dd>{nodeLine(nodes, frame.queue.map((item) => item.id))}</dd>
+        {/* The ready list would name the pick in Run it, so there only the counts tell (D81). */}
+        {!runningIt && (
+          <>
+            <dt className="gs-label">Ready</dt>
+            <dd>{nodeLine(nodes, frame.queue.map((item) => item.id))}</dd>
+          </>
+        )}
       </dl>
     );
     // Short of a roomy screen, only the key lines, in full (D73): the sentence names the node and the graph shows each count.
@@ -480,7 +493,11 @@ function Turn({ run, index, runIt, nodes }: { run: Run; index: number; runIt: Ru
   const waiting = turn !== null && index === turn.limit;
   // What the last pick said shows from the step it was said at on, never on the steps before it;
   // Bellman-Ford's reply only on that step, then gives way to the run's sentences.
-  const said = last && (yesNo ? index === last.at : index >= last.at) && !(yesNo && waiting) ? last : null;
+  const shown = last && (yesNo ? index === last.at : index >= last.at) && !(yesNo && waiting) ? last : null;
+  // At topological sort's next turn the other valid picks a yes names would name this turn's (D81): the
+  // yes goes, or on the very step it was said at, says only the pick.
+  const hidesOthers = waiting && run.algorithmId === "topological-sort" && shown?.tone === "yes";
+  const said = !hidesOthers ? shown : index === shown.at && shown.brief ? { ...shown, text: shown.brief } : null;
   const end = run.ends.length - 1;
   const how = waiting ? (yesNo ? "" : "Click it on the graph")
     : turn !== null ? (playing ? "Playing on to your turn" : `Your turn comes at step ${turn.limit + 1}`)
@@ -611,6 +628,9 @@ function ShareStep({ run, index, runIt, side }: { run: Run; index: number; runIt
   );
 }
 
+/** The only key moments a phone marks (D79). */
+const PHONE_MOMENTS = new Set<MomentKind>(["found", "answer"]);
+
 export interface NotebookProps {
   run: Run;
   /** The step on screen, 0 to N - 1. */
@@ -629,19 +649,27 @@ export function Notebook({ run, index, desktop, runItHere = false, controls, sha
   const roomy = useIsRoomyScreen();
   const nodes = useGraphStore(useShallow((s) => s.data.nodes));
   const edges = useGraphStore((s) => s.data.edges);
-  const page = useSettingsStore((s) => s.notebookPage);
+  const phone = useIsPhone();
+  const chosen = useSettingsStore((s) => s.notebookPage);
+  // Storage chosen on a bigger screen stays chosen, and shows again there.
+  const page = phone && chosen === "storage" ? "state" : chosen;
   const setPage = useSettingsStore((s) => s.setNotebookPage);
   const storageForm = useSettingsStore((s) => s.storageForm);
   const setStorageForm = useSettingsStore((s) => s.setStorageForm);
-  const storageLit = useMemo(() => storageAt(run, index), [run, index]);
   const adapter = algorithmRegistry.get(run.algorithmId);
   const narration = useMemo(() => narrate(run.events, run.algorithmId), [run]);
   const runIt = useGraphStore(selectRunIt);
+  // At the learner's Run it turn, topological sort's storage lights no entry, as the graph marks no change (D81).
+  const atRunItTurn = runIt?.turn?.limit === index;
+  const storageLit = useMemo(() => storageAt(run, index, { turn: atRunItTurn }), [run, index, atRunItTurn]);
   const allMoments = useMemo(() => keyMoments(run), [run]);
   // In Run it the run past the learner's turn is not decided yet: its moments are left off.
   const limit = runIt?.turn?.limit;
-  const moments = limit === undefined ? allMoments : allMoments.filter((m) => m.index <= limit);
-  const sentence = named(nodes, narration[index] ?? "");
+  const moments = allMoments.filter((m) => (limit === undefined || m.index <= limit) && (!phone || PHONE_MOMENTS.has(m.kind)));
+  // At the learner's turn a sentence that would name the pick gives way to where the run stands (`turnSentence`).
+  const turn = runIt?.turn;
+  const atTurn = turn != null && index === turn.limit && !asksYesNo(run);
+  const sentence = named(nodes, (atTurn ? turnSentence(run.algorithmId, frameAt(run.events, turn.event)) : null) ?? narration[index] ?? "");
   const lit = lineAt(run, index);
 
   return (
@@ -665,14 +693,14 @@ export function Notebook({ run, index, desktop, runItHere = false, controls, sha
           <TabsList aria-label="Notebook page">
             <TabsTab value="code">Code</TabsTab>
             <TabsTab value="state">State</TabsTab>
-            <TabsTab value="storage">Storage</TabsTab>
+            {!phone && <TabsTab value="storage">Storage</TabsTab>}
           </TabsList>
           {/* On phones Copy link ends this row (the card has no head). */}
           {shareable && !desktop && <ShareStep run={run} index={index} runIt={runIt !== null} side="top" />}
         </div>
         <TabsPanel value="code" className="nb-page"><CodeList lines={adapter?.pseudocode ?? []} lit={lit} step={index} /></TabsPanel>
         <TabsPanel value="state" className={cn("nb-page", roomy && ["topological-sort", "kruskal", "astar"].includes(run.algorithmId) && "nb-sort-page")}><StateView run={run} index={index} nodes={nodes} /></TabsPanel>
-        <TabsPanel value="storage" className="nb-page nb-storage">
+        {!phone && <TabsPanel value="storage" className="nb-page nb-storage">
           <StorageView
             nodes={nodes}
             edges={edges}
@@ -682,7 +710,7 @@ export function Notebook({ run, index, desktop, runItHere = false, controls, sha
             label={storageForm === "list" ? "Adjacency list" : "Adjacency matrix"}
             head={<StorageFormSwitch form={storageForm} onForm={setStorageForm} />}
           />
-        </TabsPanel>
+        </TabsPanel>}
       </Tabs>
       <Scrubber index={index} total={run.ends.length} onScrub={onScrub} moments={moments} />
     </Panel>

@@ -37,8 +37,10 @@ export function useRunMarks(wanted = true): { index: number; marks: RunMarks } |
   const index = useGraphStore(selectStepIndex);
   const running = useGraphStore((s) => s.visualization.state === VisualizationState.RUNNING);
   const asked = useGraphStore(selectAskedEdge);
+  const turn = useGraphStore((s) => s.visualization.runIt?.turn?.limit === index);
   if (!wanted || !running || run.ends.length === 0) return null;
-  const marks = runMarksAt(run, index);
+  // At a learner's Run it turn, topological sort marks no change (D81).
+  const marks = runMarksAt(run, index, { turn });
   const checked = asked === null ? null : run.events[asked];
   if (checked && (checked.type === "relax" || checked.type === "skip")) marks.edges.push({ from: checked.from, to: checked.to, kind: "ask" });
   return { index, marks };

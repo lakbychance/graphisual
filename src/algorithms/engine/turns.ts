@@ -159,6 +159,20 @@ export function question(algorithmId: string, decision: DecideEvent, frame: Fram
   }
 }
 
+/**
+ * The sentence the notebook shows at a learner's turn in place of the step's own, or null to keep the
+ * step's own (the step before the decision, read from `frame`, the frame at the decision). Topological
+ * sort's own would say which node just became ready, naming a valid pick, so its turn says only where
+ * the run stands: the learner finds a node nothing points into from the counts (D81).
+ */
+export function turnSentence(algorithmId: string, frame: Frame): string | null {
+  if (familyOf(algorithmId) !== "topological-sort") return null;
+  const last = frame.settled[frame.settled.length - 1];
+  return last === undefined
+    ? "Each node's count of edges pointing into it is on the graph"
+    : `${nid(last)} is in the order, and the counts on the graph are up to date`;
+}
+
 /** The words for a valid pick: a plain yes, and, when others were valid too, that the run follows this one. */
 export function accepted(decision: DecideEvent, pick: number, frame: Frame, algorithmId: string): string {
   const name = (choice: number) => choiceName(algorithmId, frame, choice);
@@ -178,7 +192,8 @@ const CLUE: Record<Family, string> = {
   bfs: "first in, first out — the node at the front of the queue goes next, or one that joined with it",
   dfs: "last in, first out — the newest node on the stack goes next, or one pushed with it",
   "cycle-detection": "the search goes on to a node not yet visited, or back to one still in progress, which closes a loop — but never straight back along the edge it came in on",
-  "topological-sort": "a node can go next once nothing points into it any more — any node on the ready list will do",
+  // Its Run it shows no ready list (D81): the counts on the graph tell.
+  "topological-sort": "a node can go next once nothing points into it any more — look for a count of 0",
   kruskal: "the cheapest edge left goes in next, wherever it is on the graph — unless its ends are already in one group",
 };
 
@@ -393,15 +408,19 @@ const cycleDetection: Classify = ({ frame, pick, decision, graph }) => {
 /**
  * Topological sort: a node already in the order, or one that something still points into: a node the
  * one just placed points at (its edge no longer counts, but another still does), the node first by
- * name, or any other.
+ * name, or any other. No message names a node that could go next (D81): the edge it names comes from
+ * a node that can't, and with none such it names no edge.
  */
 const topologicalSort: Classify = ({ frame, pick, decision, graph, label }) => {
   const P = nid(pick);
   if (frame.settled.includes(pick)) return { kind: "placed", text: `${P} is already in the order — each node goes in once` };
   const placed = new Set(frame.settled);
-  const into = [...graph].find(([from, edges]) => !placed.has(from) && edges.some((e) => e.to === pick))?.[0];
-  if (into === undefined) return null;
-  const still = `${nid(into)} → ${P} still points into it`;
+  const pointing = [...graph].filter(([from, edges]) => !placed.has(from) && edges.some((e) => e.to === pick)).map(([from]) => from);
+  if (pointing.length === 0) return null;
+  // An edge from a node that could go next would name the pick before the hints do (D81): another such edge is named, or none.
+  const into = pointing.find((id) => !decision.options.includes(id));
+  const n = frame.dist.get(pick) ?? 0;
+  const still = into !== undefined ? `${nid(into)} → ${P} still points into it` : `${n === 1 ? "an edge still points" : `${n} edges still point`} into it`;
   const current = frame.current;
   if (current !== null && leadsTo(graph, current, pick)) {
     return { kind: "next-door", text: `${P} comes after ${nid(current)}, but ${still} — a node goes next only once nothing points into it` };
@@ -410,10 +429,10 @@ const topologicalSort: Classify = ({ frame, pick, decision, graph, label }) => {
   if (left.length > 1 && firstByName(left, label) === pick) {
     return { kind: "label-order", text: `${P} comes first by name, but ${still} — the order follows the arrows, not the names` };
   }
-  const n = frame.dist.get(pick) ?? 0;
   return {
     kind: "pointed-at",
-    text: `${P} still has ${n} ${n === 1 ? "edge" : "edges"} pointing into it, like ${nid(into)} → ${P} — ${nid(decision.options[0])} has none`,
+    // Not which node has none: that would name the pick before the hints do (D81).
+    text: `${P} still has ${n} ${n === 1 ? "edge" : "edges"} pointing into it${into !== undefined ? `, like ${nid(into)} → ${P}` : ""} — look for a count of 0`,
   };
 };
 
