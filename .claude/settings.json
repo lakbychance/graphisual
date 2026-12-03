@@ -1,0 +1,55 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx -y pnpm@10.18.1 *)",
+      "Bash(bash harness/*)",
+      "Bash(node harness/*)",
+      "Bash(bash ../graphisual-work-*/harness/*)",
+      "Bash(node ../graphisual-work-*/harness/*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(git branch --show-current)",
+      "Bash(git rev-parse *)",
+      "Bash(git worktree list*)",
+      "Bash(git fetch origin*)",
+      "Bash(git -C * status*)",
+      "Bash(git -C * diff*)",
+      "Bash(git -C * log*)",
+      "Bash(git -C * show*)",
+      "Bash(git add *)",
+      "Bash(git -C * add *)",
+      "Bash(git commit *)",
+      "Bash(git -C * commit *)",
+      "Bash(git push origin work/*)",
+      "Bash(git -C * push origin work/*)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr view*)",
+      "Bash(gh repo view*)"
+    ],
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push *--force*)",
+      "Bash(git -C * push *--force*)",
+      "Bash(git push origin main*)",
+      "Bash(git push origin master*)",
+      "Bash(git push origin HEAD:main*)",
+      "Bash(gh pr merge*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/harness/guard.mjs\""
+          }
+        ]
+      }
+    ]
+  }
+}

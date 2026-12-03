@@ -1,0 +1,7127 @@
+{
+  "ignoreErrors": [
+    "speed-insights",
+    "_vercel/"
+  ],
+  "flows": [
+    {
+      "name": "app loads",
+      "path": "/",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "expect": [
+        "main",
+        "[aria-label='Graph controls']"
+      ]
+    },
+    {
+      "name": "app opens with an algorithm",
+      "path": "/?algorithm=dijkstra",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "expect": [
+        "main svg"
+      ]
+    },
+    {
+      "name": "landing: dijkstra",
+      "path": "/algorithm/dijkstra",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "expect": [
+        "h1.lp-h1"
+      ]
+    },
+    {
+      "name": "landing: bellman-ford",
+      "path": "/algorithm/bellman-ford",
+      "expect": [
+        "h1.lp-h1"
+      ],
+      "devices": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "name": "landing: bfs",
+      "path": "/algorithm/bfs",
+      "expect": [
+        "h1.lp-h1"
+      ],
+      "devices": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "name": "landing: dfs",
+      "path": "/algorithm/dfs",
+      "expect": [
+        "h1.lp-h1"
+      ],
+      "devices": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "name": "landing: bfs-pathfinding",
+      "path": "/algorithm/bfs-pathfinding",
+      "expect": [
+        "h1.lp-h1"
+      ],
+      "devices": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "name": "landing: dfs-pathfinding",
+      "path": "/algorithm/dfs-pathfinding",
+      "expect": [
+        "h1.lp-h1"
+      ],
+      "devices": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "name": "landing: cycle-detection",
+      "path": "/algorithm/cycle-detection",
+      "expect": [
+        "h1.lp-h1"
+      ],
+      "devices": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "name": "landing: prims",
+      "path": "/algorithm/prims",
+      "expect": [
+        "h1.lp-h1"
+      ],
+      "devices": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "name": "app run: dijkstra starts with a Start step, clamps at the start",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu",
+      "actions": [
+        {
+          "tap": [
+            560,
+            450
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "tap": [
+            880,
+            450
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "wait": 300
+        },
+        {
+          "press": "End"
+        },
+        {
+          "press": "ArrowRight"
+        },
+        {
+          "press": "Home"
+        },
+        {
+          "press": "ArrowLeft"
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "1 / 15",
+        "Start at A with distance 0"
+      ]
+    },
+    {
+      "name": "app run: dijkstra ends by reading the route, clamps at the end",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu",
+      "actions": [
+        {
+          "tap": [
+            560,
+            450
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "tap": [
+            880,
+            450
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "wait": 300
+        },
+        {
+          "press": "End"
+        },
+        {
+          "press": "ArrowRight"
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "15 / 15",
+        "Walk back from F to read the route: A → C → B → D → F, total distance 11"
+      ]
+    },
+    {
+      "name": "app run: dijkstra stops at the destination",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=D&step=10",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "10 / 11",
+        "it is the destination, so the search stops"
+      ]
+    },
+    {
+      "name": "app run: bellman-ford ends by reading the route",
+      "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=12",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "12 / 12",
+        "Walk back from F to read the route"
+      ]
+    },
+    {
+      "name": "app run: bellman-ford says there is no route",
+      "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C3%2Cd%3B2%2C1%2C1%2Cd",
+      "actions": [
+        {
+          "tap": [
+            560,
+            450
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "tap": [
+            662,
+            516
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "wait": 300
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "No route from A to C"
+      ]
+    },
+    {
+      "name": "app run: bellman-ford names a negative cycle",
+      "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B1%2C2%2C-2%2Cd%3B2%2C3%2C1%2Cd%3B3%2C1%2C0%2Cd",
+      "actions": [
+        {
+          "tap": [
+            560,
+            450
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "tap": [
+            778,
+            384
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "wait": 300
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "B → C → D → B goes round at a total of −1",
+        "can't be trusted"
+      ]
+    },
+    {
+      "name": "app run: bfs ends by reading the visit order",
+      "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=13",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "13 / 13",
+        "in the order A, B, C, D, E, F"
+      ]
+    },
+    {
+      "name": "app run: dfs is a textbook depth-first search",
+      "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=22",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "22 / 22",
+        "The stack is empty",
+        "in the order A, B, C, E, D, F"
+      ]
+    },
+    {
+      "name": "app run: bfs pathfinding ends by reading the route",
+      "path": "/?algorithm=bfs-pathfinding&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&to=F&step=13",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "13 / 13",
+        "read the route: A → B → D → F, 3 edges"
+      ]
+    },
+    {
+      "name": "app run: dfs pathfinding ends by reading the route",
+      "path": "/?algorithm=dfs-pathfinding&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&to=F&step=16",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "16 / 16",
+        "read the route: A → B → C → E → D → F"
+      ]
+    },
+    {
+      "name": "app run: cycle detection ends by reading the cycle",
+      "path": "/?algorithm=cycle-detection&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B1%2C3%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=8",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "8 / 8",
+        "read the cycle: B → D → E → C → B"
+      ]
+    },
+    {
+      "name": "app run: prims builds the tree over the start piece",
+      "path": "/?algorithm=prims&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&step=8",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "8 / 8",
+        "the tree is done: A – C and C – B",
+        "cannot be reached from A"
+      ]
+    },
+    {
+      "name": "landing: dijkstra code panel lights one pseudocode line",
+      "path": "/algorithm/dijkstra",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "text=The machine"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        ".lp-code span[data-active]"
+      ]
+    },
+    {
+      "name": "landing: bellman-ford code panel lights one pseudocode line",
+      "path": "/algorithm/bellman-ford",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "text=The machine"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        ".lp-code span[data-active]"
+      ]
+    },
+    {
+      "name": "landing: bfs code panel lights one pseudocode line",
+      "path": "/algorithm/bfs",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "text=The machine"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        ".lp-code span[data-active]"
+      ]
+    },
+    {
+      "name": "landing: dfs code panel lights one pseudocode line",
+      "path": "/algorithm/dfs",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "text=The machine"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        ".lp-code span[data-active]"
+      ]
+    },
+    {
+      "name": "landing: bfs-pathfinding code panel lights one pseudocode line",
+      "path": "/algorithm/bfs-pathfinding",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "text=The machine"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        ".lp-code span[data-active]"
+      ]
+    },
+    {
+      "name": "landing: dfs-pathfinding code panel lights one pseudocode line",
+      "path": "/algorithm/dfs-pathfinding",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "text=The machine"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        ".lp-code span[data-active]"
+      ]
+    },
+    {
+      "name": "landing: cycle-detection code panel lights one pseudocode line",
+      "path": "/algorithm/cycle-detection",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "text=The machine"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        ".lp-code span[data-active]"
+      ]
+    },
+    {
+      "name": "landing: prims code panel lights one pseudocode line",
+      "path": "/algorithm/prims",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "text=The machine"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        ".lp-code span[data-active]"
+      ]
+    },
+    {
+      "name": "landing: dfs step pushing a neighbour of B lights the push line",
+      "path": "/algorithm/dfs",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "text=The machine"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "press": "ArrowDown",
+          "times": 8
+        },
+        {
+          "wait": 800
+        }
+      ],
+      "expect": [
+        ".lp-chip[data-now]:has-text(\"B\")",
+        ".lp-code span[data-active]:has-text(\"push v, or move it to the top\")"
+      ]
+    },
+    {
+      "name": "app run: bellman-ford on the generated graph takes one step per improvement",
+      "path": "/?algorithm=bellman-ford&from=1&to=12&step=23",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "23 / 23",
+        "Walk back from 12 to read the route"
+      ]
+    },
+    {
+      "name": "app run: cycle detection on the generated graph backs up before the loop",
+      "path": "/?algorithm=cycle-detection&from=1&step=8",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "8 / 13",
+        "8 has no edges left to follow, so it is done; go back to 7"
+      ]
+    },
+    {
+      "name": "app run: cycle detection's way back is its own step",
+      "path": "/?algorithm=cycle-detection&from=1&step=12",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "12 / 13",
+        "6 → 1 leads back to 1, which is still in progress, so there is a cycle"
+      ]
+    },
+    {
+      "name": "app run: cycle detection on a mixed graph closes the loop at a node already done",
+      "path": "/?algorithm=cycle-detection&graph=-100%2C0%2CA%3B100%2C-60%2CB%3B100%2C60%2CC%7C0%2C2%2C1%2Cu%3B0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cu&from=A&step=7",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "7 / 8",
+        "A → B: B is already done, but it was reached along undirected edges, and walking back along them, B – C – A, leads to A, which is still in progress, so there is a cycle"
+      ]
+    },
+    {
+      "name": "app run: cycle detection on a mixed graph reads the cycle",
+      "path": "/?algorithm=cycle-detection&graph=-100%2C0%2CA%3B100%2C-60%2CB%3B100%2C60%2CC%7C0%2C2%2C1%2Cu%3B0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cu&from=A&step=8",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "8 / 8",
+        "read the cycle: A → B → C → A"
+      ]
+    },
+    {
+      "name": "app run (canvas): cycle detection on a mixed graph walks back to close the loop",
+      "path": "/?algorithm=cycle-detection&graph=-100%2C0%2CA%3B100%2C-60%2CB%3B100%2C60%2CC%7C0%2C2%2C1%2Cu%3B0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cu&from=A&step=7",
+      "renderMode": "canvas",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        "canvas"
+      ],
+      "expectText": [
+        "7 / 8",
+        "walking back along them, B – C – A"
+      ]
+    },
+    {
+      "name": "app run (canvas): cycle detection on a mixed graph reads the cycle",
+      "path": "/?algorithm=cycle-detection&graph=-100%2C0%2CA%3B100%2C-60%2CB%3B100%2C60%2CC%7C0%2C2%2C1%2Cu%3B0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cu&from=A&step=8",
+      "renderMode": "canvas",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        "canvas"
+      ],
+      "expectText": [
+        "8 / 8",
+        "read the cycle: A → B → C → A"
+      ]
+    },
+    {
+      "name": "step link: dijkstra mid-run",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=8",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "8 / 15",
+        "B is the closest node in the queue, at 3, so its distance is final"
+      ]
+    },
+    {
+      "name": "step link on a phone: dijkstra mid-run",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=8",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "8 / 15",
+        "B is the closest node in the queue, at 3, so its distance is final"
+      ]
+    },
+    {
+      "name": "step link on a phone: cycle detection's way back",
+      "path": "/?algorithm=cycle-detection&from=1&step=12",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "12 / 13"
+      ]
+    },
+    {
+      "name": "step link in the canvas renderer: cycle detection backing up",
+      "path": "/?algorithm=cycle-detection&from=1&step=9",
+      "renderMode": "canvas",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        "canvas[aria-label='Graph canvas']"
+      ],
+      "expectText": [
+        "9 / 13"
+      ]
+    },
+    {
+      "name": "step link: DFS on a directed graph",
+      "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B1%2C3%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=14",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "14 / 21"
+      ]
+    },
+    {
+      "name": "step link in the canvas renderer: DFS on a directed graph",
+      "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B1%2C3%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=14",
+      "renderMode": "canvas",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        "canvas[aria-label='Graph canvas']"
+      ],
+      "expectText": [
+        "14 / 21"
+      ]
+    },
+    {
+      "name": "malformed step link: unknown algorithm opens the plain app",
+      "path": "/?algorithm=quicksort&graph=garbage&from=A&step=3",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "expect": [
+        "main",
+        "[aria-label='Graph controls']"
+      ]
+    },
+    {
+      "name": "malformed step link: unknown start and a bad step wait for a tap",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=Z&to=F&step=abc",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "Select the source node"
+      ]
+    },
+    {
+      "name": "malformed step link: unknown destination waits for the second tap",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=Z&step=4",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "Now select the destination node"
+      ]
+    },
+    {
+      "name": "malformed step link: a step below 1 and a stray destination open at the Start step",
+      "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&to=F&step=-5",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "1 / 13"
+      ]
+    },
+    {
+      "name": "malformed step link: a step past the end opens the last step",
+      "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=500",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "22 / 22",
+        "in the order A, B, C, E, D, F"
+      ]
+    },
+    {
+      "name": "malformed step link: an unreachable destination says so and waits for a tap",
+      "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C3%2Cd%3B2%2C1%2C1%2Cd&from=A&to=C&step=3",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "No route from A to C",
+        "Select the source node"
+      ]
+    },
+    {
+      "name": "malformed step link: an unreadable graph code opens the own graph waiting for a tap",
+      "path": "/?algorithm=dijkstra&graph=garbage&from=1&to=12&step=3",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "Select the source node"
+      ]
+    },
+    {
+      "name": "step link without a graph for a random-graph algorithm waits for a tap",
+      "path": "/?algorithm=bfs&from=1&step=4",
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "Select a node"
+      ]
+    },
+    {
+      "name": "lab: caption, Dijkstra mid-relaxation",
+      "path": "/rework-lab?v=caption&algorithm=dijkstra&step=6",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "expect": [
+        ".lab-caption",
+        "main svg"
+      ],
+      "expectText": [
+        "B's distance drops to 3",
+        "6 / 15"
+      ]
+    },
+    {
+      "name": "lab: notebook, Bellman-Ford round 2",
+      "path": "/rework-lab?v=notebook&algorithm=bellman-ford&step=8",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "expect": [
+        ".lab-notebook",
+        "main svg"
+      ],
+      "expectText": [
+        "Round 2",
+        "8 / 12"
+      ]
+    },
+    {
+      "name": "lab: score, cycle detection way back",
+      "path": "/rework-lab?v=score&algorithm=cycle-detection&step=9",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "expect": [
+        ".lab-score",
+        "main svg"
+      ],
+      "expectText": [
+        "7 has no edges left to follow",
+        "9 / 13"
+      ]
+    },
+    {
+      "name": "lab: an app step link opens in the lab",
+      "path": "/rework-lab?algorithm=dijkstra&from=1&to=12&step=9",
+      "expect": [
+        ".lab-caption"
+      ],
+      "expectText": [
+        "9 / 25"
+      ]
+    },
+    {
+      "name": "run fit: a phone run zooms out so the 6-node graph's badges show",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "button:has-text('Auto')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "tap": [
+            35,
+            422
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "tap": [
+            355,
+            422
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "wait": 150
+        }
+      ],
+      "expect": [
+        "[aria-label='Reset zoom']:has-text('90%')"
+      ]
+    },
+    {
+      "name": "run fit: Done puts the view back",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "button:has-text('Done')"
+        },
+        {
+          "wait": 150
+        }
+      ],
+      "expect": [
+        "[aria-label='Reset zoom']:has-text('100%')"
+      ]
+    },
+    {
+      "name": "run fit: the desktop view is left alone",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        "[aria-label='Reset zoom']:has-text('100%')"
+      ]
+    },
+    {
+      "name": "run fit: an Auto run that ends by itself keeps its view on a phone",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "button:has-text('Auto')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "tap": [
+            35,
+            422
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "tap": [
+            355,
+            422
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "wait": 7500
+        }
+      ],
+      "expect": [
+        "[aria-label='Reset zoom']:has-text('90%')"
+      ]
+    },
+    {
+      "name": "run fit: clearing an Auto run's result puts the view back",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "button:has-text('Auto')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "tap": [
+            35,
+            422
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "tap": [
+            355,
+            422
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "wait": 7500
+        },
+        {
+          "tap": [
+            195,
+            250
+          ]
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "[aria-label='Reset zoom']:has-text('100%')"
+      ]
+    },
+    {
+      "name": "notebook: a tapped run opens on its Start step with its sentence",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu",
+      "actions": [
+        {
+          "tap": [
+            560,
+            450
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "tap": [
+            880,
+            450
+          ]
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        "[aria-label='Notebook']",
+        ".nb-code li[data-lit]"
+      ],
+      "expectText": [
+        "1 / 15",
+        "Start at A with distance 0; every other node is unreached (∞) for now"
+      ]
+    },
+    {
+      "name": "notebook on a phone: a tapped run opens on its Start step with its sentence",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "tap": [
+            35,
+            422
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "tap": [
+            355,
+            422
+          ]
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        "[aria-label='Notebook']"
+      ],
+      "expectText": [
+        "1 / 15",
+        "Start at A with distance 0"
+      ]
+    },
+    {
+      "name": "notebook: dijkstra's State page strikes through the old distance",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "role=tab[name='State']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-table tr[data-changed] s"
+      ],
+      "expectText": [
+        "B's distance drops to 3"
+      ]
+    },
+    {
+      "name": "notebook: dijkstra's State page strikes through the old distance (phone: the sheet opened first, 5.1)",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name='State']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-table tr[data-changed] s"
+      ],
+      "expectText": [
+        "B's distance drops to 3"
+      ]
+    },
+    {
+      "name": "notebook: the State page stays chosen while stepping",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "role=tab[name='State']"
+        },
+        {
+          "click": "[aria-label='Next step']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-table"
+      ],
+      "expectText": [
+        "7 / 15",
+        "E joins the queue at 11"
+      ]
+    },
+    {
+      "name": "notebook: the State page stays chosen while stepping (phone: the sheet opened first, 5.1)",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name='State']"
+        },
+        {
+          "click": "[aria-label='Next step']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-table"
+      ],
+      "expectText": [
+        "7 / 15",
+        "E joins the queue at 11"
+      ]
+    },
+    {
+      "name": "notebook: the Code and State tabs work from the keyboard",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "role=tab[name='Code']"
+        },
+        {
+          "press": "ArrowRight"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-table"
+      ],
+      "expectText": [
+        "6 / 15"
+      ]
+    },
+    {
+      "name": "notebook: bfs's State page shows the queue",
+      "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=5",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "role=tab[name='State']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "Queue",
+        "B is at the front of the queue, so take it out"
+      ]
+    },
+    {
+      "name": "notebook: bfs's State page shows the queue (phone: the sheet opened first, 5.1)",
+      "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=5",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name='State']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "Queue",
+        "B is at the front of the queue, so take it out"
+      ]
+    },
+    {
+      "name": "notebook: the scrubber moves through the run",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Notebook'] .gs-slider-thumb"
+        },
+        {
+          "press": "End"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "15 / 15",
+        "Walk back from F to read the route"
+      ]
+    },
+    {
+      "name": "timeline: tapping the Round 2 mark jumps to Bellman-Ford's round 2 on the generated graph",
+      "path": "/?algorithm=bellman-ford&from=1&to=12&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Key moments'] button[aria-label^='Round 2,']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "[aria-label='Key moments'] button[aria-label^='Round 2,'][aria-current='step']"
+      ],
+      "expectText": [
+        "19 / 23",
+        "Round 2: 14 edges are no better; 7 → 8 costs 3"
+      ]
+    },
+    {
+      "name": "timeline: tapping the loop mark jumps to cycle detection's loop",
+      "path": "/?algorithm=cycle-detection&from=1&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Key moments'] button[aria-label^='Loop found,']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "[aria-label='Key moments'] button[aria-label^='Loop found,'][aria-current='step']"
+      ],
+      "expectText": [
+        "12 / 13",
+        "6 → 1 leads back to 1, which is still in progress, so there is a cycle"
+      ]
+    },
+    {
+      "name": "timeline: dijkstra marks the destination found and the answer",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Key moments'] button[aria-label='Destination found, step 14']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "[aria-label='Key moments'] button[aria-label='Answer, step 15']"
+      ],
+      "expectText": [
+        "14 / 15"
+      ]
+    },
+    {
+      "name": "timeline: dijkstra marks the destination found and the answer (phone: the sheet opened first, 5.1)",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Key moments'] button[aria-label='Destination found, step 14']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "[aria-label='Key moments'] button[aria-label='Answer, step 15']"
+      ],
+      "expectText": [
+        "14 / 15"
+      ]
+    },
+    {
+      "name": "timeline: with many negative edges only the first is marked, and tapping it jumps there",
+      "path": "/?algorithm=bellman-ford&graph=240%2C0%2C10%3B194%2C100%2C9%3B74%2C162%2C8%3B-74%2C162%2C7%3B-194%2C100%2C6%3B-240%2C0%2C5%3B-194%2C-100%2C4%3B-74%2C-162%2C3%3B74%2C-162%2C2%3B194%2C-100%2C1%7C1%2C0%2C-5%2Cd%3B3%2C2%2C-2%2Cd%3B4%2C2%2C-2%2Cd%3B5%2C3%2C-6%2Cd%3B6%2C5%2C-4%2Cd%3B6%2C3%2C1%2Cd%3B6%2C1%2C-1%2Cd%3B6%2C0%2C-5%2Cd%3B7%2C6%2C7%2Cd%3B7%2C5%2C-1%2Cd%3B7%2C2%2C0%2Cd%3B8%2C5%2C7%2Cd%3B8%2C2%2C6%2Cd%3B9%2C6%2C-5%2Cd%3B9%2C5%2C-6%2Cd%3B9%2C4%2C0%2Cd%3B9%2C0%2C-6%2Cd&from=1&to=10&step=16",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Key moments'] button[aria-label='Negative edge, step 2']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "[aria-label='Key moments'] button[aria-label='Negative edge, step 2'][aria-current='step']"
+      ],
+      "expectText": [
+        "2 / 16"
+      ]
+    },
+    {
+      "name": "run it: dijkstra — a wrong pick stays put and names the misconception",
+      "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='5']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "Which node does Dijkstra take next?",
+        "B comes first by name, but Dijkstra goes by distance — D is at 10, B at 14",
+        "6 / 13"
+      ]
+    },
+    {
+      "name": "run it: dijkstra — a correct pick advances to the next turn",
+      "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='2']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        }
+      ],
+      "expectText": [
+        "Yes, D",
+        "Which node does Dijkstra take next?",
+        "7 / 13"
+      ]
+    },
+    {
+      "name": "run it: dijkstra — a tied pick is accepted and the run follows it",
+      "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='2']"
+        },
+        {
+          "wait": 250
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='3']"
+        },
+        {
+          "wait": 250
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='5']"
+        },
+        {
+          "wait": 250
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        }
+      ],
+      "expectText": [
+        "Yes, B — E works too, and the run follows your pick",
+        "E and B tie for closest at 14, so take B"
+      ]
+    },
+    {
+      "name": "run it: cycle detection — clicking the node in progress closes the loop",
+      "path": "/?algorithm=cycle-detection&graph=-120%2C60%2CA%3B0%2C-90%2CB%3B120%2C60%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B2%2C0%2C1%2Cu&from=A&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='2']"
+        },
+        {
+          "wait": 250
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='1']"
+        },
+        {
+          "wait": 200
+        }
+      ],
+      "expectText": [
+        "Yes, A closes the loop"
+      ]
+    },
+    {
+      "name": "run it: after clicking Run it, the arrow keys and End step the run and Run it stays on",
+      "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "press": "ArrowRight"
+        },
+        {
+          "press": "ArrowLeft"
+        },
+        {
+          "press": "ArrowRight"
+        },
+        {
+          "press": "End"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "role=radio[name=\"Run it\"][checked=true]",
+        ".nb-turn[data-waiting]"
+      ],
+      "expectText": [
+        "Which node does Dijkstra take next?",
+        "6 / 13"
+      ]
+    },
+    {
+      "name": "run it: a click on a node's ring, just outside its body, picks it",
+      "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "tap": [
+            624,
+            290
+          ]
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "Yes, D",
+        "7 / 13"
+      ]
+    },
+    {
+      "name": "run it: new graph — a fresh graph replaces the learner's, Run it waits at a decision, and the learner's graph is offered back",
+      "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "role=button[name=\"New graph\"]"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        }
+      ],
+      "expect": [
+        ".nb-turn[data-waiting]",
+        "svg g:has(> circle[id='2']) > text:text-is(\"B\")",
+        "role=button[name=\"Bring it back\"]"
+      ],
+      "expectText": [
+        "Which node does Dijkstra take next?",
+        "Your graph is put aside for a new one"
+      ]
+    },
+    {
+      "name": "run it: new graph — cycle detection gets a fresh graph and waits at a decision",
+      "path": "/?algorithm=cycle-detection&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "role=button[name=\"New graph\"]"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        }
+      ],
+      "expect": [
+        ".nb-turn[data-waiting]",
+        "svg circle[id='5']"
+      ],
+      "expectText": [
+        "Where does the search go from A next?"
+      ]
+    },
+    {
+      "name": "run it: hint — the second wrong try gives the rule as a clue",
+      "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='5']"
+        },
+        {
+          "wait": 250
+        },
+        {
+          "click": "svg circle[id='5']"
+        },
+        {
+          "wait": 250
+        }
+      ],
+      "expect": [
+        ".nb-turn[data-waiting]"
+      ],
+      "expectText": [
+        "B comes first by name",
+        "A hint: the closest waiting node wins — closest to the start, counting the whole route",
+        "6 / 13"
+      ]
+    },
+    {
+      "name": "run it: hint — the third wrong try names the node to take",
+      "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='5']"
+        },
+        {
+          "wait": 250
+        },
+        {
+          "click": "svg circle[id='5']"
+        },
+        {
+          "wait": 250
+        },
+        {
+          "click": "svg circle[id='5']"
+        },
+        {
+          "wait": 250
+        }
+      ],
+      "expect": [
+        ".nb-turn[data-waiting]"
+      ],
+      "expectText": [
+        "A hint: Dijkstra can take D here",
+        "6 / 13"
+      ]
+    },
+    {
+      "name": "run it: new graph — pressed twice, Bring it back still returns the learner's own graph",
+      "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "role=button[name=\"New graph\"]"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "role=button[name=\"New graph\"]"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "role=button[name=\"Bring it back\"]"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "svg g:has(> circle[id='2']) > text:text-is(\"D\")",
+        "svg g:has(> circle[id='6']) > text:text-is(\"F\")"
+      ]
+    },
+    {
+      "name": "run it: a fresh graph with no loop plays to its answer: no cycle",
+      "path": "/?algorithm=cycle-detection&graph=-320%2C0%2CA%3B-107%2C-119%2CB%3B-107%2C119%2CC%3B107%2C-119%2CD%3B107%2C119%2CE%3B320%2C-119%2CF%3B320%2C119%2CG%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B1%2C3%2C1%2Cd%3B1%2C2%2C1%2Cd%3B1%2C4%2C1%2Cd%3B2%2C4%2C1%2Cd%3B3%2C5%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C6%2C1%2Cd%3B4%2C5%2C1%2Cd%3B5%2C6%2C1%2Cd&from=A&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "press": "End"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "so the graph has no cycle"
+      ]
+    },
+    {
+      "name": "run it: bellman-ford asks yes or no about an edge",
+      "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "wait": 100
+        }
+      ],
+      "expect": [
+        "role=radio[name=\"Run it\"][checked=true]",
+        ".nb-answer button:has-text('Yes')",
+        ".nb-answer button:has-text('No')"
+      ],
+      "expectText": [
+        "Does C → B lower B's distance?",
+        "4 / 12"
+      ]
+    },
+    {
+      "name": "run it: bellman-ford — Yes is right, with the sum",
+      "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": ".nb-answer button:has-text('Yes')"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "Right, it does — 2 + 1 = 3, which beats 4"
+      ]
+    },
+    {
+      "name": "run it: bellman-ford — No is answered with the true sum and the run plays on",
+      "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": ".nb-answer button:has-text('No')"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "It does — 2 + 1 = 3, which beats 4",
+        "Playing on to your turn"
+      ]
+    },
+    {
+      "name": "run it: bellman-ford's reply gives way once the run moves past the answer",
+      "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": ".nb-answer button:has-text('Yes')"
+        },
+        {
+          "waitFor": "text=Does D → E lower E's distance?"
+        },
+        {
+          "press": "ArrowLeft"
+        },
+        {
+          "wait": 200
+        }
+      ],
+      "expect": [
+        ".nb-turn:not(:has(.nb-turn-yes)):not(:has(.nb-turn-miss))"
+      ],
+      "expectText": [
+        "7 / 12",
+        "Your turn comes at step 8"
+      ]
+    },
+    {
+      "name": "run it: rewinding bellman-ford to the answer's step shows the reply again",
+      "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": ".nb-answer button:has-text('Yes')"
+        },
+        {
+          "waitFor": "text=Does D → E lower E's distance?"
+        },
+        {
+          "press": "ArrowLeft",
+          "times": 3
+        },
+        {
+          "wait": 200
+        }
+      ],
+      "expectText": [
+        "5 / 12",
+        "Right, it does — 2 + 1 = 3, which beats 4"
+      ]
+    },
+    {
+      "name": "run it: bellman-ford on the standard graph stops twice: two skips play it to the end",
+      "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": ".nb-turn button:has-text('Skip')"
+        },
+        {
+          "waitFor": "text=Does D → E lower E's distance?"
+        },
+        {
+          "click": ".nb-turn button:has-text('Skip')"
+        },
+        {
+          "waitFor": "text=That's the whole run"
+        }
+      ],
+      "expectText": [
+        "12 / 12",
+        "That's the whole run"
+      ]
+    },
+    {
+      "name": "run it: bellman-ford — rewinding keeps an earlier answer, End goes to the next question",
+      "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": ".nb-answer button:has-text('Yes')"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "press": "Home"
+        },
+        {
+          "press": "End"
+        },
+        {
+          "wait": 200
+        }
+      ],
+      "expectText": [
+        "8 / 12",
+        "Does D → E lower E's distance?"
+      ]
+    },
+    {
+      "name": "run it: bellman-ford — Start over asks the first question again",
+      "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": ".nb-turn button:has-text('Skip')"
+        },
+        {
+          "waitFor": "text=Does D → E lower E's distance?"
+        },
+        {
+          "click": ".nb-turn button:has-text('Start over')"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        }
+      ],
+      "expectText": [
+        "4 / 12",
+        "Does C → B lower B's distance?"
+      ]
+    },
+    {
+      "name": "run it: the switch is Watch / Run it",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "[aria-label='Run mode']:not(:has-text('Predict'))",
+        "role=radio[name=\"Watch\"]",
+        "role=radio[name=\"Run it\"]"
+      ]
+    },
+    {
+      "name": "run it: bellman-ford on a graph with nothing worth asking says so",
+      "path": "/?algorithm=bellman-ford&graph=-150%2C0%2CA%3B0%2C0%2CB%3B150%2C0%2CC%7C0%2C1%2C2%2Cd%3B1%2C2%2C3%2Cd&from=A&to=C&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "wait": 200
+        }
+      ],
+      "expectText": [
+        "Nothing to ask on this graph — watch it play"
+      ]
+    },
+    {
+      "name": "share: Copy link copies the step on screen and says so",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=3",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "press": "ArrowRight",
+          "times": 3
+        },
+        {
+          "wait": 200
+        },
+        {
+          "click": "role=button[name=\"Copy link to this step\"]"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "6 / 15",
+        "Link copied"
+      ]
+    },
+    {
+      "name": "share: Copy link copies the step on screen and says so (phone: the sheet opened first, 5.1)",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=3",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "press": "ArrowRight",
+          "times": 3
+        },
+        {
+          "wait": 200
+        },
+        {
+          "click": "role=button[name=\"Copy link to this step\"]"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "6 / 15",
+        "Link copied"
+      ]
+    },
+    {
+      "name": "share: the link Copy link gives for that step opens on it (dijkstra, step 6)",
+      "path": "/?algorithm=dijkstra&graph=-320%2C0%2CA%3B-116%2C-132%2CB%3B-116%2C132%2CC%3B116%2C-132%2CD%3B116%2C132%2CE%3B320%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B1%2C2%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "6 / 15",
+        "C → B costs 1: 2 + 1 = 3 beats 4, so B's distance drops to 3"
+      ]
+    },
+    {
+      "name": "share: in Run it the link opens the step to watch",
+      "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "role=button[name=\"Copy link to this step\"]"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "Link copied — it opens this step to watch"
+      ]
+    },
+    {
+      "name": "share: once a tied pick takes the run another way, Copy link says a link can't carry it",
+      "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='2']"
+        },
+        {
+          "wait": 250
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='3']"
+        },
+        {
+          "wait": 250
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='5']"
+        },
+        {
+          "wait": 250
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "role=button[name=\"Copy link to this step\"]"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "Your picks took this run another way, which a link can't carry"
+      ]
+    },
+    {
+      "name": "share: a node named with a comma can't fit in a link, and Copy link says so",
+      "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=button[name=\"Done\"]"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "svg circle[id='1']"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "press": "Meta+A"
+        },
+        {
+          "press": "A"
+        },
+        {
+          "press": ","
+        },
+        {
+          "press": "B"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "text=Select Algorithm"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "text=Explore level by level"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "svg circle[id='1']"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "click": "role=button[name=\"Copy link to this step\"]"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "This graph can't fit in a link — rename A,B without , ; or |"
+      ]
+    },
+    {
+      "name": "share: BFS on the built-in weighted graph (node list and scan order differ) copies its last step",
+      "path": "/?algorithm=dijkstra",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "text=Dijkstra's"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "text=Explore level by level"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "svg circle[id='4']"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "press": "End"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=button[name=\"Copy link to this step\"]"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "The queue is empty, so every node reachable from 4 is visited, in the order 4, 8, 12, 11; 1, 2, 3, 5, 6, 7, 9 and 10 cannot be reached from 4",
+        "Link copied"
+      ]
+    },
+    {
+      "name": "share: the link Copy link gives for that BFS step opens on the same sentence",
+      "path": "/?algorithm=bfs&graph=-294%2C-189%2C%3B-126%2C-210%2C%3B53%2C-168%2C%3B263%2C-199%2C%3B-315%2C0%2C%3B84%2C21%2C7%3B294%2C-21%2C8%3B-262%2C179%2C9%3B-52%2C147%2C10%3B126%2C210%2C11%3B-105%2C-31%2C6%3B315%2C168%2C%7C0%2C1%2C4%2Cd%3B0%2C4%2C2%2Cd%3B0%2C10%2C6%2Cd%3B1%2C2%2C3%2Cd%3B1%2C10%2C5%2Cd%3B1%2C5%2C9%2Cd%3B2%2C3%2C8%2Cd%3B2%2C5%2C4%2Cd%3B2%2C10%2C3%2Cd%3B3%2C6%2C3%2Cd%3B3%2C11%2C12%2Cd%3B4%2C10%2C7%2Cd%3B4%2C7%2C15%2Cd%3B4%2C8%2C8%2Cd%3B5%2C6%2C3%2Cd%3B5%2C9%2C4%2Cd%3B5%2C8%2C5%2Cd%3B6%2C11%2C5%2Cd%3B6%2C9%2C6%2Cd%3B7%2C8%2C12%2Cd%3B8%2C9%2C3%2Cd%3B9%2C11%2C2%2Cd%3B10%2C5%2C2%2Cd%3B10%2C8%2C6%2Cd&from=4&step=9",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "9 / 9",
+        "The queue is empty, so every node reachable from 4 is visited, in the order 4, 8, 12, 11; 1, 2, 3, 5, 6, 7, 9 and 10 cannot be reached from 4"
+      ]
+    },
+    {
+      "name": "edge list: type a small graph and see it drawn",
+      "path": "/",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "click": "[aria-label='Edge list']"
+        },
+        {
+          "waitFor": "textarea[aria-label^='Edge list']"
+        },
+        {
+          "click": "textarea[aria-label^='Edge list']"
+        },
+        {
+          "press": "H"
+        },
+        {
+          "press": "o"
+        },
+        {
+          "press": "m"
+        },
+        {
+          "press": "e"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "P"
+        },
+        {
+          "press": "a"
+        },
+        {
+          "press": "r"
+        },
+        {
+          "press": "k"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "3"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "press": "P"
+        },
+        {
+          "press": "a"
+        },
+        {
+          "press": "r"
+        },
+        {
+          "press": "k"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "-"
+        },
+        {
+          "press": ">"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "S"
+        },
+        {
+          "press": "h"
+        },
+        {
+          "press": "o"
+        },
+        {
+          "press": "p"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "2"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "press": "S"
+        },
+        {
+          "press": "h"
+        },
+        {
+          "press": "o"
+        },
+        {
+          "press": "p"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "H"
+        },
+        {
+          "press": "o"
+        },
+        {
+          "press": "m"
+        },
+        {
+          "press": "e"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "4"
+        },
+        {
+          "wait": 900
+        }
+      ],
+      "expect": [
+        "textarea[aria-label^='Edge list']",
+        ".tp-gutter span:nth-child(3)",
+        "main svg text:text-is('Home')"
+      ],
+      "expectText": [
+        "Home",
+        "Park",
+        "Shop"
+      ]
+    },
+    {
+      "name": "edge list: a malformed line shows an error and keeps the graph",
+      "path": "/",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "click": "[aria-label='Edge list']"
+        },
+        {
+          "waitFor": "textarea[aria-label^='Edge list']"
+        },
+        {
+          "click": "textarea[aria-label^='Edge list']"
+        },
+        {
+          "press": "H"
+        },
+        {
+          "press": "o"
+        },
+        {
+          "press": "m"
+        },
+        {
+          "press": "e"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "P"
+        },
+        {
+          "press": "a"
+        },
+        {
+          "press": "r"
+        },
+        {
+          "press": "k"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "3"
+        },
+        {
+          "wait": 900
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "press": "P"
+        },
+        {
+          "press": "a"
+        },
+        {
+          "press": "r"
+        },
+        {
+          "press": "k"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "S"
+        },
+        {
+          "press": "h"
+        },
+        {
+          "press": "o"
+        },
+        {
+          "press": "p"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "x"
+        },
+        {
+          "wait": 900
+        }
+      ],
+      "expect": [
+        ".tp-line",
+        ".tp-gutter span[data-wrong]",
+        "main svg text:text-is('Home')"
+      ],
+      "expectText": [
+        "Line 2",
+        "the weight must be a whole number",
+        "Home",
+        "Park"
+      ]
+    },
+    {
+      "name": "edge list: an edit on the canvas changes the text",
+      "path": "/",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "click": "[aria-label='Edge list']"
+        },
+        {
+          "waitFor": "textarea[aria-label^='Edge list']"
+        },
+        {
+          "click": "textarea[aria-label^='Edge list']"
+        },
+        {
+          "press": "H"
+        },
+        {
+          "press": "o"
+        },
+        {
+          "press": "m"
+        },
+        {
+          "press": "e"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "P"
+        },
+        {
+          "press": "a"
+        },
+        {
+          "press": "r"
+        },
+        {
+          "press": "k"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "3"
+        },
+        {
+          "wait": 900
+        },
+        {
+          "tap": [
+            300,
+            700
+          ]
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        ".tp-gutter span:nth-child(2)"
+      ],
+      "expectText": [
+        "Home",
+        "Park"
+      ]
+    },
+    {
+      "name": "edge list: undo in the text straight after typing takes the typing back, text and canvas together",
+      "path": "/",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "click": "[aria-label='Edge list']"
+        },
+        {
+          "waitFor": "textarea[aria-label^='Edge list']"
+        },
+        {
+          "click": "textarea[aria-label^='Edge list']"
+        },
+        {
+          "press": "A"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "B"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "press": "B"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "C"
+        },
+        {
+          "wait": 900
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "press": "C"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "D"
+        },
+        {
+          "press": "ControlOrMeta+z"
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        ".tp-gutter span:last-child:nth-child(2)",
+        "main svg text:text-is('C')"
+      ]
+    },
+    {
+      "name": "storage: open Storage during a Dijkstra run, the list lights B's row and B → D",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=9",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[id$='-tab-storage']"
+        },
+        {
+          "click": "[role=radio]:has-text('List')"
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        ".sv-list li[data-lit-row][aria-current='step']",
+        ".sv-list li[data-lit-row] .sv-entry[data-lit]"
+      ],
+      "expectText": [
+        "9 / 15",
+        "A (4), C (1), D (5)"
+      ]
+    },
+    {
+      "name": "storage: the matrix lights B's row and both cells of the two-way edge B – D",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=9",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[id$='-tab-storage']"
+        },
+        {
+          "click": "[role=radio]:has-text('Matrix')"
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        ".sv-matrix tr[data-lit-row] td[data-lit]",
+        ".sv-matrix tr:not([data-lit-row]) td[data-lit]"
+      ],
+      "expectText": [
+        "9 / 15"
+      ]
+    },
+    {
+      "name": "storage: BFS lists an unweighted graph without weights, its visited node's row lit",
+      "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=5",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[id$='-tab-storage']"
+        },
+        {
+          "click": "[role=radio]:has-text('List')"
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        ".sv-list li[data-lit-row]"
+      ],
+      "expectText": [
+        "5 / 13",
+        "A, C, D"
+      ]
+    },
+    {
+      "name": "storage: outside a run the edge list panel switches to the matrix",
+      "path": "/?algorithm=dijkstra&graph=0%2C-200%2CA%3B130%2C-173%2CB%3B225%2C-100%2CC%3B260%2C0%2CD%3B225%2C100%2CE%3B130%2C173%2CF%3B0%2C200%2CG%3B-130%2C173%2CH%3B-225%2C100%2CI%3B-260%2C0%2CJ%3B-225%2C-100%2CK%3B-130%2C-173%2CL%7C0%2C1%2C4%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C3%2Cu%3B3%2C4%2C8%2Cu%3B4%2C5%2C2%2Cu%3B5%2C6%2C6%2Cu%3B6%2C7%2C5%2Cu%3B7%2C8%2C9%2Cu%3B8%2C9%2C1%2Cu%3B9%2C10%2C4%2Cu%3B10%2C11%2C3%2Cu%3B11%2C0%2C12%2Cu%3B0%2C6%2C15%2Cd%3B2%2C8%2C6%2Cu%3B4%2C10%2C7%2Cd%3B1%2C5%2C11%2Cu%3B3%2C9%2C10%2Cu%3B7%2C11%2C2%2Cd",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Edge list']"
+        },
+        {
+          "click": "[role=radio]:has-text('Matrix')"
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        ".tp .sv-matrix tbody tr:nth-child(12)",
+        ".tp [role=radio][aria-checked='true']:has-text('Matrix')"
+      ],
+      "expectText": [
+        "Adjacency matrix"
+      ]
+    },
+    {
+      "name": "facts: on a roomy screen the edge list's facts update as the graph is edited (a DAG gains a cycle)",
+      "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cd%3B0%2C2%2C2%2Cd%3B1%2C3%2C5%2Cd%3B2%2C4%2C9%2Cd%3B3%2C4%2C2%2Cd%3B3%2C5%2C3%2Cd%3B4%2C5%2C6%2Cd",
+      "devices": [
+        "desktop",
+        "laptop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Edge list']"
+        },
+        {
+          "waitFor": ".tp-fact:text-is('DAG')"
+        },
+        {
+          "click": "textarea[aria-label^='Edge list']"
+        },
+        {
+          "press": "ControlOrMeta+End"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "press": "F"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "-"
+        },
+        {
+          "press": ">"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "A"
+        },
+        {
+          "wait": 900
+        },
+        {
+          "click": ".tp-fact:text-is('Has a cycle')"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".tp-fact:text-is('Has a cycle')",
+        ".tp-fact:text-is('Not a DAG')",
+        "main svg path[style*='edge-cycle']"
+      ],
+      "expectText": [
+        "A cycle of ",
+        " F → A"
+      ]
+    },
+    {
+      "name": "facts: Dijkstra's refuses a negative edge, names it and lights it (tapping the nodes)",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cd%3B0%2C2%2C2%2Cd%3B2%2C1%2C-4%2Cd%3B1%2C3%2C1%2Cd%3B3%2C5%2C3%2Cd%3B2%2C4%2C5%2Cd%3B4%2C5%2C2%2Cd",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "tap": [
+            560,
+            450
+          ]
+        },
+        {
+          "wait": 200
+        },
+        {
+          "tap": [
+            880,
+            450
+          ]
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        "main svg path[style*='edge-cycle']"
+      ],
+      "expectText": [
+        "Dijkstra's needs no negative edges, but C → B weighs −4"
+      ]
+    },
+    {
+      "name": "facts: Prim's refuses a one-way edge, names it and lights it (from a link)",
+      "path": "/?algorithm=prims&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cd%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A",
+      "devices": [
+        "desktop",
+        "phone",
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 800
+        }
+      ],
+      "expect": [
+        "main svg path[style*='edge-cycle']"
+      ],
+      "expectText": [
+        "Prim's MST needs an undirected graph, but B → D is one-way"
+      ]
+    },
+    {
+      "name": "topological sort: a link with no start opens the run at once, and it plays to the full order (D80)",
+      "path": "/?algorithm=topological-sort",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "press": "End"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expectText": [
+        "16 / 16",
+        "The ready list is empty and every node is in the order: A, B, C, D, E, F"
+      ]
+    },
+    {
+      "name": "topological sort: a mid-run step names the edge that no longer counts",
+      "path": "/?algorithm=topological-sort&from=A&step=8",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "role=tab[name=\"State\"]"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "8 / 16",
+        "B → D no longer counts, so nothing points into D any more and it is ready",
+        "Edges in"
+      ]
+    },
+    {
+      "name": "topological sort: refuses a cycle, names it and lights it",
+      "path": "/?algorithm=topological-sort&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B2%2C3%2C1%2Cd%3B3%2C1%2C1%2Cd&from=A",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 800
+        }
+      ],
+      "expect": [
+        "main svg path[style*='edge-cycle']"
+      ],
+      "expectText": [
+        "Topological Sort needs a graph with no cycle, but B → C → D → B goes round"
+      ]
+    },
+    {
+      "name": "topological sort: refuses a two-way edge and names it",
+      "path": "/?algorithm=topological-sort&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cu%3B2%2C3%2C1%2Cd&from=A",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 800
+        }
+      ],
+      "expect": [
+        "main svg path[style*='edge-cycle']"
+      ],
+      "expectText": [
+        "Topological Sort needs one-way edges only, but B – C is two-way"
+      ]
+    },
+    {
+      "name": "run it: topological sort — a tied pick is accepted, and the step after it says the others work too",
+      "path": "/?algorithm=topological-sort&from=A&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='2']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "press": "ArrowLeft",
+          "times": 4
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "4 / 16",
+        "Yes, B — A works too, and the run follows your pick"
+      ]
+    },
+    {
+      "name": "run it: topological sort — a wrong pick names what still points into it, then a clue, which alone says to look for a count of 0 (5.5)",
+      "path": "/?algorithm=topological-sort&from=A&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='1']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='4']"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "click": "svg circle[id='5']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "E still has 2 edges pointing into it, like D → E",
+        "A hint: a node can go next once nothing points into it any more — look for a count of 0"
+      ],
+      "expect": [
+        ".nb-turn-miss:has-text('E still has 2 edges pointing into it'):not(:has-text('count of 0'))"
+      ]
+    },
+    {
+      "name": "topological sort: Copy link copies the step on screen",
+      "path": "/?algorithm=topological-sort&from=A&step=5",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "press": "ArrowRight",
+          "times": 2
+        },
+        {
+          "wait": 200
+        },
+        {
+          "click": "role=button[name=\"Copy link to this step\"]"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "7 / 16",
+        "Link copied"
+      ]
+    },
+    {
+      "name": "topological sort: Copy link copies the step on screen (phone: the sheet opened first, 5.1)",
+      "path": "/?algorithm=topological-sort&from=A&step=5",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "press": "ArrowRight",
+          "times": 2
+        },
+        {
+          "wait": 200
+        },
+        {
+          "click": "role=button[name=\"Copy link to this step\"]"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "7 / 16",
+        "Link copied"
+      ]
+    },
+    {
+      "name": "topological sort: the canvas renderer plays it",
+      "path": "/?algorithm=topological-sort&from=A&step=8",
+      "renderMode": "canvas",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        }
+      ],
+      "expect": [
+        "main canvas"
+      ],
+      "expectText": [
+        "8 / 16"
+      ]
+    },
+    {
+      "name": "phone limit: adding a 16th node is refused with a note (phone)",
+      "path": "/?algorithm=bfs&graph=-140%2C-70%2CA%3B-70%2C-70%2CB%3B0%2C-70%2CC%3B70%2C-70%2CD%3B140%2C-70%2CE%3B-140%2C0%2CF%3B-70%2C0%2CG%3B0%2C0%2CH%3B70%2C0%2CI%3B140%2C0%2CJ%3B-140%2C70%2CK%3B-70%2C70%2CL%3B0%2C70%2CM%3B70%2C70%2CN%3B140%2C70%2CO%7C0%2C1%2C1%2Cu%3B0%2C5%2C1%2Cu%3B1%2C2%2C1%2Cu%3B1%2C6%2C1%2Cu%3B2%2C3%2C1%2Cu%3B2%2C7%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C8%2C1%2Cu%3B4%2C9%2C1%2Cu%3B5%2C6%2C1%2Cu%3B5%2C10%2C1%2Cu%3B6%2C7%2C1%2Cu%3B6%2C11%2C1%2Cu%3B7%2C8%2C1%2Cu%3B7%2C12%2C1%2Cu%3B8%2C9%2C1%2Cu%3B8%2C13%2C1%2Cu%3B9%2C14%2C1%2Cu%3B10%2C11%2C1%2Cu%3B11%2C12%2C1%2Cu%3B12%2C13%2C1%2Cu%3B13%2C14%2C1%2Cu",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 600
+        },
+        {
+          "tap": [
+            195,
+            300
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "tap": [
+            195,
+            300
+          ]
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "main svg text:text-is('O')"
+      ],
+      "expectText": [
+        "Phones hold up to 15 nodes — a bigger screen holds more"
+      ]
+    },
+    {
+      "name": "phone limit: adding a 16th node is refused with a note (landscape)",
+      "path": "/?algorithm=bfs&graph=-140%2C-70%2CA%3B-70%2C-70%2CB%3B0%2C-70%2CC%3B70%2C-70%2CD%3B140%2C-70%2CE%3B-140%2C0%2CF%3B-70%2C0%2CG%3B0%2C0%2CH%3B70%2C0%2CI%3B140%2C0%2CJ%3B-140%2C70%2CK%3B-70%2C70%2CL%3B0%2C70%2CM%3B70%2C70%2CN%3B140%2C70%2CO%7C0%2C1%2C1%2Cu%3B0%2C5%2C1%2Cu%3B1%2C2%2C1%2Cu%3B1%2C6%2C1%2Cu%3B2%2C3%2C1%2Cu%3B2%2C7%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C8%2C1%2Cu%3B4%2C9%2C1%2Cu%3B5%2C6%2C1%2Cu%3B5%2C10%2C1%2Cu%3B6%2C7%2C1%2Cu%3B6%2C11%2C1%2Cu%3B7%2C8%2C1%2Cu%3B7%2C12%2C1%2Cu%3B8%2C9%2C1%2Cu%3B8%2C13%2C1%2Cu%3B9%2C14%2C1%2Cu%3B10%2C11%2C1%2Cu%3B11%2C12%2C1%2Cu%3B12%2C13%2C1%2Cu%3B13%2C14%2C1%2Cu",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 600
+        },
+        {
+          "tap": [
+            120,
+            200
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "tap": [
+            120,
+            200
+          ]
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "main svg text:text-is('O')"
+      ],
+      "expectText": [
+        "Phones hold up to 15 nodes — a bigger screen holds more"
+      ]
+    },
+    {
+      "name": "phone limit: a 40-node step link opens whole on a phone, and its run is refused",
+      "path": "/?algorithm=bfs&graph=-245%2C-140%2CN1%3B-175%2C-140%2CN2%3B-105%2C-140%2CN3%3B-35%2C-140%2CN4%3B35%2C-140%2CN5%3B105%2C-140%2CN6%3B175%2C-140%2CN7%3B245%2C-140%2CN8%3B-245%2C-70%2CN9%3B-175%2C-70%2CN10%3B-105%2C-70%2CN11%3B-35%2C-70%2CN12%3B35%2C-70%2CN13%3B105%2C-70%2CN14%3B175%2C-70%2CN15%3B245%2C-70%2CN16%3B-245%2C0%2CN17%3B-175%2C0%2CN18%3B-105%2C0%2CN19%3B-35%2C0%2CN20%3B35%2C0%2CN21%3B105%2C0%2CN22%3B175%2C0%2CN23%3B245%2C0%2CN24%3B-245%2C70%2CN25%3B-175%2C70%2CN26%3B-105%2C70%2CN27%3B-35%2C70%2CN28%3B35%2C70%2CN29%3B105%2C70%2CN30%3B175%2C70%2CN31%3B245%2C70%2CN32%3B-245%2C140%2CN33%3B-175%2C140%2CN34%3B-105%2C140%2CN35%3B-35%2C140%2CN36%3B35%2C140%2CN37%3B105%2C140%2CN38%3B175%2C140%2CN39%3B245%2C140%2CN40%7C0%2C1%2C1%2Cu%3B0%2C8%2C1%2Cu%3B1%2C2%2C1%2Cu%3B1%2C9%2C1%2Cu%3B2%2C3%2C1%2Cu%3B2%2C10%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C11%2C1%2Cu%3B4%2C5%2C1%2Cu%3B4%2C12%2C1%2Cu%3B5%2C6%2C1%2Cu%3B5%2C13%2C1%2Cu%3B6%2C7%2C1%2Cu%3B6%2C14%2C1%2Cu%3B7%2C15%2C1%2Cu%3B8%2C9%2C1%2Cu%3B8%2C16%2C1%2Cu%3B9%2C10%2C1%2Cu%3B9%2C17%2C1%2Cu%3B10%2C11%2C1%2Cu%3B10%2C18%2C1%2Cu%3B11%2C12%2C1%2Cu%3B11%2C19%2C1%2Cu%3B12%2C13%2C1%2Cu%3B12%2C20%2C1%2Cu%3B13%2C14%2C1%2Cu%3B13%2C21%2C1%2Cu%3B14%2C15%2C1%2Cu%3B14%2C22%2C1%2Cu%3B15%2C23%2C1%2Cu%3B16%2C17%2C1%2Cu%3B16%2C24%2C1%2Cu%3B17%2C18%2C1%2Cu%3B17%2C25%2C1%2Cu%3B18%2C19%2C1%2Cu%3B18%2C26%2C1%2Cu%3B19%2C20%2C1%2Cu%3B19%2C27%2C1%2Cu%3B20%2C21%2C1%2Cu%3B20%2C28%2C1%2Cu%3B21%2C22%2C1%2Cu%3B21%2C29%2C1%2Cu%3B22%2C23%2C1%2Cu%3B22%2C30%2C1%2Cu%3B23%2C31%2C1%2Cu%3B24%2C25%2C1%2Cu%3B24%2C32%2C1%2Cu%3B25%2C26%2C1%2Cu%3B25%2C33%2C1%2Cu%3B26%2C27%2C1%2Cu%3B26%2C34%2C1%2Cu%3B27%2C28%2C1%2Cu%3B27%2C35%2C1%2Cu%3B28%2C29%2C1%2Cu%3B28%2C36%2C1%2Cu%3B29%2C30%2C1%2Cu%3B29%2C37%2C1%2Cu%3B30%2C31%2C1%2Cu%3B30%2C38%2C1%2Cu%3B31%2C39%2C1%2Cu%3B32%2C33%2C1%2Cu%3B33%2C34%2C1%2Cu%3B34%2C35%2C1%2Cu%3B35%2C36%2C1%2Cu%3B36%2C37%2C1%2Cu%3B37%2C38%2C1%2Cu%3B38%2C39%2C1%2Cu&from=N1&step=4",
+      "devices": [
+        "phone",
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 900
+        }
+      ],
+      "expect": [
+        "main svg text:text-is('N1')",
+        "main svg text:text-is('N40')"
+      ],
+      "expectText": [
+        "This graph has 40 nodes; phones run up to 15 — open it on a bigger screen"
+      ]
+    },
+    {
+      "name": "phone limit: on desktop and laptop a 20-node graph still runs",
+      "path": "/?algorithm=bfs&graph=-140%2C-105%2CA%3B-70%2C-105%2CB%3B0%2C-105%2CC%3B70%2C-105%2CD%3B140%2C-105%2CE%3B-140%2C-35%2CF%3B-70%2C-35%2CG%3B0%2C-35%2CH%3B70%2C-35%2CI%3B140%2C-35%2CJ%3B-140%2C35%2CK%3B-70%2C35%2CL%3B0%2C35%2CM%3B70%2C35%2CN%3B140%2C35%2CO%3B-140%2C105%2CP%3B-70%2C105%2CQ%3B0%2C105%2CR%3B70%2C105%2CS%3B140%2C105%2CT%7C0%2C1%2C1%2Cu%3B0%2C5%2C1%2Cu%3B1%2C2%2C1%2Cu%3B1%2C6%2C1%2Cu%3B2%2C3%2C1%2Cu%3B2%2C7%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C8%2C1%2Cu%3B4%2C9%2C1%2Cu%3B5%2C6%2C1%2Cu%3B5%2C10%2C1%2Cu%3B6%2C7%2C1%2Cu%3B6%2C11%2C1%2Cu%3B7%2C8%2C1%2Cu%3B7%2C12%2C1%2Cu%3B8%2C9%2C1%2Cu%3B8%2C13%2C1%2Cu%3B9%2C14%2C1%2Cu%3B10%2C11%2C1%2Cu%3B10%2C15%2C1%2Cu%3B11%2C12%2C1%2Cu%3B11%2C16%2C1%2Cu%3B12%2C13%2C1%2Cu%3B12%2C17%2C1%2Cu%3B13%2C14%2C1%2Cu%3B13%2C18%2C1%2Cu%3B14%2C19%2C1%2Cu%3B15%2C16%2C1%2Cu%3B16%2C17%2C1%2Cu%3B17%2C18%2C1%2Cu%3B18%2C19%2C1%2Cu&from=A&step=4",
+      "devices": [
+        "desktop",
+        "laptop"
+      ],
+      "actions": [
+        {
+          "wait": 900
+        }
+      ],
+      "expectText": [
+        "4 / 41"
+      ]
+    },
+    {
+      "name": "kruskal: a link with no start opens the run at once, and it plays to the tree (D80)",
+      "path": "/?algorithm=kruskal",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "press": "End"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expectText": [
+        "11 / 11",
+        "Every edge has been looked at, so the tree is done: B – C, A – C, D – E, D – F and B – D, total weight 18"
+      ]
+    },
+    {
+      "name": "kruskal: a skip lights the loop it would close, and the State tab shows the groups",
+      "path": "/?algorithm=kruskal&from=A&step=7",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "role=tab[name=\"State\"]"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-table tr[data-changed][data-skipped]"
+      ],
+      "expectText": [
+        "7 / 11",
+        "A – B is next, at 5, but A and B are already in one group, joined by A – C – B, so it would close a loop; skip it",
+        "{A, B, C} {D, E, F}"
+      ]
+    },
+    {
+      "name": "kruskal: refuses a one-way edge, names it and lights it",
+      "path": "/?algorithm=kruskal&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C3%2Cu%3B1%2C2%2C2%2Cd%3B2%2C3%2C4%2Cu&from=A",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 800
+        }
+      ],
+      "expect": [
+        "main svg path[style*='edge-cycle']"
+      ],
+      "expectText": [
+        "Kruskal's MST needs an undirected graph, but B → C is one-way"
+      ]
+    },
+    {
+      "name": "kruskal: a graph in two pieces ends in a forest",
+      "path": "/?algorithm=kruskal&graph=-170%2C-95%2CA%3B0%2C-95%2CB%3B170%2C-95%2CC%3B-170%2C95%2CD%3B0%2C95%2CE%7C0%2C1%2C3%2Cu%3B1%2C2%2C4%2Cu%3B3%2C4%2C2%2Cu&from=A&step=6",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 800
+        }
+      ],
+      "expectText": [
+        "6 / 6",
+        "the graph is in 2 pieces, so this is a forest of 2 trees: D – E, A – B and B – C, total weight 9"
+      ]
+    },
+    {
+      "name": "run it: kruskal — a tied edge is accepted and the run follows it",
+      "path": "/?algorithm=kruskal&from=A&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "xpath=//*[@id='32']/parent::*"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "xpath=//*[@id='54']/parent::*"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        }
+      ],
+      "expectText": [
+        "Yes, D – E — A – C works too, and the run follows your pick",
+        "Which edge does Kruskal's add to the tree next?"
+      ]
+    },
+    {
+      "name": "run it: kruskal — an edge that would close a loop is named, then a clue",
+      "path": "/?algorithm=kruskal&from=A&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "xpath=//*[@id='32']/parent::*"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "xpath=//*[@id='31']/parent::*"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "xpath=//*[@id='54']/parent::*"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "xpath=//*[@id='64']/parent::*"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "xpath=//*[@id='65']/parent::*"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "click": "xpath=//*[@id='21']/parent::*"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "A – B would close a loop — A and B are already in one group, joined by A – C – B",
+        "A hint: the cheapest edge left goes in next"
+      ]
+    },
+    {
+      "name": "run it: kruskal in the canvas renderer — an edge is picked by clicking it, a tied one accepted",
+      "path": "/?algorithm=kruskal&from=A&step=1",
+      "renderMode": "canvas",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "tap": [
+            625,
+            461
+          ]
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "tap": [
+            795,
+            461
+          ]
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        }
+      ],
+      "expectText": [
+        "Yes, D – E — A – C works too, and the run follows your pick"
+      ]
+    },
+    {
+      "name": "kruskal with a stored 3D view (D75): the step link opens in the standard view without errors",
+      "path": "/?algorithm=kruskal&from=A&step=7",
+      "renderMode": "3d",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 2500
+        }
+      ],
+      "expectText": [
+        "A – B is next, at 5"
+      ],
+      "expect": [
+        "main svg[role='application']"
+      ]
+    },
+    {
+      "name": "small screens: kruskal's State tab shows only its key lines, Groups and the tree's total, and no edge table (D73)",
+      "path": "/?algorithm=kruskal&from=A&step=7",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 900
+        },
+        {
+          "click": "role=tab[name=\"State\"]"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "[role='tabpanel']:has(> .nb-sort-lists):not(:has(table))"
+      ],
+      "expectText": [
+        "{A, B, C} {D, E, F}",
+        "total 12"
+      ]
+    },
+    {
+      "name": "small screens: kruskal's State tab shows only its key lines, Groups and the tree's total, and no edge table (D73) (phone: the sheet opened first, 5.1)",
+      "path": "/?algorithm=kruskal&from=A&step=7",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 900
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name=\"State\"]"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "[role='tabpanel']:has(> .nb-sort-lists):not(:has(table))"
+      ],
+      "expectText": [
+        "{A, B, C} {D, E, F}",
+        "total 12"
+      ]
+    },
+    {
+      "name": "small screens: topological sort's State tab shows only its key lines, Order and Ready, and no table (D73)",
+      "path": "/?algorithm=topological-sort&from=A&step=8",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 900
+        },
+        {
+          "click": "role=tab[name=\"State\"]"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "[role='tabpanel']:has(> .nb-sort-lists):not(:has(table))"
+      ],
+      "expectText": [
+        "Order",
+        "Ready",
+        "C, D"
+      ]
+    },
+    {
+      "name": "small screens: topological sort's State tab shows only its key lines, Order and Ready, and no table (D73) (phone: the sheet opened first, 5.1)",
+      "path": "/?algorithm=topological-sort&from=A&step=8",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 900
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name=\"State\"]"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "[role='tabpanel']:has(> .nb-sort-lists):not(:has(table))"
+      ],
+      "expectText": [
+        "Order",
+        "Ready",
+        "C, D"
+      ]
+    },
+    {
+      "name": "roomy screens: kruskal's State tab keeps its key lines over the edge table, the lit edge's row showing (D73)",
+      "path": "/?algorithm=kruskal&from=A&step=7",
+      "devices": [
+        "desktop",
+        "laptop"
+      ],
+      "actions": [
+        {
+          "wait": 900
+        },
+        {
+          "click": "role=tab[name=\"State\"]"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "[role='tabpanel'] .nb-sort > .nb-sort-lists",
+        ".nb-sort-rows .nb-table th",
+        ".nb-sort-rows .nb-table tr[data-changed]"
+      ],
+      "expectText": [
+        "{A, B, C} {D, E, F}",
+        "skipped"
+      ]
+    },
+    {
+      "name": "astar: in the picker beside Dijkstra's, with its own line",
+      "path": "/?algorithm=dijkstra",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name=\"Pathfinding\"]"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "A* search",
+        "Dijkstra's with a sense of direction"
+      ]
+    },
+    {
+      "name": "astar: pick it, tap start and target, and the run plays to the route, settling fewer nodes than Dijkstra's",
+      "path": "/?algorithm=astar",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "svg circle[id='1']"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "click": "svg circle[id='7']"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "press": "End"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expectText": [
+        "15 / 15",
+        "A* settled 5 nodes, Dijkstra would settle 7"
+      ]
+    },
+    {
+      "name": "astar: a link to the last step reads the route and says A* settled fewer nodes than Dijkstra's",
+      "path": "/?algorithm=astar&from=A&to=G&step=15",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 900
+        }
+      ],
+      "expectText": [
+        "15 / 15",
+        "A* settled 5 nodes, Dijkstra would settle 7"
+      ]
+    },
+    {
+      "name": "astar: refuses a negative edge and names it",
+      "path": "/?algorithm=astar&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B0%2C100%2CC%3B150%2C0%2CD%7C0%2C1%2C2%2Cd%3B0%2C2%2C5%2Cd%3B2%2C1%2C-4%2Cd%3B1%2C3%2C1%2Cd&from=A&to=D",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 800
+        }
+      ],
+      "expectText": [
+        "A* search needs no negative edges, but C → B weighs −4"
+      ]
+    },
+    {
+      "name": "run it: astar — the Dijkstra habit (lowest g) is named, with both f's",
+      "path": "/?algorithm=astar&from=A&to=G&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='2']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "Which node does A* take next?",
+        "B has the lowest g, but A* adds the guess of what is left — D has f = 4 + 4 = 8, B has f = 3 + 8 = 11"
+      ]
+    },
+    {
+      "name": "run it: astar — a tied node is accepted and the run follows it",
+      "path": "/?algorithm=astar&from=A&to=G&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='5']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expectText": [
+        "Yes, E — D works too, and the run follows your pick",
+        "D and E tie for lowest f at 8, so take E"
+      ]
+    },
+    {
+      "name": "small screens: astar's State tab shows only its key lines, the queue by f and the current node, and no table (D73)",
+      "path": "/?algorithm=astar&from=A&to=G&step=9",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 900
+        },
+        {
+          "click": "role=tab[name=\"State\"]"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "[role='tabpanel']:has(> .nb-sort-lists):not(:has(table))"
+      ],
+      "expectText": [
+        "Queue by f",
+        "E 8, F 10, B 11, C 11"
+      ]
+    },
+    {
+      "name": "small screens: astar's State tab shows only its key lines, the queue by f and the current node, and no table (D73) (phone: the sheet opened first, 5.1)",
+      "path": "/?algorithm=astar&from=A&to=G&step=9",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 900
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name=\"State\"]"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "[role='tabpanel']:has(> .nb-sort-lists):not(:has(table))"
+      ],
+      "expectText": [
+        "Queue by f",
+        "E 8, F 10, B 11, C 11"
+      ]
+    },
+    {
+      "name": "roomy screens: astar's State tab keeps its key lines over the g, h, f table, the changed row showing (D73)",
+      "path": "/?algorithm=astar&from=A&to=G&step=9",
+      "devices": [
+        "desktop",
+        "laptop"
+      ],
+      "actions": [
+        {
+          "wait": 900
+        },
+        {
+          "click": "role=tab[name=\"State\"]"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "[role='tabpanel'] .nb-sort > .nb-sort-lists",
+        ".nb-sort-rows .nb-table th",
+        ".nb-sort-rows .nb-table tr[data-changed]"
+      ],
+      "expectText": [
+        "Queue by f",
+        "From"
+      ]
+    },
+    {
+      "name": "astar in the canvas renderer: the answer step shows without errors",
+      "path": "/?algorithm=astar&from=A&to=G&step=15",
+      "renderMode": "canvas",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 900
+        }
+      ],
+      "expectText": [
+        "A* settled 5 nodes"
+      ]
+    },
+    {
+      "name": "astar with a stored 3D view (D75): a mid-run step opens in the standard view without errors",
+      "path": "/?algorithm=astar&from=A&to=G&step=9",
+      "renderMode": "3d",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 2500
+        }
+      ],
+      "expectText": [
+        "D → F costs 4"
+      ],
+      "expect": [
+        "main svg[role='application']"
+      ]
+    },
+    {
+      "name": "a stored 3D view opens the standard view, and the view menu offers only Standard and Performance (D75)",
+      "path": "/",
+      "renderMode": "3d",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 800
+        },
+        {
+          "click": "[aria-label='View mode']"
+        },
+        {
+          "waitFor": "[role='listbox'] > [role='option']"
+        }
+      ],
+      "expect": [
+        "main svg[role='application']",
+        "[role='listbox'] > [role='option'][aria-selected='true']:has-text('Standard')",
+        "[role='listbox'] > [role='option']:nth-child(2):last-child:has-text('Performance')"
+      ]
+    },
+    {
+      "name": "roomy screens: topological sort's State tab keeps Order and Ready over the table, the changed row showing (D73)",
+      "path": "/?algorithm=topological-sort&from=A&step=8",
+      "devices": [
+        "desktop",
+        "laptop"
+      ],
+      "actions": [
+        {
+          "wait": 900
+        },
+        {
+          "click": "role=tab[name=\"State\"]"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "[role='tabpanel'] .nb-sort > .nb-sort-lists",
+        ".nb-sort-rows .nb-table th",
+        ".nb-sort-rows .nb-table tr[data-changed]"
+      ],
+      "expectText": [
+        "Edges in"
+      ]
+    },
+    {
+      "name": "app run: bellman-ford names a negative loop away from the route (4.5)",
+      "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B58%2C-66%2CC%3B-58%2C66%2CD%3B58%2C66%2CE%3B160%2C66%2CF%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B0%2C3%2C-1%2Cd%3B3%2C4%2C-1%2Cd%3B4%2C5%2C-1%2Cd%3B5%2C3%2C1%2Cd&from=A&to=C&step=1",
+      "actions": [
+        {
+          "wait": 700
+        }
+      ],
+      "expectText": [
+        "D → E → F → D goes round at a total of −1",
+        "can't be trusted"
+      ],
+      "devices": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "name": "app run: bellman-ford says a two-way negative edge goes back and forth (4.5)",
+      "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B58%2C-66%2CB%7C0%2C1%2C-3%2Cu&from=A&to=B&step=1",
+      "actions": [
+        {
+          "wait": 700
+        }
+      ],
+      "expectText": [
+        "A – B weighs −3 both ways, so going back and forth keeps lowering the cost"
+      ]
+    },
+    {
+      "name": "app run: bellman-ford from a start that is the destination still finds a negative loop through it (4.5)",
+      "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B58%2C-66%2CB%3B58%2C66%2CC%7C0%2C1%2C2%2Cd%3B1%2C2%2C-1%2Cd%3B2%2C0%2C-2%2Cd&from=A&to=A&step=1",
+      "actions": [
+        {
+          "wait": 700
+        }
+      ],
+      "expectText": [
+        "A → B → C → A goes round at a total of −1"
+      ]
+    },
+    {
+      "name": "landing: dfs how it works matches its pseudocode (4.5)",
+      "path": "/algorithm/dfs",
+      "expectText": [
+        "Pop the top node from the stack and mark it as visited",
+        "moves to the top instead of going on twice"
+      ]
+    },
+    {
+      "name": "landing: bellman-ford how it works stops early and checks only after a changing round (4.5)",
+      "path": "/algorithm/bellman-ford",
+      "expectText": [
+        "stopping early as soon as a round changes nothing",
+        "If the last round still changed a distance, check every edge once more"
+      ]
+    },
+    {
+      "name": "landing: cycle detection explains the two-way walk back (4.5)",
+      "path": "/algorithm/cycle-detection",
+      "expectText": [
+        "walk back up the two-way edges it came in by"
+      ]
+    },
+    {
+      "name": "landing: prim's spans the start's piece (4.5)",
+      "path": "/algorithm/prims",
+      "expectText": [
+        "spans the start's piece"
+      ],
+      "actions": [
+        {
+          "click": "text=The spec"
+        },
+        {
+          "wait": 600
+        }
+      ]
+    },
+    {
+      "name": "landing: dfs pathfinding says what its stack holds (4.5)",
+      "path": "/algorithm/dfs-pathfinding",
+      "expectText": [
+        "Its stack holds only the neighbors waiting to be visited"
+      ]
+    },
+    {
+      "name": "landing: the BFS and DFS table's memory column is true for both (4.5)",
+      "path": "/algorithm/dfs",
+      "expectText": [
+        "Up to one entry per node: neighbors waiting their turn"
+      ]
+    },
+    {
+      "name": "start on pick: topological sort picked from the menu starts its run at once, no node to tap (D80)",
+      "path": "/?algorithm=bfs&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B0%2C3%2C1%2Cd%3B3%2C2%2C1%2Cd",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Choose an algorithm'] button:has-text(\"Topological Sort\")"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        ".nb"
+      ],
+      "expectText": [
+        "1 / 11",
+        "Count the edges pointing into each node; a node with none left is ready to go in the order"
+      ]
+    },
+    {
+      "name": "start on pick: kruskal picked from the menu starts its run at once, no node to tap (D80)",
+      "path": "/?algorithm=bfs&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C3%2Cu%3B1%2C2%2C2%2Cu%3B2%2C3%2C4%2Cu%3B0%2C3%2C1%2Cu",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Choose an algorithm'] button:has-text(\"Kruskal\")"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        ".nb"
+      ],
+      "expectText": [
+        "1 / 7",
+        "Sort the edges by weight, cheapest first"
+      ]
+    },
+    {
+      "name": "start on pick: after Generate, kruskal picked from the menu starts on the new graph (D80)",
+      "path": "/?algorithm=bfs",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label^='Grid:']"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Choose an algorithm'] button:has-text(\"Kruskal\")"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        ".nb"
+      ],
+      "expectText": [
+        "Sort the edges by weight, cheapest first"
+      ]
+    },
+    {
+      "name": "start on pick: topological sort on a cycle refuses, names and lights it, and is put down (D80)",
+      "path": "/?algorithm=bfs&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B2%2C3%2C1%2Cd%3B3%2C1%2C1%2Cd",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Choose an algorithm'] button:has-text(\"Topological Sort\")"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "main svg path[style*='edge-cycle']",
+        "[aria-label='Select algorithm']:has-text('Select Algorithm')"
+      ],
+      "expectText": [
+        "Topological Sort needs a graph with no cycle, but B → C → D → B goes round"
+      ]
+    },
+    {
+      "name": "start on pick: kruskal on a one-way edge refuses, names and lights it (D80)",
+      "path": "/?algorithm=bfs&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C3%2Cu%3B1%2C2%2C2%2Cd%3B2%2C3%2C4%2Cu",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Choose an algorithm'] button:has-text(\"Kruskal\")"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "main svg path[style*='edge-cycle']"
+      ],
+      "expectText": [
+        "Kruskal's MST needs an undirected graph, but B → C is one-way"
+      ]
+    },
+    {
+      "name": "start on pick: on a phone, kruskal on a 16-node graph is refused for a bigger screen (D80, D71)",
+      "path": "/?algorithm=bfs&graph=0%2C0%2CN1%3B120%2C0%2CN2%3B240%2C0%2CN3%3B360%2C0%2CN4%3B0%2C120%2CN5%3B120%2C120%2CN6%3B240%2C120%2CN7%3B360%2C120%2CN8%3B0%2C240%2CN9%3B120%2C240%2CN10%3B240%2C240%2CN11%3B360%2C240%2CN12%3B0%2C360%2CN13%3B120%2C360%2CN14%3B240%2C360%2CN15%3B360%2C360%2CN16%7C0%2C1%2C1%2Cu%3B1%2C2%2C2%2Cu%3B2%2C3%2C3%2Cu%3B3%2C4%2C4%2Cu%3B4%2C5%2C5%2Cu%3B5%2C6%2C1%2Cu%3B6%2C7%2C2%2Cu%3B7%2C8%2C3%2Cu%3B8%2C9%2C4%2Cu%3B9%2C10%2C5%2Cu%3B10%2C11%2C1%2Cu%3B11%2C12%2C2%2Cu%3B12%2C13%2C3%2Cu%3B13%2C14%2C4%2Cu%3B14%2C15%2C5%2Cu",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Choose an algorithm'] button:has-text(\"Kruskal\")"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expectText": [
+        "This graph has 16 nodes; phones run up to 15 — open it on a bigger screen"
+      ]
+    },
+    {
+      "name": "start on pick: an older topological sort link with from= opens the same step, as does one without (D80)",
+      "path": "/?algorithm=topological-sort&from=C&step=8",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        }
+      ],
+      "expectText": [
+        "8 / 16",
+        "B → D no longer counts, so nothing points into D any more and it is ready"
+      ]
+    },
+    {
+      "name": "topological sort: Watch rings the ready nodes (D81)",
+      "path": "/?algorithm=topological-sort&step=3",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'] circle[stroke='var(--color-state-waiting)']"
+      ],
+      "expectText": [
+        "3 / 16"
+      ]
+    },
+    {
+      "name": "run it: topological sort rings no ready node, and at the turn its sentence and State tab name no pick (D81)",
+      "path": "/?algorithm=topological-sort&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "role=tab[name=\"State\"]"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas']:not(:has(circle[stroke='var(--color-state-waiting)']))",
+        ".nb-sort-lists:not(:has-text('Ready'))",
+        ".nb-sort-rows:not(:has-text('ready'))",
+        ".nb-sort-rows:not(:has(tr[data-changed]))"
+      ],
+      "expectText": [
+        "Which node goes next in the order?",
+        "Each node's count of edges pointing into it is on the graph"
+      ]
+    },
+    {
+      "name": "phones: the notebook has Code and State, no Storage tab (D79)",
+      "path": "/?algorithm=topological-sort&step=8",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        }
+      ],
+      "expect": [
+        ".nb-tabs-row:not(:has([id$='-tab-storage']))",
+        "role=tab[name=\"State\"]"
+      ]
+    },
+    {
+      "name": "phones: the notebook has Code and State, no Storage tab (D79) (phone: the sheet opened first, 5.1)",
+      "path": "/?algorithm=topological-sort&step=8",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-tabs-row:not(:has([id$='-tab-storage']))",
+        "role=tab[name=\"State\"]"
+      ]
+    },
+    {
+      "name": "phones: Bellman-Ford's timeline keeps only the answer mark, no rounds or negative edge (D79)",
+      "path": "/?algorithm=bellman-ford&graph=240%2C0%2C10%3B194%2C100%2C9%3B74%2C162%2C8%3B-74%2C162%2C7%3B-194%2C100%2C6%3B-240%2C0%2C5%3B-194%2C-100%2C4%3B-74%2C-162%2C3%3B74%2C-162%2C2%3B194%2C-100%2C1%7C1%2C0%2C-5%2Cd%3B3%2C2%2C-2%2Cd%3B4%2C2%2C-2%2Cd%3B5%2C3%2C-6%2Cd%3B6%2C5%2C-4%2Cd%3B6%2C3%2C1%2Cd%3B6%2C1%2C-1%2Cd%3B6%2C0%2C-5%2Cd%3B7%2C6%2C7%2Cd%3B7%2C5%2C-1%2Cd%3B7%2C2%2C0%2Cd%3B8%2C5%2C7%2Cd%3B8%2C2%2C6%2Cd%3B9%2C6%2C-5%2Cd%3B9%2C5%2C-6%2Cd%3B9%2C4%2C0%2Cd%3B9%2C0%2C-6%2Cd&from=1&to=10&step=16",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        }
+      ],
+      "expect": [
+        "[aria-label='Key moments']:not(:has([data-kind='round'])):not(:has([data-kind='negative']))",
+        "[aria-label='Key moments'] [data-kind='answer']"
+      ]
+    },
+    {
+      "name": "phones: Bellman-Ford's timeline keeps only the answer mark, no rounds or negative edge (D79) (phone: the sheet opened first, 5.1)",
+      "path": "/?algorithm=bellman-ford&graph=240%2C0%2C10%3B194%2C100%2C9%3B74%2C162%2C8%3B-74%2C162%2C7%3B-194%2C100%2C6%3B-240%2C0%2C5%3B-194%2C-100%2C4%3B-74%2C-162%2C3%3B74%2C-162%2C2%3B194%2C-100%2C1%7C1%2C0%2C-5%2Cd%3B3%2C2%2C-2%2Cd%3B4%2C2%2C-2%2Cd%3B5%2C3%2C-6%2Cd%3B6%2C5%2C-4%2Cd%3B6%2C3%2C1%2Cd%3B6%2C1%2C-1%2Cd%3B6%2C0%2C-5%2Cd%3B7%2C6%2C7%2Cd%3B7%2C5%2C-1%2Cd%3B7%2C2%2C0%2Cd%3B8%2C5%2C7%2Cd%3B8%2C2%2C6%2Cd%3B9%2C6%2C-5%2Cd%3B9%2C5%2C-6%2Cd%3B9%2C4%2C0%2Cd%3B9%2C0%2C-6%2Cd&from=1&to=10&step=16",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "[aria-label='Key moments']:not(:has([data-kind='round'])):not(:has([data-kind='negative']))",
+        "[aria-label='Key moments'] [data-kind='answer']"
+      ]
+    },
+    {
+      "name": "phones: cycle detection's timeline has no loop mark, only the answer (D79)",
+      "path": "/?algorithm=cycle-detection&from=1&step=1",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-scrub:not(:has([data-kind='loop']))",
+        "[aria-label='Key moments'] [data-kind='answer']"
+      ]
+    },
+    {
+      "name": "phones: no speed control in the toolbar, Auto / Step stays (D79)",
+      "path": "/",
+      "devices": [
+        "phone",
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        }
+      ],
+      "expect": [
+        "[aria-label='Graph controls']:not(:has([aria-label='Decrease speed']))",
+        "[aria-label='Visualization mode'] button:has-text('Step')"
+      ]
+    },
+    {
+      "name": "bigger screens keep the speed control (D79)",
+      "path": "/",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        }
+      ],
+      "expect": [
+        "[aria-label='Graph controls'] [aria-label='Decrease speed']"
+      ]
+    },
+    {
+      "name": "run it: topological sort — at a later turn the graph and table mark no change, so the counts tell (D81)",
+      "path": "/?algorithm=topological-sort&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='2']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "role=tab[name=\"State\"]"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas']:not(:has([fill='var(--color-state-change)'])):not(:has([stroke='var(--color-state-change)']))",
+        ".nb-sort-rows:not(:has(tr[data-changed]))"
+      ],
+      "expectText": [
+        "A is in the order, and the counts on the graph are up to date"
+      ]
+    },
+    {
+      "name": "topological sort: Watch marks the step's change on the graph and in the table (D81)",
+      "path": "/?algorithm=topological-sort&step=8",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "role=tab[name=\"State\"]"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'] [fill='var(--color-state-change)']",
+        "svg[aria-label='Graph canvas'] [stroke='var(--color-state-change)']",
+        ".nb-sort-rows tr[data-changed]"
+      ]
+    },
+    {
+      "name": "run it: topological sort — at the next turn the earlier yes is gone, so it names no pick (D81)",
+      "path": "/?algorithm=topological-sort&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='2']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        }
+      ],
+      "expect": [
+        ".nb-turn[data-waiting]:not(:has(.nb-turn-yes))"
+      ],
+      "expectText": [
+        "8 / 16",
+        "Which node goes next in the order?"
+      ]
+    },
+    {
+      "name": "run it: topological sort — at a turn the storage view lights no entry (D81)",
+      "path": "/?algorithm=topological-sort&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='2']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "[id$='-tab-storage']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-storage .sv-list li",
+        ".nb-storage:not(:has(.sv-entry[data-lit]))"
+      ]
+    },
+    {
+      "name": "sheet (5.1): a phone run opens at peek, the sentence whole and the pages out of reach",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "tap": [
+            35,
+            422
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "tap": [
+            355,
+            422
+          ]
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        ".nb-dock[data-place='sheet'] .nb-grab[aria-expanded='false']",
+        ".nb-sheet-body[inert]"
+      ],
+      "expectText": [
+        "1 / 15",
+        "Start at A with distance 0"
+      ]
+    },
+    {
+      "name": "sheet (5.1): tapping the handle opens half with the State tab",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name='State']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-grab[aria-expanded='true']",
+        ".nb-sheet-body:not([inert]) [role='tab'][aria-selected='true']:has-text('State')",
+        ".nb-table tr[data-changed] s"
+      ],
+      "expectText": [
+        "B's distance drops to 3"
+      ]
+    },
+    {
+      "name": "sheet (5.1): tapping the sentence opens the sheet",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": ".nb-sheet-head .nb-words:not([data-room])"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-grab[aria-expanded='true']",
+        ".nb-sheet-body:not([inert]) [role='tab']:has-text('State')"
+      ]
+    },
+    {
+      "name": "sheet (5.1): the handle's keys: down closes, Space opens, up opens, the left and right arrows still step",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "press": " "
+        },
+        {
+          "wait": 300
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowRight"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-grab[aria-expanded='true']:focus",
+        ".nb-sheet-body:not([inert])"
+      ],
+      "expectText": [
+        "7 / 15"
+      ]
+    },
+    {
+      "name": "sheet (5.1): closed with the down arrow, the pages are out of reach again",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-grab[aria-expanded='false']:focus",
+        ".nb-sheet-body[inert]"
+      ]
+    },
+    {
+      "name": "sheet (5.1): at peek a tall graph shows whole above the sheet at 100%",
+      "path": "/?algorithm=dijkstra&graph=-110%2C-260%2CA%3B0%2C-260%2CB%3B-110%2C-130%2CC%3B0%2C-130%2CD%3B-110%2C0%2CE%3B0%2C0%2CF%3B-110%2C130%2CG%3B0%2C130%2CH%3B-110%2C260%2CI%7C0%2C1%2C2%2Cu%3B0%2C2%2C3%2Cu%3B1%2C3%2C7%2Cu%3B2%2C3%2C3%2Cu%3B2%2C4%2C4%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C4%2Cu%3B4%2C6%2C5%2Cu%3B5%2C7%2C2%2Cu%3B6%2C7%2C5%2Cu%3B6%2C8%2C6%2Cu&from=A&to=I&step=3",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-244.25 -388.5 390 844']",
+        ".nb-grab[aria-expanded='false']"
+      ]
+    },
+    {
+      "name": "sheet (5.1): opening the sheet zooms the tall graph out to 62% to show whole above it",
+      "path": "/?algorithm=dijkstra&graph=-110%2C-260%2CA%3B0%2C-260%2CB%3B-110%2C-130%2CC%3B0%2C-130%2CD%3B-110%2C0%2CE%3B0%2C0%2CF%3B-110%2C130%2CG%3B0%2C130%2CH%3B-110%2C260%2CI%7C0%2C1%2C2%2Cu%3B0%2C2%2C3%2Cu%3B1%2C3%2C7%2Cu%3B2%2C3%2C3%2Cu%3B2%2C4%2C4%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C4%2Cu%3B4%2C6%2C5%2Cu%3B5%2C7%2C2%2Cu%3B6%2C7%2C5%2Cu%3B6%2C8%2C6%2Cu&from=A&to=I&step=3",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 600
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox^='-355.645']",
+        ".nb-grab[aria-expanded='true']"
+      ]
+    },
+    {
+      "name": "sheet (5.1): closing the sheet gives the room back (the view returns to 100%)",
+      "path": "/?algorithm=dijkstra&graph=-110%2C-260%2CA%3B0%2C-260%2CB%3B-110%2C-130%2CC%3B0%2C-130%2CD%3B-110%2C0%2CE%3B0%2C0%2CF%3B-110%2C130%2CG%3B0%2C130%2CH%3B-110%2C260%2CI%7C0%2C1%2C2%2Cu%3B0%2C2%2C3%2Cu%3B1%2C3%2C7%2Cu%3B2%2C3%2C3%2Cu%3B2%2C4%2C4%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C4%2Cu%3B4%2C6%2C5%2Cu%3B5%2C7%2C2%2Cu%3B6%2C7%2C5%2Cu%3B6%2C8%2C6%2Cu&from=A&to=I&step=3",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 600
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-244.25 -388.5 390 844']",
+        ".nb-grab[aria-expanded='false']"
+      ]
+    },
+    {
+      "name": "sheet (5.1): a phone on its side keeps the full-height side panel, its head with the name, Copy link and the step keys, and no grabber (D36)",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        ".nb-dock[data-place='full-side'][data-run-fit-avoid='right'] .nb-head [aria-label='Step controls']",
+        ".nb-head [aria-label='Copy link to this step']",
+        ".nb-dock:not(:has(.nb-grab))",
+        ".nb-tabs-row:not(:has([id$='-tab-storage']))",
+        ".nb-head .gs-label:has-text(\"Dijkstra\")"
+      ],
+      "expectText": [
+        "6 / 15",
+        "B's distance drops to 3"
+      ]
+    },
+    {
+      "name": "sheet (5.1): turning the phone with the sheet open swaps it for the side panel and back, and the graph comes back to the same view (90%) clear above the sheet at peek",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "resize": [
+            844,
+            390
+          ]
+        },
+        {
+          "wait": 900
+        },
+        {
+          "waitFor": ".nb-dock[data-place='full-side']"
+        },
+        {
+          "resize": [
+            390,
+            844
+          ]
+        },
+        {
+          "wait": 900
+        }
+      ],
+      "expect": [
+        ".nb-dock[data-place='sheet'] .nb-grab[aria-expanded='false']",
+        "svg[aria-label='Graph canvas'][viewBox='-207.5 -432.16666666666663 433.3333333333333 937.7777777777777']"
+      ],
+      "expectText": [
+        "6 / 15"
+      ]
+    },
+    {
+      "name": "sheet (5.1): turning the phone at peek swaps the sheet for the side panel and back, and the graph comes back to the same view (90%) clear above the sheet",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "resize": [
+            844,
+            390
+          ]
+        },
+        {
+          "wait": 900
+        },
+        {
+          "waitFor": ".nb-dock[data-place='full-side']"
+        },
+        {
+          "resize": [
+            390,
+            844
+          ]
+        },
+        {
+          "wait": 900
+        }
+      ],
+      "expect": [
+        ".nb-dock[data-place='sheet'] .nb-grab[aria-expanded='false']",
+        "svg[aria-label='Graph canvas'][viewBox='-207.5 -432.16666666666663 433.3333333333333 937.7777777777777']"
+      ],
+      "expectText": [
+        "6 / 15"
+      ]
+    },
+    {
+      "name": "sheet (5.1): bigger screens keep the side panel, with no grabber",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
+      "devices": [
+        "desktop",
+        "laptop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        ".nb-dock[data-place='panel'] .nb-head [aria-label='Step controls']",
+        ".nb-dock:not(:has(.nb-grab))"
+      ]
+    },
+    {
+      "name": "generate (5.4): on a phone the new grid fits whole on screen, the view zoomed out to 55%",
+      "path": "/",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label^='Grid:']"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-354.5454545454545 -658.1818181818181 709.090909090909 1534.5454545454545']"
+      ]
+    },
+    {
+      "name": "generate (5.4): on a phone on its side the new 15-node tree fits whole on screen, at 49% (below the upright floor, D37)",
+      "path": "/",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label^='Tree:']"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-861.2244897959184 -405.10204081632656 1722.4489795918369 795.9183673469388']"
+      ]
+    },
+    {
+      "name": "generate (5.4): where the graph already fits, the view stays at 100%, centred",
+      "path": "/",
+      "devices": [
+        "desktop",
+        "laptop"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label^='Tree:']"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-720 -450 1440 900'], svg[aria-label='Graph canvas'][viewBox='-512 -384 1024 768']"
+      ]
+    },
+    {
+      "name": "generate (5.4): on a small phone (360×640) the new DAG keeps clear of the settings key, the view zoomed out to 92%",
+      "path": "/",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "resize": [
+            360,
+            640
+          ]
+        },
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label^='DAG:']"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-195.65217391304347 -317.9347826086957 391.30434782608694 695.6521739130435']"
+      ]
+    },
+    {
+      "name": "generate (5.4): turning the phone after Generate fits the new tree again, whole and clear of the toolbar",
+      "path": "/",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label^='Tree:']"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "resize": [
+            844,
+            390
+          ]
+        },
+        {
+          "wait": 700
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-861.2244897959184 -405.10204081632656 1722.4489795918369 795.9183673469388']"
+      ]
+    },
+    {
+      "name": "generate (5.4): turning the phone back upright fits the new tree as it was",
+      "path": "/",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label^='Tree:']"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "resize": [
+            844,
+            390
+          ]
+        },
+        {
+          "wait": 700
+        },
+        {
+          "resize": [
+            390,
+            844
+          ]
+        },
+        {
+          "wait": 700
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-282.6086956521739 -524.6376811594203 565.2173913043479 1223.1884057971015']"
+      ]
+    },
+    {
+      "name": "generate (5.4): once the learner has zoomed, turning the phone keeps their view (80%)",
+      "path": "/",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label^='Grid:']"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "click": "[aria-label='Zoom in']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "resize": [
+            844,
+            390
+          ]
+        },
+        {
+          "wait": 700
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-527.5 -134.65909090909093 1055 487.5']"
+      ]
+    },
+    {
+      "name": "generate (5.4): a phone turned during a step run gets the new tree fitted sideways once the run is Done",
+      "path": "/?algorithm=bfs",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label^='Tree:']"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "click": "[aria-label='Visualization mode'] button:has-text('Step')"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "tap": [
+            34,
+            500
+          ]
+        },
+        {
+          "wait": 600
+        },
+        {
+          "waitFor": "button:has-text('Done')"
+        },
+        {
+          "resize": [
+            844,
+            390
+          ]
+        },
+        {
+          "wait": 700
+        },
+        {
+          "click": "button:has-text('Done')"
+        },
+        {
+          "wait": 700
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-861.2244897959184 -405.10204081632656 1722.4489795918369 795.9183673469388']"
+      ]
+    },
+    {
+      "name": "phones (D89): no edge list button, upright or sideways; the graph is edited on the canvas",
+      "path": "/",
+      "devices": [
+        "phone",
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        "[aria-label='Graph controls'] [aria-label='Generate graph']",
+        "[aria-label='Graph controls']:not(:has([aria-label='Edge list']))",
+        "main:not(:has(.tp-dock))"
+      ]
+    },
+    {
+      "name": "phones (D89): a window narrowed to a phone with the edge list open closes it and keeps what was typed",
+      "path": "/",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "click": "[aria-label='Edge list']"
+        },
+        {
+          "waitFor": "textarea[aria-label^='Edge list']"
+        },
+        {
+          "click": "textarea[aria-label^='Edge list']"
+        },
+        {
+          "press": "H"
+        },
+        {
+          "press": "o"
+        },
+        {
+          "press": "m"
+        },
+        {
+          "press": "e"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "P"
+        },
+        {
+          "press": "a"
+        },
+        {
+          "press": "r"
+        },
+        {
+          "press": "k"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "3"
+        },
+        {
+          "resize": [
+            390,
+            844
+          ]
+        },
+        {
+          "wait": 700
+        }
+      ],
+      "expect": [
+        "main:not(:has(.tp-dock))",
+        "[aria-label='Graph controls']:not(:has([aria-label='Edge list']))",
+        "main svg text:text-is('Home')",
+        "main svg text:text-is('Park')"
+      ]
+    },
+    {
+      "name": "phones (D89, 5.5): a window narrowed to a phone with the edge list open fits the typed graph on screen",
+      "path": "/",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "click": "[aria-label='Edge list']"
+        },
+        {
+          "waitFor": "textarea[aria-label^='Edge list']"
+        },
+        {
+          "click": "textarea[aria-label^='Edge list']"
+        },
+        {
+          "press": "A"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "B"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "press": "C"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "D"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "press": "E"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "press": "F"
+        },
+        {
+          "wait": 900
+        },
+        {
+          "resize": [
+            390,
+            844
+          ]
+        },
+        {
+          "wait": 1000
+        }
+      ],
+      "expect": [
+        "main:not(:has(.tp-dock))",
+        "svg[aria-label='Graph canvas'][viewBox='-363 -362 390 844']",
+        "main svg text:text-is('A')",
+        "main svg text:text-is('B')",
+        "main svg text:text-is('C')",
+        "main svg text:text-is('D')",
+        "main svg text:text-is('E')",
+        "main svg text:text-is('F')"
+      ]
+    },
+    {
+      "name": "tidy: a clumped graph spreads out (B to its tidied spot, -56,-110) (L.1)",
+      "path": "/?algorithm=bfs&graph=0%2C0%2CA%3B9%2C-7%2CB%3B-9%2C2%2CC%3B0%2C0%2CD%3B16%2C5%2CE%3B0%2C-6%2CF%3B0%2C0%2CG%3B12%2C-16%2CH%3B12%2C-13%2CI%3B-315%2C-210%2CJ%3B315%2C210%2CK%7C0%2C1%2C4%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B7%2C8%2C1%2Cu%3B0%2C9%2C6%2Cu%3B8%2C10%2C2%2Cu%3B2%2C6%2C3%2Cu%3B4%2C8%2C5%2Cu",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "[aria-label='Tidy layout']"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "[aria-label='Tidy layout']:not([aria-disabled='true'])",
+        "[aria-label='Undo']:not([aria-disabled='true'])",
+        "circle.node-hit-area[cx='-56'][cy='-110']"
+      ]
+    },
+    {
+      "name": "tidy: a clumped graph spreads out on a phone (B to its tidied spot, -127,13) (L.1)",
+      "path": "/?algorithm=bfs&graph=0%2C0%2CA%3B9%2C-7%2CB%3B-9%2C2%2CC%3B0%2C0%2CD%3B16%2C5%2CE%3B0%2C-6%2CF%3B0%2C0%2CG%3B12%2C-16%2CH%3B12%2C-13%2CI%3B-315%2C-210%2CJ%3B315%2C210%2CK%7C0%2C1%2C4%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B7%2C8%2C1%2Cu%3B0%2C9%2C6%2Cu%3B8%2C10%2C2%2Cu%3B2%2C6%2C3%2Cu%3B4%2C8%2C5%2Cu",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "[aria-label='Tidy layout']"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "[aria-label='Tidy layout']:not([aria-disabled='true'])",
+        "[aria-label='Undo']:not([aria-disabled='true'])",
+        "circle.node-hit-area[cx='-127'][cy='13']"
+      ]
+    },
+    {
+      "name": "tidy: one undo puts every node back (B at 9,-7 again), redo tidies again (L.1)",
+      "path": "/?algorithm=bfs&graph=0%2C0%2CA%3B9%2C-7%2CB%3B-9%2C2%2CC%3B0%2C0%2CD%3B16%2C5%2CE%3B0%2C-6%2CF%3B0%2C0%2CG%3B12%2C-16%2CH%3B12%2C-13%2CI%3B-315%2C-210%2CJ%3B315%2C210%2CK%7C0%2C1%2C4%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B7%2C8%2C1%2Cu%3B0%2C9%2C6%2Cu%3B8%2C10%2C2%2Cu%3B2%2C6%2C3%2Cu%3B4%2C8%2C5%2Cu",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "[aria-label='Tidy layout']"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "click": "[aria-label='Undo']"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "[aria-label='Redo']:not([aria-disabled='true'])",
+        "circle.node-hit-area[cx='9'][cy='-7']"
+      ]
+    },
+    {
+      "name": "tidy: not available during a run (L.1)",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "tap": [
+            560,
+            450
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "tap": [
+            880,
+            450
+          ]
+        },
+        {
+          "wait": 700
+        },
+        {
+          "press": "t"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "[aria-label='Tidy layout'][aria-disabled='true']"
+      ],
+      "expectText": [
+        "1 / 15"
+      ]
+    },
+    {
+      "name": "tidy: not available with fewer than two nodes (L.1)",
+      "path": "/",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "expect": [
+        "[aria-label='Tidy layout'][aria-disabled='true']"
+      ]
+    },
+    {
+      "name": "tidy: Tidy a crowded graph, then Copy link (L.1, D90)",
+      "path": "/?algorithm=dijkstra&graph=0%2C0%2CA%3B9%2C-7%2CB%3B-9%2C2%2CC%3B0%2C0%2CD%3B16%2C5%2CE%3B0%2C-6%2CF%3B0%2C0%2CG%3B12%2C-16%2CH%3B12%2C-13%2CI%3B-315%2C-210%2CJ%3B315%2C210%2CK%7C0%2C1%2C4%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B7%2C8%2C1%2Cu%3B0%2C9%2C6%2Cu%3B8%2C10%2C2%2Cu%3B2%2C6%2C3%2Cu%3B4%2C8%2C5%2Cu",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "[aria-label='Tidy layout']"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "button:has-text(\"Kruskal\")"
+        },
+        {
+          "wait": 900
+        },
+        {
+          "click": "[aria-label='Copy link to this step']"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "[aria-label='Copy link to this step']"
+      ],
+      "expectText": [
+        "Link copied"
+      ]
+    },
+    {
+      "name": "link: a graph tidied today keeps the spacing the sharer saw when its link opens (A at -133,-59, as tidied) (L.1, D90)",
+      "path": "/?algorithm=kruskal&graph=-133%2C-59%2CA%3B-37%2C-7%2CB%3B-120%2C63%2CC%3B-27%2C133%2CD%3B69%2C-147%2CE%3B-38%2C-127%2CF%3B51%2C57%2CG%3B158%2C-82%2CH%3B156%2C28%2CI%3B-630%2C-420%2CJ%3B630%2C420%2CK%7C0%2C1%2C4%2Cu%3B0%2C9%2C6%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B2%2C6%2C3%2Cu%3B7%2C8%2C1%2Cu%3B8%2C10%2C2%2Cu%3B4%2C8%2C5%2Cu&step=1",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "main svg circle.node-hit-area",
+        "circle.node-hit-area[cx='-133'][cy='-59']"
+      ]
+    },
+    {
+      "name": "link: a big tidied graph (1260 wide) opening into its run shows whole on an upright phone, at 28% (L.1, D99)",
+      "path": "/?algorithm=kruskal&graph=-133%2C-59%2CA%3B-37%2C-7%2CB%3B-120%2C63%2CC%3B-27%2C133%2CD%3B69%2C-147%2CE%3B-38%2C-127%2CF%3B51%2C57%2CG%3B158%2C-82%2CH%3B156%2C28%2CI%3B-630%2C-420%2CJ%3B630%2C420%2CK%7C0%2C1%2C4%2Cu%3B0%2C9%2C6%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B2%2C6%2C3%2Cu%3B7%2C8%2C1%2Cu%3B8%2C10%2C2%2Cu%3B4%2C8%2C5%2Cu&step=1",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 900
+        }
+      ],
+      "expect": [
+        "circle.node-hit-area[cx='630'][cy='420']",
+        "svg[aria-label='Graph canvas'][viewBox*=' 1392.857']"
+      ]
+    },
+    {
+      "name": "link: a pile (ten nodes on one spot, edges between them) opens with no errors (L.1)",
+      "path": "/?algorithm=bfs&graph=0%2C0%2CA%3B0%2C0%2CB%3B0%2C0%2CC%3B0%2C0%2CD%3B0%2C0%2CE%3B0%2C0%2CF%3B0%2C0%2CG%3B0%2C0%2CH%3B0%2C0%2CI%3B0%2C0%2CJ%3B-83%2C87%2CK%7C0%2C10%2C3%2Cu%3B1%2C2%2C4%2Cu%3B3%2C4%2C2%2Cu",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "main svg circle.node-hit-area"
+      ]
+    },
+    {
+      "name": "link (canvas): a pile (ten nodes on one spot, edges between them) opens with no errors (L.1)",
+      "path": "/?algorithm=bfs&graph=0%2C0%2CA%3B0%2C0%2CB%3B0%2C0%2CC%3B0%2C0%2CD%3B0%2C0%2CE%3B0%2C0%2CF%3B0%2C0%2CG%3B0%2C0%2CH%3B0%2C0%2CI%3B0%2C0%2CJ%3B-83%2C87%2CK%7C0%2C10%2C3%2Cu%3B1%2C2%2C4%2Cu%3B3%2C4%2C2%2Cu",
+      "renderMode": "canvas",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "main canvas"
+      ]
+    },
+    {
+      "name": "tidy: a pile (ten nodes on one spot) comes apart: A at 48,-66 and J at -35,-110, no longer on one spot (L.1)",
+      "path": "/?algorithm=bfs&graph=0%2C0%2CA%3B0%2C0%2CB%3B0%2C0%2CC%3B0%2C0%2CD%3B0%2C0%2CE%3B0%2C0%2CF%3B0%2C0%2CG%3B0%2C0%2CH%3B0%2C0%2CI%3B0%2C0%2CJ%3B-83%2C87%2CK%7C0%2C10%2C3%2Cu%3B1%2C2%2C4%2Cu%3B3%2C4%2C2%2Cu",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Tidy layout']"
+        },
+        {
+          "wait": 700
+        }
+      ],
+      "expect": [
+        "[aria-label='Undo']:not([aria-disabled='true'])",
+        "circle.node-hit-area[cx='48'][cy='-66']",
+        "circle.node-hit-area[cx='-35'][cy='-110']"
+      ]
+    },
+    {
+      "name": "generate (D105): on a phone on its side (844×390) the Custom tab's Generate graph button shows without scrolling: a tap where it rests makes the graph",
+      "path": "/",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "tap": [
+            512,
+            350
+          ]
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "body:not(:has([aria-label='Generate a graph']))",
+        "circle.node-hit-area[cx='173.20508075688772'][cy='-100']"
+      ]
+    },
+    {
+      "name": "generate (D105): on a 667×375 phone on its side the Custom tab's Generate graph button shows without scrolling: a tap where it rests makes the graph",
+      "path": "/",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "resize": [
+            667,
+            375
+          ]
+        },
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "tap": [
+            360,
+            270
+          ]
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "body:not(:has([aria-label='Generate a graph']))",
+        "circle.node-hit-area[cx='173.20508075688772'][cy='-100']"
+      ]
+    },
+    {
+      "name": "generate (D105): on a 640×360 phone on its side the Custom tab's Generate graph button shows without scrolling: a tap where it rests makes the graph",
+      "path": "/",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "resize": [
+            640,
+            360
+          ]
+        },
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "tap": [
+            346,
+            255
+          ]
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "body:not(:has([aria-label='Generate a graph']))",
+        "circle.node-hit-area[cx='173.20508075688772'][cy='-100']"
+      ]
+    },
+    {
+      "name": "hint (D106): on a phone on its side, a new tree then BFS picked: the tree fits below \"Select a node\", at 38%",
+      "path": "/",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label^='Tree:']"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Choose an algorithm'] button:has-text(\"BFS\"):not(:has-text(\"Path\"))"
+        },
+        {
+          "wait": 800
+        }
+      ],
+      "expect": [
+        "[data-algorithm-hint]",
+        "svg[aria-label='Graph canvas'][viewBox='-1110.5263157894738 -596.0526315789473 2221.0526315789475 1026.3157894736842']"
+      ]
+    },
+    {
+      "name": "hint (D106): on a phone on its side with BFS picked, a new grid fits below \"Select a node\", at 38%",
+      "path": "/?algorithm=bfs",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label^='Grid:']"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "[data-algorithm-hint]",
+        "svg[aria-label='Graph canvas'][viewBox='-1110.5263157894738 -596.0526315789473 2221.0526315789475 1026.3157894736842']"
+      ]
+    },
+    {
+      "name": "hint (D106): on a 667×375 phone on its side, a new DAG then BFS picked: the DAG fits below \"Select a node\", at 38%",
+      "path": "/",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "resize": [
+            667,
+            375
+          ]
+        },
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label^='DAG:']"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Choose an algorithm'] button:has-text(\"BFS\"):not(:has-text(\"Path\"))"
+        },
+        {
+          "wait": 800
+        }
+      ],
+      "expect": [
+        "[data-algorithm-hint]",
+        "svg[aria-label='Graph canvas'][viewBox='-877.6315789473684 -409.2105263157895 1755.2631578947369 986.8421052631579']"
+      ]
+    },
+    {
+      "name": "hint (D106): on an upright phone picking BFS after a new tree keeps the tree's view (69%)",
+      "path": "/",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label^='Tree:']"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Choose an algorithm'] button:has-text(\"BFS\"):not(:has-text(\"Path\"))"
+        },
+        {
+          "wait": 800
+        }
+      ],
+      "expect": [
+        "[data-algorithm-hint]",
+        "svg[aria-label='Graph canvas'][viewBox='-282.6086956521739 -524.6376811594203 565.2173913043479 1223.1884057971015']"
+      ]
+    },
+    {
+      "name": "link (D108): a big tidied graph (1260 wide) opening into its run on an upright phone stays whole after Done, at 28%",
+      "path": "/?algorithm=kruskal&graph=-133%2C-59%2CA%3B-37%2C-7%2CB%3B-120%2C63%2CC%3B-27%2C133%2CD%3B69%2C-147%2CE%3B-38%2C-127%2CF%3B51%2C57%2CG%3B158%2C-82%2CH%3B156%2C28%2CI%3B-630%2C-420%2CJ%3B630%2C420%2CK%7C0%2C1%2C4%2Cu%3B0%2C9%2C6%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B2%2C6%2C3%2Cu%3B7%2C8%2C1%2Cu%3B8%2C10%2C2%2Cu%3B4%2C8%2C5%2Cu&step=1",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 900
+        },
+        {
+          "click": "button:has-text('Done')"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "[aria-label='Select algorithm']",
+        "circle.node-hit-area[cx='630'][cy='420']",
+        "svg[aria-label='Graph canvas'][viewBox*=' 1392.857']"
+      ]
+    },
+    {
+      "name": "hint (D106): a link to Dijkstra's own graph opened on a phone on its side, then narrowed to 667×375, fits it below \"Select a node\", at 38%",
+      "path": "/?algorithm=dijkstra",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "resize": [
+            667,
+            375
+          ]
+        },
+        {
+          "wait": 800
+        }
+      ],
+      "expect": [
+        "[data-algorithm-hint]",
+        "svg[aria-label='Graph canvas'][viewBox='-877.6315789473684 -419.2105263157895 1755.2631578947369 986.8421052631579']"
+      ]
+    },
+    {
+      "name": "hint (D106): a link to Dijkstra's own graph opened on a phone on its side (844×390) fits it below \"Select a node\", at 38%",
+      "path": "/?algorithm=dijkstra",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 800
+        }
+      ],
+      "expect": [
+        "[data-algorithm-hint]",
+        "svg[aria-label='Graph canvas'][viewBox='-1110.5263157894738 -606.0526315789473 2221.0526315789475 1026.3157894736842']"
+      ]
+    },
+    {
+      "name": "hint (D106): a link to Dijkstra's own graph opens upright at 100%, and turned on its side fits below \"Select a node\", at 38%",
+      "path": "/?algorithm=dijkstra",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "resize": [
+            844,
+            390
+          ]
+        },
+        {
+          "wait": 800
+        }
+      ],
+      "expect": [
+        "[data-algorithm-hint]",
+        "svg[aria-label='Graph canvas'][viewBox='-1110.5263157894738 -606.0526315789473 2221.0526315789475 1026.3157894736842']"
+      ]
+    },
+    {
+      "name": "hint (D106): a BFS graph link opens upright at 100%, and turned on its side fits below \"Select a node\", at 87%",
+      "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "resize": [
+            844,
+            390
+          ]
+        },
+        {
+          "wait": 800
+        }
+      ],
+      "expect": [
+        "[data-algorithm-hint]",
+        "svg[aria-label='Graph canvas'][viewBox='-485.0574712643678 -260.3448275862069 970.1149425287356 448.2758620689655']"
+      ]
+    },
+    {
+      "name": "hint (D106): an upright phone's address bar coming and going keeps a link's graph at 100%",
+      "path": "/?algorithm=dijkstra",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 500
+        },
+        {
+          "resize": [
+            390,
+            760
+          ]
+        },
+        {
+          "wait": 700
+        }
+      ],
+      "expect": [
+        "[data-algorithm-hint]",
+        "svg[aria-label='Graph canvas'][viewBox='-195 -380 390 760']"
+      ]
+    },
+    {
+      "name": "link (D108): a big tidied graph opening into its run stays whole when an upright phone's address bar shows during the run, and after Done (28%)",
+      "path": "/?algorithm=kruskal&graph=-133%2C-59%2CA%3B-37%2C-7%2CB%3B-120%2C63%2CC%3B-27%2C133%2CD%3B69%2C-147%2CE%3B-38%2C-127%2CF%3B51%2C57%2CG%3B158%2C-82%2CH%3B156%2C28%2CI%3B-630%2C-420%2CJ%3B630%2C420%2CK%7C0%2C1%2C4%2Cu%3B0%2C9%2C6%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B2%2C6%2C3%2Cu%3B7%2C8%2C1%2Cu%3B8%2C10%2C2%2Cu%3B4%2C8%2C5%2Cu&step=1",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 900
+        },
+        {
+          "resize": [
+            390,
+            760
+          ]
+        },
+        {
+          "wait": 700
+        },
+        {
+          "click": "button:has-text('Done')"
+        },
+        {
+          "wait": 700
+        }
+      ],
+      "expect": [
+        "[aria-label='Select algorithm']",
+        "svg[aria-label='Graph canvas'][viewBox='-696.4285714285713 -1142.857142857143 1392.8571428571427 2714.285714285714']"
+      ]
+    },
+    {
+      "name": "landing: topological-sort (5.7)",
+      "path": "/algorithm/topological-sort",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "expect": [
+        "h1.lp-h1",
+        ".lp-graph"
+      ]
+    },
+    {
+      "name": "landing: topological-sort code panel lights one pseudocode line (5.7)",
+      "path": "/algorithm/topological-sort",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "text=The machine"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "press": "ArrowDown",
+          "times": 8
+        },
+        {
+          "wait": 800
+        }
+      ],
+      "expect": [
+        ".lp-code span[data-active]",
+        ".lp-edge[data-state=walked]"
+      ]
+    },
+    {
+      "name": "landing: kruskal (5.7)",
+      "path": "/algorithm/kruskal",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "expect": [
+        "h1.lp-h1",
+        ".lp-graph"
+      ]
+    },
+    {
+      "name": "landing: kruskal code panel lights one pseudocode line (5.7)",
+      "path": "/algorithm/kruskal",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "text=The machine"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "press": "ArrowDown",
+          "times": 8
+        },
+        {
+          "wait": 800
+        }
+      ],
+      "expect": [
+        ".lp-code span[data-active]",
+        ".lp-edge[data-state=walked]"
+      ]
+    },
+    {
+      "name": "landing: astar (5.7)",
+      "path": "/algorithm/astar",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "expect": [
+        "h1.lp-h1",
+        ".lp-graph"
+      ]
+    },
+    {
+      "name": "landing: astar code panel lights one pseudocode line (5.7)",
+      "path": "/algorithm/astar",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "text=The machine"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "press": "ArrowDown",
+          "times": 8
+        },
+        {
+          "wait": 800
+        }
+      ],
+      "expect": [
+        ".lp-code span[data-active]",
+        ".lp-chip"
+      ]
+    },
+    {
+      "name": "landing: topological-sort experiment plays to its verdict (5.7)",
+      "path": "/algorithm/topological-sort",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expectText": [
+        "No order.",
+        "while B, D and F still have edges pointing in"
+      ]
+    },
+    {
+      "name": "landing: kruskal experiment plays to its verdict (5.7)",
+      "path": "/algorithm/kruskal",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expectText": [
+        "Builds 2 trees",
+        "Total weight 12."
+      ]
+    },
+    {
+      "name": "landing: astar experiment plays to its verdict (5.7)",
+      "path": "/algorithm/astar",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expectText": [
+        "Settles 5 of 7 nodes",
+        "Settles 7 of 7 nodes"
+      ]
+    },
+    {
+      "name": "landing: kruskal experiment draws the skipped edge dashed (5.7, D86)",
+      "path": "/algorithm/kruskal",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "click": "[aria-label=\"Step forward\"]"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        ".lp-sheet .lp-edge[data-skip]",
+        ".lp-sheet .lp-edge[data-state=path]"
+      ]
+    },
+    {
+      "name": "landing: topological-sort opens its graph in the app (5.7)",
+      "path": "/algorithm/topological-sort",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "#more a.lp-key"
+        },
+        {
+          "wait": 2000
+        }
+      ],
+      "expectText": [
+        "1 / 17",
+        "Count the edges pointing into each node"
+      ]
+    },
+    {
+      "name": "landing: kruskal opens its graph in the app (5.7)",
+      "path": "/algorithm/kruskal",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "#more a.lp-key"
+        },
+        {
+          "wait": 2000
+        }
+      ],
+      "expectText": [
+        "1 / 11",
+        "Sort the edges by weight, cheapest first"
+      ]
+    },
+    {
+      "name": "landing (5.8, D113): A*'s Open the visualizer opens whole with the page's run started from A to G, its guesses as on the page",
+      "path": "/algorithm/astar",
+      "devices": [
+        "desktop",
+        "phone",
+        "landscape"
+      ],
+      "actions": [
+        {
+          "click": "#more a.lp-key"
+        },
+        {
+          "wait": 2000
+        },
+        {
+          "press": "ArrowRight"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-526.25 -454 1440 900'], svg[aria-label='Graph canvas'][viewBox='-373.65 -780.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-392.08333333333337 -274.66666666666663 1406.6666666666667 650']"
+      ],
+      "expectText": [
+        "2 / 15",
+        "Start at A with g 0, so f = 0 + 6 = 6"
+      ]
+    },
+    {
+      "name": "app run: topological-sort on its landing page's graph runs as the page does (5.7)",
+      "path": "/?algorithm=topological-sort&graph=-320%2C0%2CA%3B-116%2C-131%2CB%3B-116%2C131%2CC%3B116%2C-131%2CD%3B116%2C131%2CE%3B320%2C0%2CF%7C0%2C1%2C1%2Cd%3B2%2C0%2C1%2Cd%3B2%2C1%2C1%2Cd%3B1%2C3%2C1%2Cd%3B2%2C4%2C1%2Cd%3B4%2C3%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&step=17",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        }
+      ],
+      "expectText": [
+        "17 / 17",
+        "every node is in the order: C, A, E, B, D, F"
+      ]
+    },
+    {
+      "name": "app run: kruskal on its landing page's graph runs as the page does (5.7)",
+      "path": "/?algorithm=kruskal&graph=-320%2C0%2CA%3B-116%2C-131%2CB%3B-116%2C131%2CC%3B116%2C-131%2CD%3B116%2C131%2CE%3B320%2C0%2CF%7C0%2C1%2C5%2Cu%3B0%2C2%2C3%2Cu%3B2%2C1%2C2%2Cu%3B1%2C3%2C6%2Cu%3B2%2C4%2C10%2Cu%3B3%2C4%2C3%2Cu%3B3%2C5%2C4%2Cu%3B4%2C5%2C7%2Cu&step=7",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        }
+      ],
+      "expectText": [
+        "7 / 11",
+        "A – B is next, at 5, but A and B are already in one group"
+      ]
+    },
+    {
+      "name": "app run: astar on its landing page's graph runs as the page does (5.7)",
+      "path": "/?algorithm=astar&graph=-160%2C0%2CA%3B-320%2C-160%2CB%3B-320%2C160%2CC%3B0%2C-160%2CD%3B0%2C160%2CE%3B160%2C0%2CF%3B320%2C0%2CG%7C0%2C1%2C3%2Cu%3B0%2C2%2C3%2Cu%3B0%2C3%2C4%2Cu%3B0%2C4%2C4%2Cu%3B1%2C3%2C7%2Cu%3B2%2C4%2C7%2Cu%3B3%2C5%2C4%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C3%2Cu&from=A&to=G&step=2",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        }
+      ],
+      "expectText": [
+        "2 / 15",
+        "Start at A with g 0, so f = 0 + 6 = 6"
+      ]
+    },
+    {
+      "name": "app run: astar on its landing page's graph runs as the page does (5.7)",
+      "path": "/?algorithm=astar&graph=-160%2C0%2CA%3B-320%2C-160%2CB%3B-320%2C160%2CC%3B0%2C-160%2CD%3B0%2C160%2CE%3B160%2C0%2CF%3B320%2C0%2CG%7C0%2C1%2C3%2Cu%3B0%2C2%2C3%2Cu%3B0%2C3%2C4%2Cu%3B0%2C4%2C4%2Cu%3B1%2C3%2C7%2Cu%3B2%2C4%2C7%2Cu%3B3%2C5%2C4%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C3%2Cu&from=A&to=G&step=15",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        }
+      ],
+      "expectText": [
+        "A* settled 5 nodes, Dijkstra would settle 7"
+      ]
+    },
+    {
+      "name": "picker: topological sort and Kruskal's link to their pages (5.7)",
+      "path": "/?algorithm=bfs&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B0%2C3%2C1%2Cd%3B3%2C2%2C1%2Cd",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "a[href='/algorithm/topological-sort']",
+        "a[href='/algorithm/kruskal']"
+      ]
+    },
+    {
+      "name": "picker: A* links to its page (5.7)",
+      "path": "/?algorithm=bfs&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B0%2C3%2C1%2Cd%3B3%2C2%2C1%2Cd",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[role=tab]:has-text('Pathfinding')"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "a[href='/algorithm/astar']"
+      ]
+    },
+    {
+      "name": "landing (5.8, D113): A*'s Open the visualizer run ends on the page's numbers, still whole",
+      "path": "/algorithm/astar",
+      "devices": [
+        "desktop",
+        "phone",
+        "landscape"
+      ],
+      "actions": [
+        {
+          "click": "#more a.lp-key"
+        },
+        {
+          "wait": 2000
+        },
+        {
+          "press": "End"
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-526.25 -454 1440 900'], svg[aria-label='Graph canvas'][viewBox='-373.65 -780.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-392.08333333333337 -274.66666666666663 1406.6666666666667 650']"
+      ],
+      "expectText": [
+        "15 / 15",
+        "A → E → F → G, total distance 10; A* settled 5 nodes, Dijkstra would settle 7"
+      ]
+    },
+    {
+      "name": "landing (5.8, D113): Dijkstra's Open the visualizer opens whole with the page's run started from A to F",
+      "path": "/algorithm/dijkstra",
+      "devices": [
+        "desktop",
+        "phone",
+        "landscape"
+      ],
+      "actions": [
+        {
+          "click": "#more a.lp-key"
+        },
+        {
+          "wait": 2000
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-524.5 -454 1440 900'], svg[aria-label='Graph canvas'][viewBox='-370.5 -780.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-370.99206349206355 -261.37301587301585 1339.6825396825398 619.047619047619']"
+      ],
+      "expectText": [
+        "1 / 15",
+        "Start at A with distance 0"
+      ]
+    },
+    {
+      "name": "landing (5.8, D113): Dijkstra's Open the visualizer run ends on the page's route, still whole",
+      "path": "/algorithm/dijkstra",
+      "devices": [
+        "desktop",
+        "phone",
+        "landscape"
+      ],
+      "actions": [
+        {
+          "click": "#more a.lp-key"
+        },
+        {
+          "wait": 2000
+        },
+        {
+          "press": "End"
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-524.5 -454 1440 900'], svg[aria-label='Graph canvas'][viewBox='-370.5 -780.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-370.99206349206355 -261.37301587301585 1339.6825396825398 619.047619047619']"
+      ],
+      "expectText": [
+        "15 / 15",
+        "A → C → B → D → F, total distance 11"
+      ]
+    },
+    {
+      "name": "landing (5.8, D113): after Done, A*'s graph opened on an upright phone stays whole, at 52%",
+      "path": "/algorithm/astar",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "#more a.lp-key"
+        },
+        {
+          "wait": 2000
+        },
+        {
+          "click": "button:has-text('Done')"
+        },
+        {
+          "wait": 800
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-375 -696.1538461538462 750 1623.076923076923']"
+      ]
+    },
+    {
+      "name": "landing (5.8, D113): Bellman-Ford's Open the visualizer opens whole on a phone with the run started",
+      "path": "/algorithm/bellman-ford",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "#more a.lp-key"
+        },
+        {
+          "wait": 2000
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-370.5 -820.5 780 1688']"
+      ],
+      "expectText": [
+        "1 / 12",
+        "Start at A with distance 0"
+      ]
+    },
+    {
+      "name": "landing (5.8, D113): bfs-pathfinding's Open the visualizer opens whole on a phone with the run started",
+      "path": "/algorithm/bfs-pathfinding",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "#more a.lp-key"
+        },
+        {
+          "wait": 2000
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-375 -696.1538461538462 750 1623.076923076923']"
+      ],
+      "expectText": [
+        "1 / 13",
+        "Start at A: it joins the queue"
+      ]
+    },
+    {
+      "name": "landing (5.8, D113): dfs-pathfinding's Open the visualizer opens whole on a phone with the run started",
+      "path": "/algorithm/dfs-pathfinding",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "#more a.lp-key"
+        },
+        {
+          "wait": 2000
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-375 -696.1538461538462 750 1623.076923076923']"
+      ],
+      "expectText": [
+        "1 / 16",
+        "Start at A: it goes on the stack"
+      ]
+    },
+    {
+      "name": "landing (5.8): bfs's Open the visualizer opens its graph whole on an upright phone, at 52%, waiting for a tap",
+      "path": "/algorithm/bfs",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "#more a.lp-key"
+        },
+        {
+          "wait": 2000
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-375 -696.1538461538462 750 1623.076923076923']"
+      ],
+      "expectText": [
+        "Select a node"
+      ]
+    },
+    {
+      "name": "landing (5.8): dfs's Open the visualizer opens its graph whole on an upright phone, at 52%, waiting for a tap",
+      "path": "/algorithm/dfs",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "#more a.lp-key"
+        },
+        {
+          "wait": 2000
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-375 -696.1538461538462 750 1623.076923076923']"
+      ],
+      "expectText": [
+        "Select a node"
+      ]
+    },
+    {
+      "name": "landing (5.8): prims's Open the visualizer opens its graph whole on an upright phone, at 52%, waiting for a tap",
+      "path": "/algorithm/prims",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "#more a.lp-key"
+        },
+        {
+          "wait": 2000
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-375 -696.1538461538462 750 1623.076923076923']"
+      ],
+      "expectText": [
+        "Select a node"
+      ]
+    },
+    {
+      "name": "landing (5.8): cycle-detection's Open the visualizer opens its graph whole on an upright phone, at 52%, waiting for a tap",
+      "path": "/algorithm/cycle-detection",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "click": "#more a.lp-key"
+        },
+        {
+          "wait": 2000
+        }
+      ],
+      "expect": [
+        "svg[aria-label='Graph canvas'][viewBox='-375 -696.1538461538462 750 1623.076923076923']"
+      ],
+      "expectText": [
+        "Select a node"
+      ]
+    }
+  ]
+}

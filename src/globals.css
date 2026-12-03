@@ -2,6 +2,10 @@
 @layer ui-sdk;
 
 @import "tailwindcss";
+/* The Claude harness docs and scripts are not app source: keep their words out of the CSS. */
+@source not "../harness";
+@source not "../.claude";
+@source not "../CLAUDE.md";
 
 /* Theming engine — all tokens and theme-driven utilities. See src/theme/README.md */
 @import "./theme/tokens.css";

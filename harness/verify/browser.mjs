@@ -1,0 +1,72 @@
+// Shared headless-Chrome helpers for smoke.mjs and shots.mjs (uses the installed Google Chrome).
+import { readFileSync } from "node:fs";
+import { chromium } from "playwright-core";
+
+/** This worktree's job port (harness/.port, written by new-work.sh); 3100 when there is none. */
+function jobPort() {
+  try {
+    return readFileSync(new URL("../.port", import.meta.url), "utf8").trim() || "3100";
+  } catch {
+    return "3100";
+  }
+}
+
+/** The dev server to test: $BASE, else http://localhost:$PORT, else this worktree's job port. */
+export const BASE = process.env.BASE ?? `http://localhost:${process.env.PORT ?? jobPort()}`;
+
+export const DEVICES = {
+  desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
+  phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  // Opt-in only (moments list it in "devices"): a small laptop, where the Notebook and compare are tightest.
+  laptop: { viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1 },
+  landscape: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+};
+
+/** App themes as persisted by the settings store (`SettingsStore` in localStorage). */
+export const THEMES = ["light", "dark", "blueprint"];
+
+export async function assertServerUp() {
+  try {
+    await fetch(BASE);
+  } catch {
+    console.error(`No dev server at ${BASE}. Start it with harness/verify/serve.sh (in the background).`);
+    process.exit(1);
+  }
+}
+
+export async function launch() {
+  return chromium.launch({ channel: "chrome", headless: true });
+}
+
+/**
+ * A page with a theme and render mode preset ("svg" | "canvas", default "svg"; "3d" only seeds the old stored value the app now migrates, D75), sound off,
+ * and console/page errors collected.
+ */
+export async function openPage(browser, { device = "desktop", theme = "light", renderMode = "svg" } = {}) {
+  const context = await browser.newContext({ ...DEVICES[device], reducedMotion: "reduce" });
+  // The dev server injects react-scan's FPS overlay, which covers the phone toolbar. Stub it out.
+  await context.route("**/react-scan/**", (route) => route.fulfill({ contentType: "application/javascript", body: "" }));
+  await context.addInitScript(([t, mode]) => {
+    try {
+      localStorage.setItem("SettingsStore", JSON.stringify({ state: { theme: t, renderMode: mode, soundEnabled: false }, version: 0 }));
+    } catch {}
+  }, [theme, renderMode]);
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text()}`); });
+  return { context, page, errors };
+}
+
+/** Runs a moment's actions: {press, times?} | {click: selector} | {tap: [x, y]} | {wait: ms} | {waitFor: selector}. */
+export async function act(page, actions = []) {
+  for (const a of actions) {
+    if (a.press) for (let i = 0; i < (a.times ?? 1); i++) await page.keyboard.press(a.press);
+    else if (a.click) await page.click(a.click);
+    else if (a.tap) await page.mouse.click(a.tap[0], a.tap[1]);
+    else if (a.waitFor) await page.waitForSelector(a.waitFor, { timeout: 10000 });
+    else if (a.wait) await page.waitForTimeout(a.wait);
+    // Turn or resize the window mid-flow, e.g. {resize: [844, 390]} for a phone turned sideways.
+    else if (a.resize) await page.setViewportSize({ width: a.resize[0], height: a.resize[1] });
+  }
+}

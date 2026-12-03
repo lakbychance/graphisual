@@ -107,9 +107,18 @@ dist
 # TernJS port file
 .tern-port
 
-# Claude
-.claude
+# Claude: the shared setup (settings.json, agents, skills) is committed; anything personal is not
+.claude/*
+!.claude/settings.json
+!.claude/agents/
+!.claude/skills/
+.claude/settings.local.json
 .mcp.json
+
+# Harness (see harness/README.md): screenshots, a job's dev-server port, scratch files
+harness/shots/
+harness/.port
+harness/scratch/
 
 # Agents
 .agents
