@@ -1,11 +1,26 @@
 // End-to-end smoke: every flow in flows.json loads with no console/page errors and shows its
-// expected elements (a flow may set "renderMode": "canvas" to load the canvas renderer). Usage: node harness/verify/smoke.mjs [flows.json]   (dev server: harness/verify/serve.sh)
+// expected elements (a flow may set "renderMode": "canvas" to load the canvas renderer).
+// Usage: node harness/verify/smoke.mjs [flows.json] [--shard k/n]   (dev server: harness/verify/serve.sh)
+// The full run takes about 13–17 minutes: run it in the background, or as shards (--shard 1/2 and
+// --shard 2/2 run the first and second half of the flows; together they cover every flow once).
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { act, assertServerUp, BASE, launch, openPage } from "./browser.mjs";
 
-const file = process.argv[2] ?? fileURLToPath(new URL("./flows.json", import.meta.url));
-const { flows, ignoreErrors = [] } = JSON.parse(await readFile(file, "utf8"));
+const argv = process.argv.slice(2);
+const shardAt = argv.findIndex((a) => a === "--shard" || a.startsWith("--shard="));
+const shardArg = shardAt < 0 ? null : argv[shardAt].includes("=") ? argv[shardAt].split("=")[1] : argv[shardAt + 1];
+if (shardAt >= 0) argv.splice(shardAt, argv[shardAt].includes("=") ? 1 : 2);
+const file = argv[0] ?? fileURLToPath(new URL("./flows.json", import.meta.url));
+const { flows: allFlows, ignoreErrors = [] } = JSON.parse(await readFile(file, "utf8"));
+let flows = allFlows;
+if (shardArg) {
+  const [k, n] = shardArg.split("/").map(Number);
+  if (!(n >= 1 && k >= 1 && k <= n)) { console.error(`--shard wants k/n with 1 ≤ k ≤ n, got "${shardArg}"`); process.exit(1); }
+  const size = Math.ceil(allFlows.length / n);
+  flows = allFlows.slice((k - 1) * size, k * size);
+  console.log(`shard ${k}/${n}: flows ${(k - 1) * size + 1}–${(k - 1) * size + flows.length} of ${allFlows.length}`);
+}
 await assertServerUp();
 const browser = await launch();
 let failed = 0;

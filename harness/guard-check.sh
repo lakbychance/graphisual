@@ -27,7 +27,7 @@ row() { # row <allow|block> <tool> <owner|job|outside> <command or file path>
   local got=allow; [ $code -eq 2 ] && got=block
   [ $code -ne 0 ] && [ $code -ne 2 ] && got="error$code"
   local mark=""; [ "$got" = "$expect" ] || { mark="  <-- MISMATCH"; mismatch=1; }
-  local shown=${value#"$T/"}
+  local shown=${value#"$T/"}; shown=${shown//$'\n'/ ⏎ }
   printf '| %-7s | %-7s | %-12s | %-5s | %s%s\n' "$expect" "$got" "$tool" "$where" "$shown" "$mark"
   [ -n "${VERBOSE:-}" ] && [ -n "$why" ] && printf '|         |         |              |       |   %s\n' "$why"
 }
@@ -103,6 +103,59 @@ row block Bash job 'git stash'
 row block Bash job 'git stash pop'
 row block Bash job 'git stash apply'
 row block Bash job 'git stash push -u -m "before refactor"'
+
+# --- D122: file-changing shell commands aimed at the owner's copy are refused; read-only ones pass.
+row allow Bash owner 'git status --short > /dev/null 2>&1'
+row allow Bash owner 'git log --oneline -3 2>/dev/null | head -3'
+row allow Bash owner 'git diff > ../outside/diff.txt'
+row allow Bash owner 'cat package.json | grep version; ls -la; sed -n 1,5p README.md'
+row allow Bash owner 'git ls-files | xargs grep -l TODO'
+row allow Bash owner 'cp package.json ../outside/ && mkdir -p ../outside/scratch'
+row allow Bash owner 'npx -y pnpm@10.18.1 --filter app list'
+row allow Bash owner 'npx -y pnpm@10.18.1 --dir=../job install'
+row allow Bash job   'echo hi > notes.txt && rm -rf harness/scratch/x'
+row allow Bash job   "sed -i '' s/a/b/ src/app.ts && npx eslint --fix . && npx vitest run -u"
+row block Bash owner 'echo hi > notes.txt'
+row block Bash owner 'echo hi >> src/app.ts'
+row block Bash job   'cd ../owner && echo x > notes.txt'
+row block Bash job   'printf x > ../owner/notes.txt'
+row block Bash owner 'rm -rf src'
+row block Bash owner 'mv README.md OLD.md'
+row block Bash owner 'cp /etc/hosts .'
+row block Bash job   'cp src/app.ts ../owner/src/app.ts'
+row block Bash owner 'touch new.txt'
+row block Bash owner 'mkdir -p src/new'
+row block Bash owner 'ln -s ../job job-link'
+row block Bash owner "sed -i '' s/a/b/ src/app.ts"
+row block Bash owner 'perl -pi -e s/a/b/ src/app.ts'
+row block Bash owner 'git diff | tee changes.patch'
+row block Bash owner 'npx eslint --fix .'
+row block Bash owner 'npx prettier --write src'
+row block Bash owner 'npx vitest run -u'
+row block Bash owner 'npx -y pnpm@10.18.1 test:run --update'
+row block Bash owner 'npx -y pnpm@10.18.1 lint --fix'
+
+# --- Gaps closed in H.2: full paths, wrappers, gh flags, GraphQL merges, refs, xargs, pnpm options.
+row block Bash owner '/usr/bin/git commit -m "quick fix"'
+row block Bash job   'command -p git push origin main'
+row block Bash job   'env -u X git push --force origin work/selftest'
+row block Bash job   'gh --repo o/r pr merge 12'
+row block Bash job   'gh pr -R o/r merge 12'
+row block Bash job   "gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: \"x\"}) { clientMutationId } }'"
+row block Bash job   'git update-ref refs/heads/main HEAD'
+row block Bash job   'git --work-tree=../owner checkout -- .'
+row block Bash job   'git --git-dir=../owner/.git commit -m "quick fix"'
+row block Bash job   'GIT_DIR=../owner/.git git reset --soft HEAD'
+row block Bash job   'echo work/selftest | xargs git push origin'
+row block Bash owner 'npx -y pnpm@10.18.1 --filter app add lodash'
+row block Bash job   'npx -y pnpm@10.18.1 --dir=../owner install'
+row allow Bash job   'git update-ref refs/heads/work/selftest HEAD'
+row allow Bash job   'gh --repo o/r pr view 12'
+
+# --- Heredoc bodies are data: a commit message line that reads like a command doesn't trip it.
+row allow Bash job   $'git commit -F - <<\'EOF\'\ngit push origin main\nEOF'
+row allow Bash job   $'git commit -m "$(cat <<\'EOF\'\nSay "hi" first\ngit push origin main\nEOF\n)"'
+row block Bash job   $'git commit -F - <<\'EOF\'\nmessage\nEOF\ngit push origin main'
 
 echo
 if [ $mismatch -eq 0 ]; then echo "guard-check: all rows match"; else echo "guard-check: MISMATCHES above"; fi

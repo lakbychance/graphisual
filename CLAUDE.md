@@ -25,13 +25,16 @@ version). In a job worktree:
 
 - dev server: `bash harness/verify/serve.sh` (in the background; port from `harness/.port`)
 - gate (lint, unit tests, typecheck + build): `bash harness/verify/gate.sh`
-- browser smoke, all flows (needs the dev server): `node harness/verify/smoke.mjs`
+- browser smoke, all flows (needs the dev server): `node harness/verify/smoke.mjs`; the one
+  allowed long check (about 13–17 min): run it in the background, or in halves with `--shard 1/2`
+  and `--shard 2/2`
 - screenshots: `node harness/verify/shots.mjs <label> [moments.json]` → `harness/shots/<label>/`
 
 ## Safety rules (enforced by `harness/guard.mjs`; self-check: `bash harness/guard-check.sh`)
 
 - The checkout a session starts in is the owner's own copy on `main`, with their dev server on port
-  3000. Never edit, commit, install or switch branches there. Work only in a job worktree.
+  3000. Never edit, commit, install or switch branches there. Work only in a job worktree, and
+  start shell commands with `cd <worktree> &&`.
 - Push only the job branch, with exactly `git push origin work/<slug>`. Never push to `main`, never
   force, delete or mirror. Never merge a pull request: the owner does that on GitHub.
 - No `git reset --hard`, `git clean -f`, branch delete/rename, worktree remove/prune, or

@@ -11,7 +11,8 @@ you know about the job; if something essential is missing, ask in your report ra
 ## Where
 
 - Code: the job's worktree named in your brief (e.g. `../graphisual-work-<slug>`, branch
-  `work/<slug>`). Use absolute paths; your shell's folder resets between commands.
+  `work/<slug>`). Your shell starts in the owner's checkout and resets between commands: start every
+  shell command with `cd <worktree> &&`, or use absolute worktree paths.
 - Harness: `harness/` inside that worktree. Read-only for you, except `harness/verify/flows.json` and
   `harness/verify/moments.json`, which you may extend for your task. Never edit
   `harness/DECISIONS.md` or the job's STATUS/PLAN; the orchestrator keeps those.
@@ -48,6 +49,8 @@ you know about the job; if something essential is missing, ask in your report ra
 - On small screens, limit or hide a feature rather than build a layout workaround
   (`harness/PRINCIPLES.md`). Owner decisions in your brief are never changed silently.
 - If smoke fails only on page-load timeouts, re-run just those flows and list them in your report.
+- The full smoke run (about 13–17 minutes) is the one allowed long check: run it in the background
+  and read it when it finishes, or as two halves (`smoke.mjs --shard 1/2`, then `--shard 2/2`).
 
 ## Decisions you must not make alone
 

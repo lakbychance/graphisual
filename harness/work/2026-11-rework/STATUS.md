@@ -394,3 +394,9 @@ From the 4.3 builder (report only, nothing changed). Recommendations:
 10. Run it / BF questions → already wide-only; no change.
 11. 3D toggle on phones → roomy screens only.
 Also: desktops under 700 tall (1280×600, 1366×650) get no facts under D69's rule.
+
+## Closed
+
+The rework is merged into `main` (pull request #59, squash-merged as 73001a8). H.1 moved the harness
+into the repo. The open follow-ups (L.2 D103, L.3 D116, L.4 D117) and the corner cases listed for
+the owner now live in `harness/BACKLOG.md`. This file is history; new jobs keep their own STATUS.

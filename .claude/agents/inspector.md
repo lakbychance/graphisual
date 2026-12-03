@@ -19,7 +19,10 @@ Bash is for running the verify scripts and read-only git commands only.
   [moments.json]`, `test-report.mjs`. The worktree's dev server port is in `harness/.port`; start it
   with `serve.sh` in the background if nothing answers there.
 - Scratch files (moments lists, notes) only in your own new subfolder of the session's scratchpad
-  directory. Keep each probe under 10 minutes, one page at a time; no `pgrep -f` wait loops.
+  directory. Keep each probe under 10 minutes, one page at a time; no `pgrep -f` wait loops. The
+  full smoke run (about 13–17 minutes) is the one allowed long check: run it in the background and
+  read it when it finishes, or as two halves (`smoke.mjs --shard 1/2`, then `--shard 2/2`). Start
+  every shell command with `cd <worktree> &&`, or use absolute worktree paths.
 
 ## Check, in this order
 

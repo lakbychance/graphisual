@@ -655,3 +655,13 @@ checkpoints and decision logging, as in the rework.
 
 ### D121 — The browser checks are the permanent safety net (answered 2026-12-03)
 Owner: Yes. → Every job keeps the full smoke suite (348 flows) passing before its pull request.
+
+### D122 — Guard refuses file-changing shell commands in a main checkout (assumed 2026-12-03)
+Sessions now start in the owner's checkout, so the guard also refuses shell writes there (redirects,
+rm/mv/cp/touch, sed -i, --fix/--write, -u snapshot updates), on top of edits, commits and installs.
+Easy to reverse.
+
+### D123 — Open follow-ups live in harness/BACKLOG.md (assumed 2026-12-03)
+L.2 (D103), L.3 (D116), L.4 (D117) and the listed rare corner cases move from the archived rework
+status to a backlog file the /work skill reads, so new sessions see them. Each still starts only
+when the owner asks.

@@ -98,5 +98,6 @@ Next:
   - Dev server (in the background): bash $DEST/harness/verify/serve.sh
   - Gate:  bash $DEST/harness/verify/gate.sh
   - Smoke: node $DEST/harness/verify/smoke.mjs
-  - If this session can't open files there, run /add-dir $DEST (or see harness/README.md).
+  - If the session can't open files there, ask the owner to run: /add-dir $DEST
+  - Start every shell command with: cd $DEST &&
 EOF

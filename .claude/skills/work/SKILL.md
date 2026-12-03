@@ -18,9 +18,9 @@ language plus an everyday analogy. Proceeding is the default; ask only real deci
 |---|---|---|
 | The checkout this session started in | the repo folder (e.g. `graphisual/`) | The owner's own copy on `main`, with their dev server on port 3000. **Read only.** The guard refuses edits, commits and installs in any checkout on `main`. |
 | A job's worktree | `../graphisual-work-<slug>/`, branch `work/<slug>` | All code, records and decisions for the job are written here. Its dev-server port is in `harness/.port`. |
-| Durable records | `harness/DECISIONS.md`, `harness/PRINCIPLES.md`, `harness/TESTING.md` | Read them from any checkout; edit them only in the job's worktree. |
+| Durable records | `harness/DECISIONS.md`, `harness/PRINCIPLES.md`, `harness/TESTING.md`, `harness/BACKLOG.md` | Read them from any checkout; edit them only in the job's worktree. |
 | The job's records | `harness/work/<date>-<slug>/STATUS.md` (+ `PLAN.md` for large jobs) | In the job's worktree; committed with the job. |
-| History | `harness/work/2026-11-rework/` | The first job (the learning rework): its plan, log and research. Good examples of briefs, plans and checkpoints. |
+| History | `harness/work/2026-11-rework/` | The first job (the learning rework, merged): its plan, log and research. Examples only; never resume from it. |
 
 How the pieces fit is in `harness/README.md`. Package commands are always
 `npx -y pnpm@10.18.1 <cmd>`; the global pnpm is the wrong major version.
@@ -28,13 +28,16 @@ How the pieces fit is in `harness/README.md`. Package commands are always
 ## 1. Start of a job
 
 1. Read `harness/DECISIONS.md` (what the owner has settled; later work never quietly undoes it),
-   `harness/PRINCIPLES.md` and `harness/TESTING.md`. Once the job's worktree exists, read and run
+   `harness/PRINCIPLES.md`, `harness/TESTING.md` and `harness/BACKLOG.md` (follow-ups the owner
+   agreed to leave for later, and known corner cases; if the job touches one, say so). Once the job's worktree exists, read and run
    everything from there: it is fresh from `origin/main`, while the checkout you started in may lag
    (only the owner pulls it). Agents don't inherit your context: pass them the parts that bear on
    their task.
-2. **Resuming?** Run `git worktree list`. For each `work/*` worktree, read its
-   `harness/work/*/STATUS.md` and continue from "Next task". If the owner answered a pending
-   question in chat, record it in `DECISIONS.md` (in that worktree) first.
+2. **Resuming?** Run `git worktree list`. For each `work/<slug>` worktree, read only that job's own
+   `harness/work/<date>-<slug>/STATUS.md` (the folder ending in its slug; every worktree also holds
+   other jobs' finished folders and the archive, which are history) and continue from "Next task".
+   If the owner answered a pending question in chat, record it in `DECISIONS.md` (in that worktree)
+   first.
 3. **Size the job** (D120):
    - **Small**: a bug fix, a wording change, removing a button. One builder, the gate plus the full
      smoke, one fresh inspector, commit, pull request. Ask the owner only visual choices. No plan
@@ -49,9 +52,11 @@ How the pieces fit is in `harness/README.md`. Package commands are always
 4. **Make the worktree:** `bash harness/new-work.sh <slug> [small|large]`. It fetches `origin/main`,
    creates `../graphisual-work-<slug>` on a new branch `work/<slug>`, installs dependencies, picks a
    free dev-server port and scaffolds the job's records. It never changes the checkout you run it
-   from. If this session can't open files there, run `/add-dir <path>` (or see the README's local
-   settings). Your shell and your agents' shells start in your starting checkout, so
-   `../graphisual-work-<slug>/…` paths work everywhere; absolute paths do too. Start the job's dev
+   from. If this session can't open files there, ask the owner to run `/add-dir <path>` in the
+   session (or to set up the README's local settings once). Your shell and your agents' shells start in your starting checkout, so
+   `../graphisual-work-<slug>/…` paths work everywhere; absolute paths do too. Start every shell
+   command with `cd <worktree> &&` (or use absolute worktree paths), and tell agents to do the same.
+   Start the job's dev
    server in the background with `bash ../graphisual-work-<slug>/harness/verify/serve.sh` (smoke,
    screenshots and your phone on the same Wi-Fi use it), and leave the owner's port 3000 alone.
 5. **Tell the owner, in one short message:** what you understood they want (plain words), the size,
@@ -176,6 +181,11 @@ At the end of each phase, send the owner a short report:
   listed for the owner; (c) polish (D102).
 - Probes and checks stay under 10 minutes, one page at a time. No `pgrep -f` wait loops. When a
   background check finishes, read its output.
+- The full smoke run (about 13–17 minutes) is the one allowed long check. Run it in the background
+  and read it when it finishes, or as two halves (`smoke.mjs --shard 1/2`, then `--shard 2/2`).
+- Start every shell command with `cd <worktree> &&`, or use absolute worktree paths: shells start in
+  the owner's checkout, and a relative command run there acts on their copy (the guard refuses the
+  obvious cases, D122, but can't see everything).
 - Each agent gets its own scratch subfolder (of the session's scratchpad directory, or
   `harness/scratch/<name>/` in the worktree, which is gitignored).
 - Never use `git stash`: the stash list is shared by every worktree, including the owner's copy.

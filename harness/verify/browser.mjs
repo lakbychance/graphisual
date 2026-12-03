@@ -2,17 +2,21 @@
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 
-/** This worktree's job port (harness/.port, written by new-work.sh); 3100 when there is none. */
+/** This worktree's job port (harness/.port, written by new-work.sh), or null when there is none. */
 function jobPort() {
   try {
-    return readFileSync(new URL("../.port", import.meta.url), "utf8").trim() || "3100";
+    return readFileSync(new URL("../.port", import.meta.url), "utf8").trim() || null;
   } catch {
-    return "3100";
+    return null;
   }
 }
 
-/** The dev server to test: $BASE, else http://localhost:$PORT, else this worktree's job port. */
-export const BASE = process.env.BASE ?? `http://localhost:${process.env.PORT ?? jobPort()}`;
+/**
+ * The dev server to test: $BASE when set explicitly; else this worktree's own port (harness/.port),
+ * which wins over a stray exported $PORT so a check never tests another job's server by accident;
+ * else $PORT; else 3100 (the 2026-11 rework worktree, which has no .port).
+ */
+export const BASE = process.env.BASE ?? `http://localhost:${jobPort() ?? process.env.PORT ?? "3100"}`;
 
 export const DEVICES = {
   desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
