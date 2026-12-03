@@ -8,8 +8,9 @@
  * page's graph, and the direction each was walked.
  */
 import { algorithmRegistry, type EdgeInfo } from "@/algorithms";
-import { changes, frameAt, type AlgorithmEvent } from "@/algorithms/engine";
+import { changes, frameAt, type AlgorithmEvent, type AnswerEvent } from "@/algorithms/engine";
 import { EDGE_TYPE } from "@/constants/graph";
+import { linkPoints } from "@/utils/graph/graphLink";
 import { createRun, lineAt, traceAt, walkedAt } from "@/utils/visualization/runView";
 import type { LabGraph } from "./live/types";
 
@@ -18,9 +19,12 @@ export type Phase = "ready" | "explore" | "answer";
 /**
  * What a step does, for pages that light a different how-it-works step for each: take a node to
  * work on (`visit`), add a node to the queue or stack (`add`), move a waiting node to the top of the
- * stack (`moved`), or finish a node and back up (`backtrack`).
+ * stack (`moved`), or finish a node and back up (`backtrack`); put a node in the queue along no edge,
+ * as a start or a node topological sort finds ready (`enter`); lower a node's value along an edge
+ * (`lower`), and put it in the queue with it (`lower-queue`); and for Kruskal's, put each node in a
+ * group of its own (`groups`), add an edge (`union`) or skip one that would close a loop (`closes`).
  */
-export type Change = "visit" | "add" | "moved" | "backtrack";
+export type Change = "visit" | "add" | "moved" | "backtrack" | "enter" | "lower" | "lower-queue" | "groups" | "union" | "closes";
 
 /** One step of a run, as the page draws it. */
 export interface Frame {
@@ -39,6 +43,8 @@ export interface Frame {
   activeEdge: number | null;
   /** Edges drawn in the answer's ink: the route or the cycle, and an edge that closes a loop once found. */
   path: Set<number>;
+  /** The edge Kruskal's skips on this step, as it would close a loop (drawn dashed, D86). */
+  skipped: number | null;
   pathNodes: Set<number>;
   /** Per edge drawn: true when it was walked against its stored direction. */
   reversed: Map<number, boolean>;
@@ -59,6 +65,8 @@ export interface Run {
   cycle: boolean;
   /** The route's node labels from start to end (empty for a cycle, no route, or a route of one node). */
   pathLabels: string[];
+  /** The run's answer, as the engine gives it. */
+  answer: AnswerEvent | undefined;
 }
 
 /** Index of the edge from -> to in the page's graph (undirected edges match both ways). */
@@ -81,7 +89,7 @@ function adjacency(graph: LabGraph): Map<number, EdgeInfo[]> {
 
 const emptyFrame = (): Frame => ({
   phase: "ready", found: false, change: null, line: null, visited: new Set(), current: null, traversed: new Set(), activeEdge: null,
-  path: new Set(), pathNodes: new Set(), reversed: new Map(), dist: new Map(), queue: [], processing: null, order: [], message: "",
+  path: new Set(), pathNodes: new Set(), skipped: null, reversed: new Map(), dist: new Map(), queue: [], processing: null, order: [], message: "",
 });
 
 /**
@@ -91,11 +99,15 @@ const emptyFrame = (): Frame => ({
 export function runAlgorithm(algorithmId: string, graph: LabGraph): Run {
   const adapter = algorithmRegistry.get(algorithmId);
   const adjacencyList = adjacency(graph);
+  // Where a link puts each node, as the app gives them (`nodeInfo`): A* reads its guesses from them, so the app opens the same run.
+  const at = graph.nodes.length > 0 ? linkPoints(graph.nodes) : [];
   const events: AlgorithmEvent[] = adapter?.events({
-    adjacencyList, nodes: graph.nodes.map((n) => ({ id: n.id, label: n.label })), startNodeId: graph.start, endNodeId: graph.end,
+    adjacencyList, nodes: graph.nodes.map((n, i) => ({ id: n.id, label: n.label, x: at[i].x, y: at[i].y })), startNodeId: graph.start, endNodeId: graph.end,
   }) ?? [];
   const run = createRun(algorithmId, events, [...adjacencyList.keys()]);
   const settles = events.some((e) => e.type === "settle");
+  // Topological sort's edges are walked as they stop counting, not as nodes are settled along them.
+  const drops = algorithmId === "topological-sort";
 
   const frames = run.ends.map((end, index): Frame => {
     const frame = frameAt(events, end);
@@ -114,8 +126,10 @@ export function runAlgorithm(algorithmId: string, graph: LabGraph): Run {
     view.found = step.some((e) => (e.type === "settle" && e.target) || (e.type === "classify" && e.loop));
     const change = step.find(changes);
     view.change = change?.type === "settle" ? "visit"
-      : change?.type === "enqueue" && change.from !== undefined ? (change.moved ? "moved" : "add")
-      : change?.type === "finish" ? "backtrack" : null;
+      : change?.type === "enqueue" ? (change.from === undefined ? "enter" : change.moved ? "moved" : "add")
+      : change?.type === "finish" ? "backtrack"
+      : change?.type === "relax" ? (change.queue ? "lower-queue" : "lower")
+      : change?.type === "groups" || change?.type === "union" || change?.type === "closes" ? change.type : null;
     view.line = lineAt(run, index);
     view.order = [...frame.settled];
     view.visited = new Set(walked.visited);
@@ -127,9 +141,12 @@ export function runAlgorithm(algorithmId: string, graph: LabGraph): Run {
     for (const e of step) {
       if (e.type === "settle" && e.via !== undefined) view.activeEdge = edgeIndex(graph, e.via, e.node);
       else if (e.type === "classify" && e.loop) view.activeEdge = edgeIndex(graph, e.from, e.to);
-      else if (e.type === "relax" && !settles) view.activeEdge = edgeIndex(graph, e.from, e.to);
+      else if (e.type === "relax" && (!settles || drops)) view.activeEdge = edgeIndex(graph, e.from, e.to);
+      else if (e.type === "union") view.activeEdge = edgeIndex(graph, e.from, e.to);
+      else if (e.type === "closes") view.skipped = edgeIndex(graph, e.from, e.to);
     }
     if (view.activeEdge !== null && view.activeEdge < 0) view.activeEdge = null;
+    if (view.skipped !== null && view.skipped < 0) view.skipped = null;
 
     // An edge back to a node in progress is inked in the cycle colour as soon as it is found, as in the app.
     for (const w of walked.back) walk(view.path, w);
@@ -152,6 +169,7 @@ export function runAlgorithm(algorithmId: string, graph: LabGraph): Run {
     cost: last.path.size > 0 ? [...last.path].reduce((sum, i) => sum + graph.edges[i].weight, 0) : null,
     cycle: answer?.type === "answer" && answer.kind === "cycle" && answer.cycle !== null,
     pathLabels: route ? route.map(label) : [],
+    answer: answer?.type === "answer" ? answer : undefined,
   };
 }
 

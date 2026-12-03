@@ -102,7 +102,7 @@ export function LiveGraph({ graph, frame, label, material, width = 0, height = 0
         const tip = { x: b.x - ux * (radius + 4), y: b.y - uy * (radius + 4) };
         const wing = radius * 0.4;
         return (
-          <g key={i} className="lp-edge" data-state={state}>
+          <g key={i} className="lp-edge" data-state={state} data-skip={frame.skipped === i ? "" : undefined}>
             <line className="lp-edge-base" x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
             <line className="lp-edge-ink" x1={p.x} y1={p.y} x2={q.x} y2={q.y} pathLength={1} />
             {next && next.activeEdge === i && frame.activeEdge !== i && (() => {

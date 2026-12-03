@@ -155,3 +155,49 @@ Nodes at 1 (-294, -189), 2 (-126, -210), 3 (53, -168), 4 (263, -199), 5 (-315, 0
 24. 11 → 12 costs 2: 12 + 2 = 14 beats 16, so 12's g drops to 14, f = 14 + 0 = 14
 25. 12 has the lowest f in the queue, 14 + 0 = 14; it is the destination, so the search stops
 26. Walk back from 12 to read the route: 1 → 6 → 7 → 11 → 12, total distance 14
+
+## The landing page's graph
+
+From A to G. Edges: A–B 3, A–C 3, A–D 4, A–E 4, B–D 7, C–E 7, D–F 4, E–F 3, F–G 3
+
+Nodes at A (-160, 0), B (-320, -160), C (-320, 160), D (0, -160), E (0, 160), F (160, 0), G (320, 0)
+
+ 1. Guess each node's remaining cost to G (its h) from its straight-line distance, scaled down so no guess overshoots
+ 2. Start at A with g 0, so f = 0 + 6 = 6; every other node is unreached (∞) for now
+ 3. A has the lowest f in the queue, 0 + 6 = 6, so take it; its g is final
+ 4. A → B costs 3: 0 + 3 = 3 beats ∞, so B joins the queue with g 3, f = 3 + 8 = 11
+ 5. A → C costs 3: 0 + 3 = 3 beats ∞, so C joins the queue with g 3, f = 3 + 8 = 11
+ 6. A → D costs 4: 0 + 4 = 4 beats ∞, so D joins the queue with g 4, f = 4 + 4 = 8
+ 7. A → E costs 4: 0 + 4 = 4 beats ∞, so E joins the queue with g 4, f = 4 + 4 = 8
+ 8. D and E tie for lowest f at 8, so take D and make its g final
+ 9. D → A: A's g is already final, so skip it; D → B costs 7: 4 + 7 = 11 is no better than 3, so B keeps g 3; D → F costs 4: 4 + 4 = 8 beats ∞, so F joins the queue with g 8, f = 8 + 2 = 10
+10. E has the lowest f in the queue, 4 + 4 = 8, so take it; its g is final
+11. E → A: A's g is already final, so skip it; E → C costs 7: 4 + 7 = 11 is no better than 3, so C keeps g 3; E → F costs 3: 4 + 3 = 7 beats 8, so F's g drops to 7, f = 7 + 2 = 9
+12. F has the lowest f in the queue, 7 + 2 = 9, so take it; its g is final
+13. F → D: D's g is already final, so skip it; F → E: E's g is already final, so skip it; F → G costs 3: 7 + 3 = 10 beats ∞, so G joins the queue with g 10, f = 10 + 0 = 10
+14. G has the lowest f in the queue, 10 + 0 = 10; it is the destination, so the search stops
+15. Walk back from G to read the route: A → E → F → G, total distance 10; A* settled 5 nodes, Dijkstra would settle 7
+
+## The landing page's experiment: A – B weighs 0
+
+From A to G. Edges: A–B 0, A–C 3, A–D 4, A–E 4, B–D 7, C–E 7, D–F 4, E–F 3, F–G 3
+
+Nodes at A (-160, 0), B (-320, -160), C (-320, 160), D (0, -160), E (0, 160), F (160, 0), G (320, 0)
+
+ 1. Guess each node's remaining cost to G (its h) from its straight-line distance, scaled down so no guess overshoots; A – B weighs 0, so the scale is 0, every guess is 0 and A* runs just like Dijkstra's
+ 2. Start at A with g 0, so f = 0 + 0 = 0; every other node is unreached (∞) for now
+ 3. A has the lowest f in the queue, 0 + 0 = 0, so take it; its g is final
+ 4. A → B costs 0: 0 + 0 = 0 beats ∞, so B joins the queue with g 0, f = 0 + 0 = 0
+ 5. A → C costs 3: 0 + 3 = 3 beats ∞, so C joins the queue with g 3, f = 3 + 0 = 3
+ 6. A → D costs 4: 0 + 4 = 4 beats ∞, so D joins the queue with g 4, f = 4 + 0 = 4
+ 7. A → E costs 4: 0 + 4 = 4 beats ∞, so E joins the queue with g 4, f = 4 + 0 = 4
+ 8. B has the lowest f in the queue, 0 + 0 = 0, so take it; its g is final; B → A: A's g is already final, so skip it; B → D costs 7: 0 + 7 = 7 is no better than 4, so D keeps g 4
+ 9. C has the lowest f in the queue, 3 + 0 = 3, so take it; its g is final; C → A: A's g is already final, so skip it; C → E costs 7: 3 + 7 = 10 is no better than 4, so E keeps g 4
+10. D and E tie for lowest f at 4, so take D and make its g final
+11. D → A: A's g is already final, so skip it; D → B: B's g is already final, so skip it; D → F costs 4: 4 + 4 = 8 beats ∞, so F joins the queue with g 8, f = 8 + 0 = 8
+12. E has the lowest f in the queue, 4 + 0 = 4, so take it; its g is final
+13. E → A: A's g is already final, so skip it; E → C: C's g is already final, so skip it; E → F costs 3: 4 + 3 = 7 beats 8, so F's g drops to 7, f = 7 + 0 = 7
+14. F has the lowest f in the queue, 7 + 0 = 7, so take it; its g is final
+15. F → D: D's g is already final, so skip it; F → E: E's g is already final, so skip it; F → G costs 3: 7 + 3 = 10 beats ∞, so G joins the queue with g 10, f = 10 + 0 = 10
+16. G has the lowest f in the queue, 10 + 0 = 10; it is the destination, so the search stops
+17. Walk back from G to read the route: A → E → F → G, total distance 10

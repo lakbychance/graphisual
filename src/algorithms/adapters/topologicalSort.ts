@@ -89,7 +89,6 @@ const topologicalSortAdapter: AlgorithmAdapter = {
     icon: TopologicalSortIcon,
     inputStepHints: [],
     startsOnPick: true,
-    landing: false,
   },
 
   pseudocode: PSEUDOCODE,

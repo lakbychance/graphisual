@@ -36,7 +36,7 @@ const LABEL = "The graph this page is about. Scroll to run the algorithm on it."
 function Page({ subtitle, howItWorks, useCases, faq, live }: AlgorithmLandingProps) {
   const content = { subtitle, howItWorks, useCases, faq, live };
   const sound = useSound();
-  const base = useMemo(() => pageGraph(live, COMPACT), [live]);
+  const base = useMemo(() => pageGraph(live, live.points ?? COMPACT), [live]);
   const s = useStage({ content, base, place });
   // Once the visitor has rearranged the graph, the links carry their version of it.
   const open = useMemo(() => appLink(live.algorithmId, s.edited ? s.graph : base), [live.algorithmId, s.edited, s.graph, base]);

@@ -516,7 +516,11 @@ function answerMessage(answer: AnswerEvent): string {
       const size = answer.cost === undefined
         ? `Length: **${edges}** ${edges === 1 ? "edge" : "edges"}`
         : `Total distance: **${signed(answer.cost)}**`;
-      return `**Path found:** ${path.map(nid).join(" → ")}\n${size}`;
+      // A* says how many nodes it settled, when Dijkstra's would settle more.
+      const fewer = answer.fewer
+        ? `\nA* settled **${answer.fewer.settled}** nodes; Dijkstra's would settle ${answer.fewer.atLeast ? "at least " : ""}**${answer.fewer.dijkstra}**`
+        : "";
+      return `**Path found:** ${path.map(nid).join(" → ")}\n${size}${fewer}`;
     }
     case "order":
       return `**Visit order:** ${names(answer.order)}${unreached(answer.start, answer.unreached)}`;
@@ -585,6 +589,46 @@ const priority = (tree: boolean): StepView => (change, _step, frame, run) => {
     message += `\nMST: **${frame.settled.length}** nodes, total weight: **${total}**`;
   }
   return { message, dataStructure: { type: "priority-queue", items, processing } };
+};
+
+/**
+ * A*: a priority queue by f = g + h, least first (ties in scan order), each item showing its f, and
+ * each step's sums. The app's State tab draws A*'s queue itself; the landing pages read this.
+ */
+const aStar: StepView = (change, _step, frame, run) => {
+  const h = (id: number) => frame.guesses.get(id) ?? 0;
+  const sum = (id: number, g: number) => `${signed(g)} + ${h(id)} = ${signed(g + h(id))}`;
+  const f = (id: number, g: number) => `f = ${sum(id, g)}`;
+  const items = byValue(frame.queue.map((item) => ({ id: item.id, value: (item.value ?? 0) + h(item.id) })), run.nodeOrder);
+  const processing = frame.current === null ? undefined : { id: frame.current, value: (frame.dist.get(frame.current) ?? 0) + h(frame.current) };
+  const ds = (justAdded?: number[]): DataStructureState => ({ type: "priority-queue", items, processing, justAdded });
+  switch (change?.type) {
+    case "guess": {
+      if (change.zero) {
+        const { from, to, directed } = change.zero;
+        return { message: `**Every guess is 0**: ${nid(from)}${directed ? "→" : "–"}${nid(to)} weighs 0, so A* runs just like Dijkstra's`, dataStructure: ds() };
+      }
+      if (change.guesses.every(({ value }) => value === 0)) return { message: "**Every guess is 0** here, so A* runs just like Dijkstra's", dataStructure: ds() };
+      const list = change.guesses.map(({ node, value }) => `${nid(node)} ${value}`).join(", ");
+      return { message: `**Guessed each node's cost to ${nid(change.target)}** (h): ${list}`, dataStructure: ds() };
+    }
+    case "enqueue":
+      return { message: `**Starting at node ${nid(change.node)}** (g: 0, ${f(change.node, 0)})`, dataStructure: ds([change.node]) };
+    case "relax":
+      return { message: `**Updated node ${nid(change.to)}** via ${nid(change.from)} (g: ${signed(change.next)}, ${f(change.to, change.next)})`, dataStructure: ds([change.to]) };
+    case "settle": {
+      const { node, via, target, ties = [] } = change;
+      const g = change.value ?? 0;
+      if (target && via === undefined) return { message: `**Start and destination are the same** (node ${nid(node)})`, dataStructure: ds() };
+      if (target) return { message: `**Found destination node ${nid(node)}!** (${f(node, g)})`, dataStructure: ds() };
+      const why = ties.length > 1
+        ? `${ties.slice(0, -1).map(nid).join(", ")} and ${nid(ties[ties.length - 1])} tie for the least f, ${signed(g + h(node))}`
+        : `the least f waiting, ${sum(node, g)}`;
+      return { message: `**Visiting node ${nid(node)}**: ${why}`, dataStructure: ds() };
+    }
+    default:
+      return { message: "**Nothing has been visited yet.**", dataStructure: ds() };
+  }
 };
 
 /** BFS, DFS and their pathfinding versions: a queue or a stack. */
@@ -716,7 +760,7 @@ const kruskal: StepView = (change) => {
 
 const views: Record<string, StepView> = {
   dijkstra: priority(false),
-  astar: priority(false),
+  astar: aStar,
   prims: priority(true),
   bfs: frontier("queue"),
   "bfs-pathfinding": frontier("queue"),

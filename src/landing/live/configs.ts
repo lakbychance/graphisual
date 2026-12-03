@@ -1,6 +1,6 @@
 import type { LiveConfig } from "./types";
 import {
-  COMPACT, edgesOf, FOUR, negativeEdge, nodesAt, PLAIN_EDGES, ROUTE_TABLE, TRAVERSAL_TABLE, twoOrders, WEIGHTED_EDGES,
+  COMPACT, edgesOf, FOUR, negativeEdge, NO_START, nodesAt, PLAIN_EDGES, ROUTE_TABLE, TRAVERSAL_TABLE, twoOrders, WEIGHTED_EDGES,
 } from "./shared";
 
 export const dijkstra: LiveConfig = {
@@ -242,6 +242,142 @@ export const cycleDetection: LiveConfig = {
       graph: (on) => ({
         start: 0, nodes: nodesAt(FOUR),
         edges: edgesOf([[0, 1, 1], [1, 2, 1], [1, 3, 1], on ? [2, 0, 1] : [0, 2, 1]], true),
+      }),
+    },
+  },
+};
+
+/** The topological sort page's DAG: the order starts in the middle, at C, and is not the names' order. */
+const DAG_EDGES: Array<[number, number, number]> = [[0, 1, 1], [2, 0, 1], [2, 1, 1], [1, 3, 1], [2, 4, 1], [4, 3, 1], [3, 5, 1], [4, 5, 1]];
+
+export const topologicalSort: LiveConfig = {
+  algorithmId: "topological-sort",
+  kind: "sort",
+  weighted: false,
+  directed: true,
+  headline: ["Topological sort", "visualizer"],
+  edges: DAG_EDGES,
+  ledger: "distance",
+  steps: { ready: [0], explore: [3], found: [], answer: [5], changes: { enter: [1], visit: [2], lower: [3], "lower-queue": [3, 4] } },
+  specs: [
+    { label: "Time", value: "O(V + E)", note: "each node and edge once" },
+    { label: "Space", value: "O(V)", note: "the counts and the ready list" },
+    { label: "Graph", value: "Directed, no cycle", note: "a DAG" },
+    { label: "Structure", value: "Ready list", note: "first in, first out" },
+  ],
+  limits: {
+    heading: "What it costs, and where it fails",
+    here: "Kahn's algorithm",
+    table: {
+      title: "Two ways to sort a DAG",
+      columns: ["Algorithm", "How the order is built", "Structure", "Time"],
+      mono: 2,
+      rows: [
+        { name: "Kahn's algorithm", cells: ["Front to back: take a node nothing points into", "Ready list", "O(V + E)"] },
+        { name: "Depth-first", cells: ["Back to front: list each node as DFS finishes it, then reverse", "Stack", "O(V + E)"] },
+      ],
+    },
+    experiment: {
+      title: "Break it yourself",
+      text: "Kahn's algorithm only takes a node once nothing left points into it. Point F back at B and B, D and F wait on each other round a loop, B → D → F → B. The ready list runs dry with all three still waiting, so there is no order.",
+      toggle: "An edge points from F back to B",
+      initial: true,
+      weighted: () => false,
+      runs: [{ name: "Topological sort", algorithmId: "topological-sort" }],
+      graph: (on) => ({ start: NO_START, nodes: nodesAt(COMPACT), edges: edgesOf(on ? [...DAG_EDGES, [5, 1, 1]] : DAG_EDGES, true) }),
+    },
+  },
+};
+
+/** Kruskal's page graph: the classic six nodes with the app's own Kruskal weights (`generateKruskalGraph`). */
+const KRUSKAL_EDGES: Array<[number, number, number]> = [[0, 1, 5], [0, 2, 3], [2, 1, 2], [1, 3, 6], [2, 4, 10], [3, 4, 3], [3, 5, 4], [4, 5, 7]];
+
+export const kruskal: LiveConfig = {
+  algorithmId: "kruskal",
+  kind: "forest",
+  weighted: true,
+  headline: ["Kruskal's algorithm", "visualizer"],
+  edges: KRUSKAL_EDGES,
+  ledger: "order",
+  steps: { ready: [0], explore: [2], found: [], answer: [5], changes: { groups: [1], union: [2, 3], closes: [2, 4] } },
+  specs: [
+    { label: "Time", value: "O(E log E)", note: "sorting the edges" },
+    { label: "Space", value: "O(V + E)", note: "the sorted edges and groups" },
+    { label: "Graph", value: "Weighted, undirected", note: "spans every piece" },
+    { label: "Structure", value: "Union-find", note: "which group each node is in" },
+  ],
+  limits: {
+    heading: "What it costs, and where it differs",
+    here: "Kruskal's",
+    table: {
+      title: "Kruskal's next to Prim's",
+      columns: ["Algorithm", "How the tree grows", "Structure", "Time"],
+      mono: 2,
+      rows: [
+        { name: "Kruskal's", cells: ["Cheapest edges anywhere, merging small trees", "Union-find", "O(E log E)"] },
+        { name: "Prim's", cells: ["Outward from one start node", "Priority queue", "O((V + E) log V)"] },
+      ],
+    },
+    experiment: {
+      title: "Break it yourself",
+      text: "Kruskal's has no start node: it takes the cheapest edge left wherever it is. Cut the graph in two and it still reaches every node, building one tree for each piece, a spanning forest. Prim's, grown from one start, would cover only that start's half.",
+      toggle: "The graph is cut in two",
+      initial: true,
+      weighted: () => true,
+      runs: [{ name: "Kruskal's", algorithmId: "kruskal" }],
+      graph: (on) => ({
+        start: NO_START, nodes: nodesAt(COMPACT),
+        edges: edgesOf(on ? KRUSKAL_EDGES.filter(([a, b]) => !(a === 1 && b === 3) && !(a === 2 && b === 4)) : KRUSKAL_EDGES),
+      }),
+    },
+  },
+};
+
+/**
+ * A*'s page graph: the app's own A* graph (`generateAStarGraph`) at three quarters of its size, so its
+ * guesses are the app's. B and C sit behind the start, A; the target, G, is on the right.
+ */
+const ASTAR_POINTS: Array<[number, number]> = [[190, 150], [100, 60], [100, 240], [280, 60], [280, 240], [370, 150], [460, 150]];
+const ASTAR_EDGES: Array<[number, number, number]> = [[0, 1, 3], [0, 2, 3], [0, 3, 4], [0, 4, 4], [1, 3, 7], [2, 4, 7], [3, 5, 4], [4, 5, 3], [5, 6, 3]];
+
+export const aStar: LiveConfig = {
+  algorithmId: "astar",
+  kind: "route",
+  weighted: true,
+  headline: ["A* search", "visualizer"],
+  points: ASTAR_POINTS,
+  edges: ASTAR_EDGES,
+  ledger: "distance",
+  steps: { ready: [0], explore: [2], found: [2, 3], answer: [5], changes: { enter: [1], visit: [2], "lower-queue": [4] } },
+  specs: [
+    { label: "Time", value: "O((V + E) log V)", note: "like Dijkstra's, at worst" },
+    { label: "Space", value: "O(V)", note: "costs, guesses and queue" },
+    { label: "Graph", value: "Weighted", note: "no negative edges" },
+    { label: "Structure", value: "Priority queue", note: "least f = g + h first" },
+  ],
+  limits: {
+    heading: "What it costs, and what the guess buys",
+    here: "A* search",
+    table: {
+      title: "A* next to Dijkstra's",
+      columns: ["Algorithm", "Takes next", "Edge weights", "Time"],
+      mono: 2,
+      rows: [
+        { name: "A* search", cells: ["The least cost so far plus guess, f = g + h", "Non-negative only", "O((V + E) log V)"] },
+        { name: "Dijkstra's", cells: ["The least cost so far, in every direction", "Non-negative only", "O((V + E) log V)"] },
+      ],
+    },
+    experiment: {
+      title: "Take the guess away",
+      text: "A* guesses each node's cost to G from its straight-line distance, scaled by the cheapest cost per length of any edge, so no guess overshoots. The guesses keep it from settling B and C, which lead away from G. Make A – B weigh 0 and that scale is 0: every guess is 0, and A* settles every node, just as Dijkstra's does.",
+      toggle: "A – B weighs 0",
+      initial: false,
+      weighted: () => true,
+      settled: true,
+      runs: [{ name: "A* search", algorithmId: "astar" }, { name: "Dijkstra's", algorithmId: "dijkstra" }],
+      graph: (on) => ({
+        start: 0, end: 6, nodes: nodesAt(ASTAR_POINTS),
+        edges: edgesOf(on ? ASTAR_EDGES.map(([a, b, w]) => [a, b, a === 0 && b === 1 ? 0 : w] as [number, number, number]) : ASTAR_EDGES),
       }),
     },
   },

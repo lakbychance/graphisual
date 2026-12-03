@@ -181,7 +181,6 @@ const aStarAdapter: AlgorithmAdapter = {
     tagline: "Dijkstra's with a sense of direction",
     icon: AStarIcon,
     inputStepHints: ["Select the source node", "Now select the destination node"],
-    landing: false,
   },
 
   pseudocode: PSEUDOCODE,

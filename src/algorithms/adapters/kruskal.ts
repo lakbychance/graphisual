@@ -122,7 +122,6 @@ const kruskalAdapter: AlgorithmAdapter = {
     icon: KruskalIcon,
     inputStepHints: [],
     startsOnPick: true,
-    landing: false,
   },
 
   pseudocode: PSEUDOCODE,

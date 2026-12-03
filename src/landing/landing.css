@@ -244,6 +244,8 @@ table { border-collapse: collapse; }
 .lp-edge[data-state="walked"] .lp-edge-ink { stroke-dashoffset: 0; opacity: 1; }
 .lp-edge[data-state="path"] .lp-edge-ink { stroke-dashoffset: 0; opacity: 1; stroke: var(--g-path); stroke-width: 8; }
 .lp-edge-arrow { fill: var(--g-muted); }
+/* Kruskal's skipped edge: dashed in the loop's ink, so a skip never reads as an add (D86). */
+.lp-edge[data-skip] .lp-edge-base { stroke: var(--g-path); stroke-width: 3; stroke-dasharray: 8 6; }
 /* Scrubbed drawing: the edge about to be walked follows `--draw`, and nothing animates on its own. */
 .lp-graph[data-scrub] .lp-edge-ink { transition: none; }
 .lp-edge-draw { fill: none; stroke: var(--g-walk); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--draw, 0)); }

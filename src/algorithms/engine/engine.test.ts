@@ -18,9 +18,10 @@ import topologicalSortAdapter from "../adapters/topologicalSort";
 import kruskalAdapter from "../adapters/kruskal";
 import type { AlgorithmAdapter, AlgorithmInput, EdgeInfo } from "../types";
 import * as landing from "@/landing/live/configs";
-import { WEIGHTED_EDGES } from "@/landing/live/shared";
+import { COMPACT, pageGraph, WEIGHTED_EDGES } from "@/landing/live/shared";
 import type { LabGraph, LiveConfig } from "@/landing/live/types";
 import { generateAStarGraph, generateCycleWithDeadEnd, generateWeighted, type GeneratedGraph } from "@/utils/graph/graphGenerator";
+import { linkPoints } from "@/utils/graph/graphLink";
 import { buildRun, nodeInfo } from "@/utils/visualization/buildRun";
 import { FRESH_ALGORITHMS, freshGraph } from "@/utils/visualization/freshGraph";
 import { turnFrom } from "@/utils/visualization/runIt";
@@ -1184,6 +1185,12 @@ function fromLanding({ nodes, edges, start, end }: LabGraph, weighted = true): L
 /** The graph a landing page's experiment runs on, with its toggle on or off. */
 const experiment = ({ limits }: LiveConfig, on: boolean) => fromLanding(limits.experiment.graph(on), limits.experiment.weighted(on));
 
+/** A landing page's own graph (the one its stage runs). */
+const ownGraph = (live: LiveConfig) => fromLanding(pageGraph(live, live.points ?? COMPACT), live.weighted);
+
+/** A landing graph placed as the page gives it to A* (as a link places it), so the transcript has the page's guesses. */
+const placedAsPage = (graph: LabGraph) => spotted(fromLanding(graph), linkPoints(graph.nodes).map(({ x, y }): [number, number] => [x, y]));
+
 /**
  * A run's transcript. With `picks` the run is steered: it takes those nodes at its decisions, in
  * order (forced ones included), and the transcript names them.
@@ -1287,6 +1294,9 @@ describe("golden narration", () => {
         spotted(lettered([[0, 1, 3, "undirected"], [1, 2, 2, "directed"], [0, 3, 2, "directed"], [3, 2, 4, "undirected"]], 4, 0, 2), [[-150, 0], [0, -100], [150, 0], [0, 100]]),
       ),
       transcript(aStarAdapter, "The Weighted graph the app generates", appPlaced(generateWeighted(), 1, 12)),
+      // The landing page's graph is the standard graph at three quarters of its size: the same guesses.
+      transcript(aStarAdapter, "The landing page's graph", placedAsPage(pageGraph(landing.aStar, landing.aStar.points!))),
+      transcript(aStarAdapter, "The landing page's experiment: A – B weighs 0", placedAsPage(landing.aStar.limits.experiment.graph(true))),
     );
     await expect(text).toMatchFileSnapshot("./__golden__/astar.md");
   });
@@ -1420,6 +1430,8 @@ describe("golden narration", () => {
         topologicalSortAdapter, "A two-way edge",
         lettered([[0, 1, 1, "directed"], [1, 2, 1, "undirected"]], 3, 0, undefined, { weighted: false }), false,
       ),
+      transcript(topologicalSortAdapter, "The landing page's graph", ownGraph(landing.topologicalSort)),
+      transcript(topologicalSortAdapter, "The landing page's experiment: an edge from F back to B", experiment(landing.topologicalSort, true)),
     );
     await expect(text).toMatchFileSnapshot("./__golden__/topological-sort.md");
   });
@@ -1442,6 +1454,8 @@ describe("golden narration", () => {
       ),
       transcript(kruskalAdapter, "Directed edges", lettered([[0, 1, 3]], 2, 0, undefined, { directed: true }), false),
       transcript(kruskalAdapter, "Mixed edges", lettered([[0, 1, 3, "undirected"], [1, 2, 2, "directed"]], 3, 0), false),
+      transcript(kruskalAdapter, "The landing page's graph", ownGraph(landing.kruskal)),
+      transcript(kruskalAdapter, "The landing page's experiment: the graph cut in two", experiment(landing.kruskal, true)),
     );
     await expect(text).toMatchFileSnapshot("./__golden__/kruskal.md");
   });
