@@ -67,21 +67,19 @@ export const AlgorithmPicker = ({ selectedAlgo, onSelect, disabled }: AlgorithmP
                       subtitle={metadata.tagline}
                       onClick={() => handleSelect(metadata.id)}
                     />
-                    {metadata.landing !== false && (
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={<a href={`/algorithm/${metadata.id}`} target="_blank" rel="noopener noreferrer" />}
-                          className="gs-button absolute top-1.5 right-1.5 z-10"
-                          data-variant="ghost"
-                          data-size="icon-xs"
-                          data-tone="muted"
-                          aria-label={`Learn more about ${metadata.name}`}
-                        >
-                          <Info aria-hidden="true" />
-                        </TooltipTrigger>
-                        <TooltipContent side="top">Learn more</TooltipContent>
-                      </Tooltip>
-                    )}
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={<a href={`/algorithm/${metadata.id}`} target="_blank" rel="noopener noreferrer" />}
+                        className="gs-button absolute top-1.5 right-1.5 z-10"
+                        data-variant="ghost"
+                        data-size="icon-xs"
+                        data-tone="muted"
+                        aria-label={`Learn more about ${metadata.name}`}
+                      >
+                        <Info aria-hidden="true" />
+                      </TooltipTrigger>
+                      <TooltipContent side="top">Learn more</TooltipContent>
+                    </Tooltip>
                   </div>
                 );
               })}

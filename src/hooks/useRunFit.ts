@@ -297,6 +297,22 @@ export function fitNewGraph() {
 }
 
 /**
+ * Whether every node shows where graphs open (100%, centred), clear of the bars and the settings key
+ * (`fitNewGraph`'s bars), even if one comes closer to the screen edge than a fit would put it.
+ */
+export function opensWhole(): boolean {
+  const { data } = useGraphStore.getState();
+  const size = { width: window.innerWidth, height: window.innerHeight };
+  const bodies = {
+    minX: Math.min(...data.nodes.map((n) => n.x - n.r)),
+    maxX: Math.max(...data.nodes.map((n) => n.x + n.r)),
+    minY: Math.min(...data.nodes.map((n) => n.y - n.r)),
+    maxY: Math.max(...data.nodes.map((n) => n.y + n.r)),
+  };
+  return shows(bodies, { zoom: 1, pan: { x: 0, y: 0 } }, size, barInsets(size, undefined, NEW_GRAPH_AVOID), 0);
+}
+
+/**
  * Takes the view a link's graph opens in (100%, centred) for the app's, without moving it, as long as
  * the learner leaves it be: turned on its side, a phone fits the graph as a generated one, clear of the
  * algorithm's hint (D106). Other windows (a phone upright, its address bar coming and going, a laptop)

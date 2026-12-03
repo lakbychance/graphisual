@@ -116,8 +116,6 @@ export interface AlgorithmMetadata {
    * any node of the graph, and changes nothing.
    */
   startsOnPick?: true;
-  /** False when the algorithm has no landing page yet (the picker then offers no "Learn more" link). */
-  landing?: false;
 }
 
 /**

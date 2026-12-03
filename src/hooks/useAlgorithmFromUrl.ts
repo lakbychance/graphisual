@@ -6,8 +6,8 @@ import { buildRun, tooBigToRun } from "../utils/visualization/buildRun";
 import { sayProblem } from "../utils/visualization/sayProblem";
 import { decodeStepLink, needsDestination, needsStart } from "../utils/visualization/stepLink";
 import { phoneNodeLimit } from "./useMediaQuery";
-import { fitNewGraph, isShortWindow, keepOpenedView, letOpenedLinkZoomOut } from "./useRunFit";
-import { outgrowsLinkBox } from "../utils/graph/graphLink";
+import { fitNewGraph, isShortWindow, keepOpenedView, letOpenedLinkZoomOut, opensWhole } from "./useRunFit";
+import { decodeGraphLink, outgrowsLinkBox } from "../utils/graph/graphLink";
 
 /**
  * Opens the moment a link carries (see `stepLink.ts`) on mount, and cleans the URL.
@@ -18,7 +18,8 @@ import { outgrowsLinkBox } from "../utils/graph/graphLink";
  * without them (D80). Whatever the link cannot honour leaves the app waiting for the taps it still
  * needs, or, for an algorithm with no tap to wait for, puts the algorithm down. A graph bigger than a
  * link's box opens with the view fitted to it (`fitNewGraph`), before any run, so that leaving the run
- * comes back to it whole (D108). On a phone on its side (or once turned on its side), any other graph
+ * comes back to it whole (D108). So is a linked graph that would open cut off at 100% (a landing page's
+ * graph on an upright phone, D113). On a phone on its side (or once turned on its side), any other graph
  * a link opens without a run is fitted as a generated one is, so it keeps clear of the algorithm's hint
  * once that shows (D106).
  */
@@ -44,6 +45,13 @@ export function useAlgorithmFromUrl() {
       letOpenedLinkZoomOut();
       fitNewGraph();
     }
+    // A linked graph (one a landing page hands over, D113) that 100% would cut off, as an upright phone
+    // does, fits as a generated one does, down to the usual floors, before its run as a big one does.
+    // A link to an algorithm's own graph opens as it always has (D106).
+    const params = new URLSearchParams(window.location.search);
+    const linked = params.has("graph") && decodeGraphLink(params.get("graph")!) !== null;
+    const cropped = !big && linked && !opensWhole();
+    if (cropped) fitNewGraph();
 
     // On a phone, a graph past its limit opens as it is but doesn't run (D71): the message says so.
     const tooBig = from === null ? null : tooBigToRun(graph.nodes.length, phoneNodeLimit());
@@ -78,7 +86,7 @@ export function useAlgorithmFromUrl() {
     const size = { width: window.innerWidth, height: window.innerHeight };
     if (!big && useGraphStore.getState().visualization.step.run.ends.length === 0) {
       if (isShortWindow(size)) fitNewGraph();
-      else keepOpenedView();
+      else if (!cropped) keepOpenedView();
     }
 
     window.history.replaceState({}, "", "/");

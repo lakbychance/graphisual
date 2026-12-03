@@ -27,14 +27,18 @@ export function lit(map: PhaseMap, frame: Frame): number[] {
   return (frame.change && map.changes?.[frame.change]) ?? map.explore;
 }
 
-/** The app link that opens a graph with the page's algorithm selected. */
+/**
+ * The app link that opens a graph with the page's algorithm selected. A route's link also names its
+ * start and destination (`stepLink.ts`), so the app opens with the page's run started (D113).
+ */
 export function appLink(algorithmId: string, graph: LabGraph): string {
   const indexOf = (id: number) => graph.nodes.findIndex((n) => n.id === id);
   const link = encodeGraphLink({
     nodes: graph.nodes.map((n) => ({ x: n.x, y: n.y, label: n.label })),
     edges: graph.edges.map((e) => ({ from: indexOf(e.from), to: indexOf(e.to), weight: e.weight, directed: Boolean(e.directed) })),
   });
-  return `/?algorithm=${algorithmId}&graph=${encodeURIComponent(link)}`;
+  const route = graph.end === undefined ? "" : `&from=${encodeURIComponent(nameOf(graph, graph.start))}&to=${encodeURIComponent(nameOf(graph, graph.end))}`;
+  return `/?algorithm=${algorithmId}&graph=${encodeURIComponent(link)}${route}`;
 }
 
 /** What a whole run came to, as a sentence. */

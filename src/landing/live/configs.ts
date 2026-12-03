@@ -319,7 +319,7 @@ export const kruskal: LiveConfig = {
       ],
     },
     experiment: {
-      title: "Break it yourself",
+      title: "Cut it yourself",
       text: "Kruskal's has no start node: it takes the cheapest edge left wherever it is. Cut the graph in two and it still reaches every node, building one tree for each piece, a spanning forest. Prim's, grown from one start, would cover only that start's half.",
       toggle: "The graph is cut in two",
       initial: true,
