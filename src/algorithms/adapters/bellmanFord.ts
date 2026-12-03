@@ -8,183 +8,140 @@
 
 import { BellmanFordIcon } from "../icons";
 import { nid } from "../traceHelpers";
-import {
-  AlgorithmAdapter,
-  AlgorithmInput,
-  AlgorithmResult,
-  AlgorithmType,
-  AlgorithmGenerator,
-  EdgeRef,
-  EdgeInfo,
-  StepType,
-} from "../types";
+import { negativeLoop, untrusted, type AlgorithmEvent, type RouteAnswer, type WeightedEdge } from "../engine";
+import { AlgorithmAdapter, AlgorithmInput, AlgorithmType } from "../types";
+import { EDGE_TYPE } from "../../constants/graph";
+import { nameOrder } from "./nameOrder";
+import { noRoute } from "./refusals";
+
+const PSEUDOCODE = [
+  "dist[·] ← ∞, dist[source] ← 0",
+  "repeat V − 1 times or until no change:",
+  "    for each edge (u, v, w):",
+  "        if dist[u] + w < dist[v]:",
+  "            dist[v] ← dist[u] + w",
+  "            prev[v] ← u",
+  "if the last round changed, check again:",
+  "    if an edge improves: negative cycle",
+  "walk prev[] back from target",
+];
 
 /**
- * Generator function for step-through Bellman-Ford execution.
- * Yields visit steps during relaxation, then result steps for the path.
+ * Pseudocode line of each kind of event. A relaxation is one event, so it points at the
+ * distance it changes; the line under it runs in the same step.
  */
-function* bellmanFordGenerator(input: AlgorithmInput): AlgorithmGenerator {
-  const { adjacencyList, nodes, startNodeId, endNodeId } = input;
+const LINE = { start: 0, rounds: 1, check: 3, relax: 4, cycleCheck: 6, cycle: 7, walk: 8 } as const;
 
-  // Validate end node
-  if (endNodeId === undefined) {
-    return;
+/**
+ * The negative loop behind an edge that still improves after every round (`from` → `to`): the loop
+ * the parent links close once `to`'s parent is `from`, walked back from `to`. After V − 1 rounds a
+ * walk back from a node the extra pass can still lower always meets a loop, and a loop of parent
+ * links always weighs less than 0 (each link is the edge that last lowered its end). `parents` maps
+ * each node to the edge that last lowered it. Read from the node first by name.
+ */
+function loopBehind(input: AlgorithmInput, parents: Map<number, WeightedEdge>, edge: WeightedEdge): { loop: WeightedEdge[]; twoWay?: true } {
+  const back = new Map(parents).set(edge.to, edge);
+  const seen = new Set<number>();
+  let at = edge.to;
+  while (!seen.has(at)) {
+    seen.add(at);
+    at = back.get(at)!.from;
   }
-
-  // Handle same start and end
-  if (startNodeId === endNodeId) {
-    yield {
-      type: StepType.VISIT,
-      edge: { from: -1, to: startNodeId },
-      trace: {
-        message: `**Start and destination are the same** (node ${nid(startNodeId)})`,
-        dataStructure: { type: "distances", items: [{ id: startNodeId, value: 0 }] },
-      },
-    };
-    yield { type: StepType.RESULT, edge: { from: -1, to: startNodeId } };
-    return;
-  }
-
-  // Collect all edges from adjacency list
-  const allEdges: EdgeInfo[] = [];
-  adjacencyList.forEach((edges) => {
-    for (const edge of edges) {
-      allEdges.push(edge);
-    }
-  });
-
-  // Initialize distances
-  const distances = new Map<number, number>();
-  const previous = new Map<number, number>();
-
-  // Initialize all nodes to infinity, except start
-  for (const node of nodes) {
-    distances.set(node.id, node.id === startNodeId ? 0 : Infinity);
-  }
-
-  // Also ensure all nodes in adjacency list are initialized
-  adjacencyList.forEach((_, nodeId) => {
-    if (!distances.has(nodeId)) {
-      distances.set(nodeId, nodeId === startNodeId ? 0 : Infinity);
-    }
-  });
-
-  // Helper to count reachable nodes
-  const getReachableCount = () => {
-    return Array.from(distances.values()).filter((d) => d !== Infinity).length;
-  };
-
-  // Yield start node
-  yield {
-    type: StepType.VISIT,
-    edge: { from: -1, to: startNodeId },
-    trace: {
-      message: `**Starting at node ${nid(startNodeId)}** (distance: 0)\n**1** node reachable`,
-      dataStructure: {
-        type: "distances",
-        items: [],
-        processing: { id: startNodeId, value: 0 },
-      },
-    },
-  };
-
-  // Relax all edges V-1 times
-  const V = Math.max(nodes.length, distances.size);
-  for (let i = 0; i < V - 1; i++) {
-    let updated = false;
-
-    for (const edge of allEdges) {
-      const distFrom = distances.get(edge.from) ?? Infinity;
-      const distTo = distances.get(edge.to) ?? Infinity;
-      const newDist = distFrom + edge.weight;
-
-      if (distFrom !== Infinity && newDist < distTo) {
-        const oldDist = distTo === Infinity ? "∞" : distTo;
-        distances.set(edge.to, newDist);
-        previous.set(edge.to, edge.from);
-        updated = true;
-
-        const reachableCount = getReachableCount();
-
-        // Check if we found the target
-        const isTarget = edge.to === endNodeId;
-        const message = isTarget
-          ? `Iteration ${i + 1}: **Found destination!** Relaxed **${nid(edge.from)}→${nid(edge.to)}**, d: **${oldDist}→${newDist}**\n**${reachableCount}** nodes reachable`
-          : `Iteration ${i + 1}: Relaxed **${nid(edge.from)}→${nid(edge.to)}**, d: **${oldDist}→${newDist}**\n**${reachableCount}** nodes reachable`;
-
-        // Yield the relaxation step
-        yield {
-          type: StepType.VISIT,
-          edge: { from: edge.from, to: edge.to },
-          trace: {
-            message,
-            dataStructure: {
-              type: "distances",
-              items: [],
-              processing: { id: edge.to, value: newDist },
-            },
-          },
-        };
-      }
-    }
-
-    // Early termination if no updates
-    if (!updated) break;
-  }
-
-  // Check for negative weight cycles (one more iteration)
-  for (const edge of allEdges) {
-    const distFrom = distances.get(edge.from) ?? Infinity;
-    const distTo = distances.get(edge.to) ?? Infinity;
-
-    if (distFrom !== Infinity && distFrom + edge.weight < distTo) {
-      // Negative cycle detected - return without result path
-      return;
-    }
-  }
-
-  // Check if end node is reachable
-  if (distances.get(endNodeId) === Infinity) {
-    return; // No path found
-  }
-
-  // Reconstruct and yield result path
-  const resultEdges = reconstructPath(previous, startNodeId, endNodeId);
-  for (const edge of resultEdges) {
-    yield { type: StepType.RESULT, edge };
-  }
+  const loop: WeightedEdge[] = [];
+  let node = at;
+  do {
+    const link = back.get(node)!;
+    loop.unshift(link);
+    node = link.from;
+  } while (node !== at);
+  const order = nameOrder({ nodes: loop.map((e) => input.nodes.find((n) => n.id === e.from) ?? { id: e.from }) });
+  const first = loop.findIndex((e) => e.from === order[0]);
+  const read = [...loop.slice(first), ...loop.slice(0, first)];
+  // One two-way edge walked there and back: both ways weigh the same, and a two-way edge of that weight joins the two.
+  const [a, b] = read;
+  const twoWay = read.length === 2 && a.weight === b.weight
+    && (input.adjacencyList.get(a.from) ?? []).some((e) => e.to === a.to && e.weight === a.weight && e.type === EDGE_TYPE.UNDIRECTED);
+  return { loop: read, ...(twoWay && { twoWay: true as const }) };
 }
 
 /**
- * Reconstruct the shortest path from start to end using the previous map.
+ * Everything Bellman-Ford does on this input, as events. Empty when there is no destination.
+ * Group 0 is the start and group k is round k. A round that changes nothing ends the rounds early;
+ * if every round changed something, one more pass looks for a negative cycle. A start that is also
+ * the destination runs the rounds too: a negative cycle through it makes even its distance 0 untrue.
  */
-function reconstructPath(
-  previous: Map<number, number>,
-  startNodeId: number,
-  endNodeId: number
-): EdgeRef[] {
-  const path: EdgeRef[] = [];
-  let current: number | undefined = endNodeId;
+function bellmanFordEvents(input: AlgorithmInput): AlgorithmEvent[] {
+  const { adjacencyList, nodes, startNodeId: start, endNodeId: end } = input;
+  if (end === undefined) return [];
+  const events: AlgorithmEvent[] = [{ type: "start", node: start, value: 0, line: LINE.start, group: 0 }];
 
-  // Build path backwards
-  const nodeOrder: number[] = [];
-  while (current !== undefined) {
-    nodeOrder.unshift(current);
-    current = previous.get(current);
+  const edges = [...adjacencyList.values()].flat();
+  const dist = new Map<number, number>();
+  for (const node of nodes) dist.set(node.id, node.id === start ? 0 : Infinity);
+  for (const id of adjacencyList.keys()) if (!dist.has(id)) dist.set(id, id === start ? 0 : Infinity);
+  const prev = new Map<number, number>();
+  /** The edge that last lowered each node. */
+  const parents = new Map<number, WeightedEdge>();
+  const rounds = Math.max(nodes.length, dist.size) - 1;
+
+  let group = 0;
+  let changed = true;
+  for (let round = 1; round <= rounds && changed; round++) {
+    group = round;
+    changed = false;
+    for (const { from, to, weight } of edges) {
+      const base = dist.get(from) ?? Infinity;
+      const old = dist.get(to) ?? Infinity;
+      const edge = { from, to, weight, group };
+      if (base === Infinity) {
+        events.push({ type: "skip", ...edge, reason: "unreached", line: LINE.check });
+      } else if (base + weight < old) {
+        dist.set(to, base + weight);
+        prev.set(to, from);
+        parents.set(to, { from, to, weight });
+        changed = true;
+        events.push({ type: "relax", ...edge, old, next: base + weight, line: LINE.relax });
+      } else {
+        events.push({ type: "skip", ...edge, reason: "not-shorter", value: base + weight, current: old, line: LINE.check });
+      }
+    }
+    // A round that changed nothing ends the rounds: its last check is where the loop's "until no change" is decided.
+    const last = events[events.length - 1];
+    if (!changed && last.group === group) last.line = LINE.rounds;
   }
 
-  // Verify path starts from startNode
-  if (nodeOrder.length === 0 || nodeOrder[0] !== startNodeId) {
-    return [];
+  group += 1;
+  if (changed) {
+    // Every round changed something, so check once more: an edge that still improves means a negative cycle.
+    for (const { from, to, weight } of edges) {
+      const base = dist.get(from) ?? Infinity;
+      const current = dist.get(to) ?? Infinity;
+      const edge = { from, to, weight, group };
+      if (base === Infinity) {
+        events.push({ type: "skip", ...edge, reason: "unreached", check: true, line: LINE.cycleCheck });
+      } else if (base + weight < current) {
+        events.push({
+          type: "answer", kind: "route", start, target: end, path: null,
+          negativeCycle: { from, to, weight, value: base + weight, current, ...loopBehind(input, parents, { from, to, weight }) },
+          line: LINE.cycle, group,
+        });
+        return events;
+      } else {
+        events.push({ type: "skip", ...edge, reason: "not-shorter", value: base + weight, current, check: true, line: LINE.cycleCheck });
+      }
+    }
+    group += 1;
   }
 
-  // Convert to edges
-  path.push({ from: -1, to: startNodeId });
-  for (let i = 0; i < nodeOrder.length - 1; i++) {
-    path.push({ from: nodeOrder[i], to: nodeOrder[i + 1] });
-  }
-
-  return path;
+  const cost = dist.get(end) ?? Infinity;
+  const path = [end];
+  if (cost !== Infinity) for (let at = prev.get(end); at !== undefined; at = prev.get(at)) path.unshift(at);
+  const reached = cost !== Infinity && path[0] === start;
+  events.push({
+    type: "answer", kind: "route", start, target: end, path: reached ? path : null,
+    ...(reached && { cost }), line: reached ? LINE.walk : LINE.rounds, group,
+  });
+  return events;
 }
 
 const bellmanFordAdapter: AlgorithmAdapter = {
@@ -197,28 +154,17 @@ const bellmanFordAdapter: AlgorithmAdapter = {
     inputStepHints: ["Select the source node", "Now select the destination node"],
   },
 
-  /**
-   * Generator for step-through mode.
-   */
-  generator: bellmanFordGenerator,
+  pseudocode: PSEUDOCODE,
+  events: bellmanFordEvents,
 
-  /**
-   * Synchronous execution using generator internally.
-   */
-  execute: (input: AlgorithmInput): AlgorithmResult => {
-    // Validate end node
-    if (input.endNodeId === undefined) {
-      return { steps: [], error: "End node is required for pathfinding." };
-    }
+  refusal: noRoute((answer) => answer.negativeCycle
+    ? `${negativeLoop(answer.negativeCycle)}; ${untrusted}`
+    : `No route from ${nid(answer.start)} to ${nid(answer.target)}`),
 
-    const steps = [...bellmanFordGenerator(input)];
-    const foundPath = steps.some((s) => s.type === StepType.RESULT);
-
-    if (!foundPath && input.startNodeId !== input.endNodeId) {
-      return { steps, error: "Path is not possible or negative cycle detected." };
-    }
-
-    return { steps };
+  // The negative loop the refusal names: its edges and nodes, in the cycle colour.
+  refusalEvidence: (events) => {
+    const loop = events.find((e): e is RouteAnswer => e.type === "answer" && e.kind === "route")?.negativeCycle?.loop;
+    return loop && { nodes: loop.map((e) => e.from), edges: loop.map(({ from, to }) => ({ from, to })) };
   },
 };
 

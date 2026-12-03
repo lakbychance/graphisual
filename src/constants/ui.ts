@@ -19,10 +19,11 @@ export const TIMING = {
   POPUP_DELAY: 100,
   TOOLTIP_DELAY: 300,
   DEFAULT_VISUALIZATION_SPEED: 400,
+  /** How long a playing run holds the step that shows Bellman-Ford's reply to a Run it answer, so it can be read. */
+  REPLY_HOLD: 2500,
+  /** How long Tidy's nodes take to glide to their new places (D87). */
+  TIDY_GLIDE: 350,
 } as const;
-
-// Self-hosted font URL (TTF for Three.js compatibility)
-export const FONT_URL = '/fonts/outfit.ttf';
 
 // Stroke pop animation for node selection and edge focus
 export const STROKE_ANIMATION = {
@@ -66,4 +67,16 @@ export const NODE_RING = {
   INSET: 5,
   WIDTH: 1.5,
   DASH: [3, 3],
+} as const;
+
+/**
+ * Where a run has a node, drawn outside it (read by both renderers): a dashed ring while it waits
+ * in the queue or stack, a solid ink ring while it is worked on. A node the run is done with is
+ * filled pale instead, with a muted label (see `resolveNodeRunMark`).
+ */
+export const NODE_RUN_RING = {
+  GAP: 6,
+  WAITING_WIDTH: 2,
+  WAITING_DASH: [5, 5],
+  CURRENT_WIDTH: 3,
 } as const;

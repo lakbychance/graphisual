@@ -2,7 +2,7 @@
 
 > Graphisual is a free, open-source interactive graph editor and algorithm visualizer. Users draw custom graphs on a canvas and watch algorithms execute step-by-step with real-time data structure traces. Available as an installable PWA at https://graphisual.app.
 
-Graphisual supports 8 graph algorithms across traversal, pathfinding, and minimum spanning tree categories. Each algorithm runs as a generator-based step-through with adjustable speed (0.5x–4x) or manual stepping. A live trace panel shows queues, stacks, priority queues, and distance tables as they change. Graphs can be rendered in SVG, Canvas (for large graphs), or 3D (Three.js).
+Graphisual supports 11 graph algorithms across traversal, ordering, pathfinding, and minimum spanning tree categories. Each algorithm runs as a generator-based step-through with adjustable speed (0.5x–4x) or manual stepping. A live trace panel shows queues, stacks, priority queues, and distance tables as they change. Graphs can be rendered in SVG or Canvas (for large graphs).
 
 ## Graph Editor
 
@@ -13,6 +13,7 @@ Graphisual supports 8 graph algorithms across traversal, pathfinding, and minimu
 - [Breadth-First Search (BFS)](https://graphisual.app/algorithm/bfs): Layer-by-layer graph traversal using a queue, with real-time queue trace visualization
 - [Depth-First Search (DFS)](https://graphisual.app/algorithm/dfs): Recursive graph traversal using a stack, with recursion stack trace visualization
 - [Cycle Detection](https://graphisual.app/algorithm/cycle-detection): Detects cycles in directed and undirected graphs using DFS coloring
+- [Topological Sort](https://graphisual.app/algorithm/topological-sort): Orders the nodes of a DAG so every edge points forward, using Kahn's algorithm and a ready list of nodes nothing points into
 
 ## Pathfinding Algorithms
 
@@ -20,10 +21,12 @@ Graphisual supports 8 graph algorithms across traversal, pathfinding, and minimu
 - [Bellman-Ford Algorithm](https://graphisual.app/algorithm/bellman-ford): Finds shortest paths supporting negative edge weights and detects negative-weight cycles
 - [BFS Pathfinding](https://graphisual.app/algorithm/bfs-pathfinding): Finds shortest path in unweighted graphs using breadth-first search
 - [DFS Pathfinding](https://graphisual.app/algorithm/dfs-pathfinding): Finds a path between two nodes using depth-first search
+- [A* Search](https://graphisual.app/algorithm/astar): Finds shortest paths like Dijkstra's, ordering the priority queue by cost so far plus a straight-line guess of the cost left
 
 ## Minimum Spanning Tree
 
 - [Prim's Algorithm](https://graphisual.app/algorithm/prims): Builds a minimum spanning tree by greedily adding the cheapest edge from the growing tree
+- [Kruskal's Algorithm](https://graphisual.app/algorithm/kruskal): Builds a minimum spanning tree by adding edges cheapest first with union-find, skipping any that would close a loop
 
 ## Optional
 

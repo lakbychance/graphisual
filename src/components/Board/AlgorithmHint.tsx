@@ -1,4 +1,4 @@
-import { AnimatePresence, useReducedMotion } from "motion/react";
+import { AnimatePresence, useIsPresent, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { cn } from "@/lib/utils";
 
@@ -9,12 +9,18 @@ interface AlgorithmHintProps {
 
 export const AlgorithmHint = ({ text, algorithmName }: AlgorithmHintProps) => {
   const prefersReducedMotion = useReducedMotion();
+  // Once it is leaving (its exit still playing), the fits no longer keep clear of it.
+  const present = useIsPresent();
 
   return (
     <m.div
       layout
+      // Tidy's fit keeps the graph clear of it (see `fitTidied`), as a generated graph's does on a phone
+      // on its side (`fitNewGraph`, D106). Centred by its margins, not a shift, so where it is measured
+      // (its offset) is where it shows.
+      data-algorithm-hint={present ? "" : undefined}
       className={cn(
-        "fixed z-40 left-1/2 -translate-x-1/2 max-w-[calc(100vw-2rem)]",
+        "fixed z-40 inset-x-0 mx-auto w-fit max-w-[calc(100vw-2rem)]",
         // Mobile: center top
         "top-4",
         // Desktop: below toolbar

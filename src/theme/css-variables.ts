@@ -86,7 +86,7 @@ export function getNodeGradientColors(state: NodeColorState): GradientColors {
 
 /**
  * Get the edge color based on visualization state.
- * Note: Uses node-stroke for default since edge-default uses rgba which doesn't work well in 3D.
+ * Note: Uses node-stroke for default rather than edge-default, which is an rgba.
  */
 export function getEdgeColor(state: EdgeColorState): string {
   switch (state) {
@@ -100,52 +100,6 @@ export function getEdgeColor(state: EdgeColorState): string {
     default:
       return getCSSVar('--color-node-stroke');
   }
-}
-
-/**
- * Get the arrow color based on visualization state.
- * Returns darker colors for traversal/path/cycle (to differentiate from edge),
- * and node-stroke for default state (lighter than edge).
- */
-export function getEdgeArrowColor(state: EdgeColorState): string {
-  switch (state) {
-    case 'path':
-      return getCSSVar('--color-arrow-path');
-    case 'cycle':
-      return getCSSVar('--color-arrow-cycle');
-    case 'traversal':
-      return getCSSVar('--color-arrow-traversal');
-    case 'default':
-    default:
-      return getCSSVar('--color-node-stroke');
-  }
-}
-
-/**
- * Get the edge line width based on visualization state.
- */
-export function getEdgeLineWidth(state: EdgeColorState): number {
-  switch (state) {
-    case 'path':
-    case 'cycle':
-      return 3.5;
-    case 'traversal':
-      return 3;
-    case 'default':
-    default:
-      return 2.5;
-  }
-}
-
-/**
- * Get common UI colors from CSS variables.
- */
-export function getUIColors() {
-  return {
-    text: getCSSVar('--color-text'),
-    nodeStroke: getCSSVar('--color-node-stroke'),
-    paper: getCSSVar('--color-paper'),
-  };
 }
 
 // ============================================================================

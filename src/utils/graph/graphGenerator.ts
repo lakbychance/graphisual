@@ -29,7 +29,7 @@ const HALF_HEIGHT = LAYOUT_HEIGHT / 2;
 /**
  * Create an edge between two nodes
  */
-function createEdge(
+export function createEdge(
   fromNode: GraphNode,
   toNode: GraphNode,
   type: EdgeType,
@@ -288,6 +288,117 @@ export function generateCycle(nodeCount: number): GeneratedGraph {
   }
 
   return { nodes, edges, nodeCounter: nodeCount };
+}
+
+/**
+ * A ring of six with a two-node dead-end tail hanging below it, for cycle detection (centered at
+ * origin, narrow enough for a phone). From any node on the ring, the search walks into the tail
+ * first, backs up out of it, and only then comes round to the edge that closes the loop.
+ */
+export function generateCycleWithDeadEnd(): GeneratedGraph {
+  const ring = 6;
+  const positions = circularLayout(ring, 0, -115, 130);
+  // The tail drops straight down from node 4, the bottom of the ring.
+  const bottom = positions[3];
+  positions.push({ x: bottom.x, y: bottom.y + 105 }, { x: bottom.x, y: bottom.y + 210 });
+
+  const nodes: GraphNode[] = positions.map((p, i) => ({ id: i + 1, x: p.x, y: p.y, r: NODE.RADIUS }));
+  const edges = new Map<number, GraphEdge[]>(nodes.map((n) => [n.id, []]));
+
+  // The tail's first edge goes into node 4's list before the ring's edges, so the search tries it first.
+  addEdgeToMap(edges, nodes[3], nodes[ring], EDGE_TYPE.UNDIRECTED);
+  for (let i = 0; i < ring; i++) addEdgeToMap(edges, nodes[i], nodes[(i + 1) % ring], EDGE_TYPE.UNDIRECTED);
+  addEdgeToMap(edges, nodes[ring], nodes[ring + 1], EDGE_TYPE.UNDIRECTED);
+
+  return { nodes, edges, nodeCounter: nodes.length };
+}
+
+/**
+ * A small DAG for topological sort, lettered A to F in three columns, every edge pointing rightwards
+ * (centered at origin, narrow enough for a phone). A and B are ready from the start, and a tie comes
+ * up again after nearly every node is placed, so there is often more than one right next node.
+ */
+export function generateTopologicalDag(): GeneratedGraph {
+  return graphFromSpec({
+    nodes: [
+      { x: -170, y: -95, label: "A" },
+      { x: -170, y: 95, label: "B" },
+      { x: 0, y: -95, label: "C" },
+      { x: 0, y: 95, label: "D" },
+      { x: 170, y: -95, label: "E" },
+      { x: 170, y: 95, label: "F" },
+    ],
+    edges: [
+      { from: 0, to: 2, weight: 1, directed: true },
+      { from: 0, to: 3, weight: 1, directed: true },
+      { from: 1, to: 3, weight: 1, directed: true },
+      { from: 2, to: 4, weight: 1, directed: true },
+      { from: 3, to: 4, weight: 1, directed: true },
+      { from: 3, to: 5, weight: 1, directed: true },
+    ],
+  });
+}
+
+/**
+ * A small weighted undirected graph for Kruskal's, lettered A to F in three columns of two (centered
+ * at origin, narrow enough for a phone), no edge crossing another. Two edges tie at 3, and an edge at
+ * 5 comes up after its ends are joined, so the run skips one before it is done (weights from 2, as
+ * the canvas leaves a weight of 1 unwritten).
+ */
+export function generateKruskalGraph(): GeneratedGraph {
+  return graphFromSpec({
+    nodes: [
+      { x: -170, y: -95, label: "A" },
+      { x: 0, y: -95, label: "B" },
+      { x: -170, y: 95, label: "C" },
+      { x: 170, y: -95, label: "D" },
+      { x: 0, y: 95, label: "E" },
+      { x: 170, y: 95, label: "F" },
+    ],
+    edges: [
+      { from: 0, to: 1, weight: 5, directed: false },
+      { from: 0, to: 2, weight: 3, directed: false },
+      { from: 2, to: 1, weight: 2, directed: false },
+      { from: 1, to: 3, weight: 6, directed: false },
+      { from: 2, to: 4, weight: 10, directed: false },
+      { from: 3, to: 4, weight: 3, directed: false },
+      { from: 3, to: 5, weight: 4, directed: false },
+      { from: 4, to: 5, weight: 7, directed: false },
+    ],
+  });
+}
+
+/**
+ * A small weighted undirected graph for A*, lettered A to G (centered at origin): the start A, with B
+ * and C behind it on the left, D and E ahead, then F and the target G on the right. Weights follow
+ * the lengths, so the guesses matter: B and C are nearest the start but lead away from G, so A*
+ * never takes them while Dijkstra's does (A* settles 5 nodes, Dijkstra's 7). D and E tie, and F, the
+ * node that looks closest to G, waits behind E (weights from 2, as the canvas leaves a weight of 1
+ * unwritten).
+ */
+export function generateAStarGraph(): GeneratedGraph {
+  return graphFromSpec({
+    nodes: [
+      { x: -120, y: 0, label: "A" },
+      { x: -240, y: -120, label: "B" },
+      { x: -240, y: 120, label: "C" },
+      { x: 0, y: -120, label: "D" },
+      { x: 0, y: 120, label: "E" },
+      { x: 120, y: 0, label: "F" },
+      { x: 240, y: 0, label: "G" },
+    ],
+    edges: [
+      { from: 0, to: 1, weight: 3, directed: false },
+      { from: 0, to: 2, weight: 3, directed: false },
+      { from: 0, to: 3, weight: 4, directed: false },
+      { from: 0, to: 4, weight: 4, directed: false },
+      { from: 1, to: 3, weight: 7, directed: false },
+      { from: 2, to: 4, weight: 7, directed: false },
+      { from: 3, to: 5, weight: 4, directed: false },
+      { from: 4, to: 5, weight: 3, directed: false },
+      { from: 5, to: 6, weight: 3, directed: false },
+    ],
+  });
 }
 
 /**
@@ -552,8 +663,11 @@ export function generateWeighted(): GeneratedGraph {
       y: positions[i].y,
       r: NODE.RADIUS,
     });
-    edges.set(id, []);
   }
+  // Algorithms read the edges node by node in this order. Node 6 comes late, so when Bellman-Ford
+  // finds the cheaper road through 6 to 7, 7's own roads were already checked that round: the
+  // improvement takes a second round to pass on, as it would on most real graphs.
+  for (const id of [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 6, 12]) edges.set(id, []);
 
   // Define edges with carefully chosen weights
   // Structure: [fromIdx, toIdx, weight]

@@ -11,19 +11,44 @@ import { persist } from "zustand/middleware";
 import { THEME, type Theme } from "@/theme/constants";
 import { STORE_NAME } from "../constants/store";
 
-export type RenderMode = 'svg' | 'canvas' | '3d';
+export type RenderMode = 'svg' | 'canvas';
+
+const RENDER_MODES: readonly string[] = ['svg', 'canvas'] satisfies RenderMode[];
+
+/**
+ * The settings as stored, made safe to load. A view that no longer exists (the 3D view, D75) or any
+ * other unknown value opens the standard view rather than nothing.
+ */
+function readStoredSettings<T>(stored: T): T {
+  if (!stored || typeof stored !== 'object') return stored;
+  const { renderMode } = stored as { renderMode?: unknown };
+  if (renderMode === undefined || (typeof renderMode === 'string' && RENDER_MODES.includes(renderMode))) return stored;
+  return { ...stored, renderMode: 'svg' };
+}
+
+/** The page the run's notebook shows under the step's sentence. */
+export type NotebookPage = 'code' | 'state' | 'storage';
+
+/** How the storage views show the graph: as an adjacency list or an adjacency matrix. */
+export type StorageForm = 'list' | 'matrix';
 
 interface SettingsState {
   theme: Theme;
   renderMode: RenderMode;
   /** Synthesised press sounds for controls (each theme has its own kit). */
   soundEnabled: boolean;
+  /** The notebook page the learner last chose, kept across steps and runs. */
+  notebookPage: NotebookPage;
+  /** The storage view the learner last chose (in the notebook and the edge list panel alike). */
+  storageForm: StorageForm;
 }
 
 interface SettingsActions {
   setTheme: (theme: Theme) => void;
   setRenderMode: (mode: RenderMode) => void;
   setSoundEnabled: (enabled: boolean) => void;
+  setNotebookPage: (page: NotebookPage) => void;
+  setStorageForm: (form: StorageForm) => void;
 }
 
 type SettingsStore = SettingsState & SettingsActions;
@@ -35,6 +60,8 @@ export const useSettingsStore = create<SettingsStore>()(
       theme: THEME.SYSTEM,
       renderMode: 'svg' as RenderMode,
       soundEnabled: true,
+      notebookPage: 'code' as NotebookPage,
+      storageForm: 'list' as StorageForm,
 
       // Actions
       setTheme: (theme) => {
@@ -46,9 +73,16 @@ export const useSettingsStore = create<SettingsStore>()(
       setSoundEnabled: (soundEnabled) => {
         set({ soundEnabled });
       },
+      setNotebookPage: (notebookPage) => {
+        set({ notebookPage });
+      },
+      setStorageForm: (storageForm) => {
+        set({ storageForm });
+      },
     }),
     {
       name: STORE_NAME.SETTINGS,
+      merge: (stored, current) => ({ ...current, ...readStoredSettings(stored as Partial<SettingsState>) }),
     }
   )
 );

@@ -1,14 +1,16 @@
 import { useCallback } from "react";
-import { toast } from "sonner";
 import { useGraphStore } from "../store/graphStore";
-import { algorithmRegistry, AlgorithmAdapter, AlgorithmInput, EdgeInfo } from "../algorithms";
-import { hasNegativeWeights, ALGORITHMS_NO_NEGATIVE_WEIGHTS } from "../utils/graph/graphUtils";
-import { VisualizationState } from "../constants/visualization";
-import { type EdgeType } from "../constants/graph";
+import { algorithmRegistry, AlgorithmAdapter } from "../algorithms";
+import { VisualizationMode, VisualizationState } from "../constants/visualization";
+import { buildRun } from "../utils/visualization/buildRun";
+import { sayProblem } from "../utils/visualization/sayProblem";
 import { useAppHaptics } from "./useAppHaptics";
+import { phoneNodeLimit } from "./useMediaQuery";
 
 interface UseVisualizationExecutionReturn {
   runAlgorithm: (startNodeId: number, endNodeId?: number) => void;
+  /** Starts the selected algorithm on the whole graph, for one that needs no node tapped (`startsOnPick`, D80). */
+  startOnPick: () => void;
   currentAlgorithm: AlgorithmAdapter | undefined;
   isVisualizing: boolean;
   visualizationInput: { startNodeId: number; endNodeId: number } | null;
@@ -18,9 +20,10 @@ interface UseVisualizationExecutionReturn {
 /**
  * Starts a visualization run for the selected algorithm.
  *
- * Both modes share one pipeline: the algorithm runs once and produces the step list,
- * the store holds it, and `useAutoPlay` advances through it (from the start in auto
- * mode, on Play in manual mode).
+ * Both modes share one pipeline: the algorithm runs once and reports its events, the
+ * store holds them as a run of steps (one change each), and `useAutoPlay` advances through it
+ * (from the start in auto mode, on Play in manual mode). A run the adapter refuses
+ * (no route, no cycle, ...) shows its message instead, and the algorithm is put down.
  */
 export function useVisualizationExecution(): UseVisualizationExecutionReturn {
   const haptics = useAppHaptics();
@@ -34,46 +37,41 @@ export function useVisualizationExecution(): UseVisualizationExecutionReturn {
     : undefined;
 
   const runAlgorithm = useCallback((startNodeId: number, endNodeId?: number) => {
-    if (!currentAlgorithm) return;
-    const { data, resetVisualization, selectNode, startVisualization } = useGraphStore.getState();
-    const { id, name } = currentAlgorithm.metadata;
+    const { data, visualization, resetVisualization, selectNode, startVisualization } = useGraphStore.getState();
+    // The algorithm selected now: picking one from the menu starts it in the same moment (D80).
+    const algorithm = algorithmRegistry.get(visualization.algorithm?.key ?? "");
+    if (!algorithm) return;
+    const stepMode = visualization.mode === VisualizationMode.MANUAL;
+    const built = buildRun(algorithm.metadata.id, data.nodes, data.edges, startNodeId, endNodeId, { stepMode, nodeLimit: phoneNodeLimit() });
+    if (!built) return;
 
-    if (ALGORITHMS_NO_NEGATIVE_WEIGHTS.has(id) && hasNegativeWeights(data.edges)) {
-      toast.warning(`${name} doesn't support negative edge weights. Use Bellman-Ford instead.`);
+    if ("problem" in built) {
       resetVisualization();
-      return;
-    }
-
-    const adjacencyList = new Map<number, EdgeInfo[]>();
-    data.edges.forEach((edgeList, nodeId) => {
-      adjacencyList.set(nodeId, (edgeList || []).map((e) => ({
-        from: e.from,
-        to: e.to,
-        weight: e.weight,
-        type: e.type as EdgeType,
-      })));
-    });
-    const input: AlgorithmInput = {
-      adjacencyList,
-      nodes: data.nodes.map((n) => ({ id: n.id })),
-      startNodeId,
-      endNodeId,
-    };
-
-    const { error, steps } = currentAlgorithm.execute(input);
-    if (error) {
-      toast.error(error);
-      haptics.error();
-      resetVisualization();
+      // The graph lacks a fact the algorithm needs (the toast names it and the canvas lights it), or the run found nothing.
+      sayProblem(built);
+      if (built.severity === "error") haptics.error();
       return;
     }
 
     selectNode(null);
-    startVisualization(steps);
-  }, [currentAlgorithm, haptics]);
+    startVisualization(built.run);
+  }, [haptics]);
+
+  // Any node will do as the start: the algorithm works on the whole graph. With none, it is put down with a note.
+  const startOnPick = useCallback(() => {
+    const { data, resetVisualization } = useGraphStore.getState();
+    const first = data.nodes[0];
+    if (first) {
+      runAlgorithm(first.id);
+      return;
+    }
+    resetVisualization();
+    sayProblem({ problem: "Add some nodes first", severity: "warning" });
+  }, [runAlgorithm]);
 
   return {
     runAlgorithm,
+    startOnPick,
     currentAlgorithm,
     isVisualizing,
     visualizationInput,

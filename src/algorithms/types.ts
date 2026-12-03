@@ -6,11 +6,9 @@
  */
 
 import type React from "react";
-import { StepType } from "../constants/visualization";
 import { type EdgeType } from "../constants/graph";
-
-// Re-export StepType for convenience
-export { StepType };
+import type { AlgorithmEvent, ChoicePolicy } from "./engine/events";
+import type { Evidence, Need } from "./facts";
 
 /**
  * Categories of graph algorithms.
@@ -45,6 +43,14 @@ export interface AlgorithmInput {
  */
 export interface NodeInfo {
   id: number;
+  /** The node's name on the canvas, when it has one (it is named by its number otherwise). */
+  label?: string;
+  /**
+   * Where the node sits, as a link carries the graph (see `buildRun`), for algorithms that read the
+   * layout (A*'s guesses). Absent in graphs made without one.
+   */
+  x?: number;
+  y?: number;
 }
 
 /**
@@ -59,17 +65,6 @@ export interface EdgeInfo {
   weight: number;
   /** Edge type */
   type: EdgeType;
-}
-
-/**
- * Edge reference in algorithm results.
- * Uses simple from/to pairs that the core maps back to full edges.
- */
-export interface EdgeRef {
-  /** Source node ID (-1 indicates start/root with no parent) */
-  from: number;
-  /** Target node ID */
-  to: number;
 }
 
 /**
@@ -88,7 +83,7 @@ export interface DataStructureState {
 }
 
 /**
- * Trace information for a single algorithm step.
+ * What the trace panel shows for one step.
  * Provides human-readable context about what the algorithm is doing.
  */
 export interface StepTrace {
@@ -96,36 +91,6 @@ export interface StepTrace {
   message: string;
   /** Optional data structure state to visualize */
   dataStructure?: DataStructureState;
-}
-
-/**
- * A single step yielded by an algorithm generator.
- * Used for step-through visualization mode.
- */
-export interface AlgorithmStep {
-  /** Step type: StepType.VISIT for traversal, StepType.RESULT for final path edges */
-  type: StepType;
-  /** The edge being visualized in this step */
-  edge: EdgeRef;
-  /** Optional trace for this step (shown in trace panel) */
-  trace?: StepTrace;
-}
-
-/**
- * Generator type for step-through algorithm execution.
- * Yields one step at a time for manual stepping.
- */
-export type AlgorithmGenerator = Generator<AlgorithmStep, void, undefined>;
-
-/**
- * Result returned by algorithm execution.
- * The visualization plays `steps` and refuses to start on `error`.
- */
-export interface AlgorithmResult {
-  /** Every step the run produced, in order (empty if the run could not start) */
-  steps: AlgorithmStep[];
-  /** Error message if algorithm cannot run on this graph */
-  error?: string;
 }
 
 /**
@@ -143,15 +108,21 @@ export interface AlgorithmMetadata {
   tagline: string;
   /** Icon component for algorithm picker */
   icon: React.ComponentType<{ className?: string }>;
-  /** Hints shown for each input step (no full stops) */
+  /** Hints shown for each input step (no full stops); none for an algorithm that starts on pick */
   inputStepHints: string[];
+  /**
+   * The algorithm works on the whole graph, so it needs no node tapped: picking it from the menu
+   * starts its run (D80), and a step link carries no start node for it. Its input's `startNodeId` is
+   * any node of the graph, and changes nothing.
+   */
+  startsOnPick?: true;
 }
 
 /**
  * The Algorithm Adapter Interface.
  *
- * Contributors implement this interface to add new algorithms.
- * Each adapter is a self-contained module with metadata and execution logic.
+ * Contributors implement this interface to add new algorithms. An adapter reports what the
+ * algorithm does as events (see `engine/events.ts`); the app plays them one step (one change) at a time.
  *
  * @example
  * ```typescript
@@ -164,11 +135,11 @@ export interface AlgorithmMetadata {
  *     icon: MyIcon,
  *     inputStepHints: ['Select a start node'],
  *   },
- *   generator: function* (input) {
- *     yield { type: StepType.VISIT, edge: { from: -1, to: input.startNodeId } };
- *     // ... yield one step per highlighted edge ...
- *   },
- *   execute: (input) => ({ steps: [...myAdapter.generator(input)] }),
+ *   pseudocode: ['visit(source)'],
+ *   events: (input) => [
+ *     { type: 'settle', node: input.startNodeId, line: 0, group: 1 },
+ *     // ... one event per thing the algorithm does, then its answer ...
+ *   ],
  * };
  *
  * export default myAdapter;
@@ -177,8 +148,24 @@ export interface AlgorithmMetadata {
 export interface AlgorithmAdapter {
   /** Metadata for registration and UI */
   metadata: AlgorithmMetadata;
-  /** Yields the visualization steps in order. `execute` is built on top of this. */
-  generator: (input: AlgorithmInput) => AlgorithmGenerator;
-  /** Runs the algorithm once and returns its steps plus validation (`error`). */
-  execute: (input: AlgorithmInput) => AlgorithmResult;
+  /** Pseudocode lines that events point at. */
+  pseudocode: string[];
+  /**
+   * Reports what the algorithm did, event by event. Where it could go more than one way it reports a
+   * `decide` event and goes the way `choose` picks (the first option when no policy is given, see
+   * `engine/choices.ts`). An algorithm that never has a choice ignores `choose`.
+   */
+  events: (input: AlgorithmInput, choose?: ChoicePolicy) => AlgorithmEvent[];
+  /**
+   * Why the app will not play this run, if it will not: the message it shows instead (node ids
+   * marked with `nid`). Called with the run's events.
+   */
+  refusal?: (events: AlgorithmEvent[], input: AlgorithmInput) => string | undefined;
+  /** What the refusal points at, to light on the canvas while its message shows (see `showEvidence`). */
+  refusalEvidence?: (events: AlgorithmEvent[]) => Evidence | undefined;
+  /**
+   * Graph facts the algorithm needs (see `facts.ts`): on a graph without one the app does not run
+   * it, and says which fact is missing and which edge shows it (`unmetNeed`).
+   */
+  needs?: Need[];
 }

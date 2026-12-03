@@ -12,7 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useShallow } from "zustand/shallow";
-import { useGraphStore, selectIsInStepMode } from "../../store/graphStore";
+import { useGraphStore, selectIsAwaitingPick, selectIsInStepMode } from "../../store/graphStore";
 import { useSpringViewport } from "../../hooks/useSpringViewport";
 import { useVisualizationExecution } from "../../hooks/useVisualizationExecution";
 import { useAlgorithmNodeClick } from "../../hooks/useAlgorithmNodeClick";
@@ -24,6 +24,7 @@ import { useElementDimensions } from "../../hooks/useElementDimensions";
 import { useCanvasColorState } from "../../hooks/useCanvasColorState";
 import { useCanvasInteractions } from "../../hooks/useCanvasInteractions";
 import { useCanvasRenderLoop } from "../../hooks/useCanvasRenderLoop";
+import { useRunMarks } from "../Graph/RunMarks";
 import { useNodeLabelEdit } from "../../hooks/useNodeLabelEdit";
 import { EdgePopup } from "../Graph/EdgePopup";
 import { useSettingsStore } from "../../store/settingsStore";
@@ -141,12 +142,15 @@ export function CanvasGraph({ ref }: { ref?: Ref<CanvasGraphHandle> }) {
   });
 
   // Color state for visualization
-  const { getNodeColorState, getEdgeColorState, isEdgeFocused } = useCanvasColorState({
+  const { getNodeColorState, getNodeRunMark, getEdgeColorState, isEdgeFocused } = useCanvasColorState({
     visualizationInput,
     visualizationTrace,
     focusedEdge,
     edges,
   });
+
+  // A run's values, parent links and this step's edge (only during a run)
+  const runMarks = useRunMarks()?.marks ?? null;
 
   // Interactions (drag state machine, pointer handlers, hover detection)
   const {
@@ -205,8 +209,10 @@ export function CanvasGraph({ ref }: { ref?: Ref<CanvasGraphHandle> }) {
     previewEdge,
     selectionBox,
     getNodeColorState,
+    getNodeRunMark,
     getEdgeColorState,
     isEdgeFocused,
+    runMarks,
     currentAlgorithm,
     isVisualizing,
     theme,
@@ -238,12 +244,15 @@ export function CanvasGraph({ ref }: { ref?: Ref<CanvasGraphHandle> }) {
   const handleReverseEdge = useGraphStore((state) => state.reverseEdge);
   const handleDeleteEdge = useGraphStore((state) => state.deleteEdge);
 
+  const awaitingPick = useGraphStore(selectIsAwaitingPick);
+
   // Compute cursor
   const getCursor = () => {
     const interactionCursor = getCursorStyle();
     if (interactionCursor) return interactionCursor;
     if (hoveredEdge) return 'pointer';
-    if (hoveredNodeId !== null) return 'default';
+    // A node can be picked while Run it waits for the learner.
+    if (hoveredNodeId !== null) return awaitingPick ? 'pointer' : 'default';
     return 'crosshair';
   };
 

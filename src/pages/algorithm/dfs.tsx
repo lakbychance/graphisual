@@ -15,13 +15,13 @@ export const meta = {
     description: "Visualize Depth-First Search step by step. Build a graph, pick a starting node, and watch DFS dive deep into each branch before backtracking.",
     url: `${BASE_URL}/algorithm/dfs`,
     aboutName: "Depth-first search",
-    aboutDescription: "A graph traversal algorithm that explores as far as possible along each branch before backtracking, using a stack to track the current path.",
+    aboutDescription: "A graph traversal algorithm that explores as far as possible along each branch before backtracking, keeping the nodes still to visit on a stack.",
     sameAs: "https://en.wikipedia.org/wiki/Depth-first_search",
     datePublished: "2026-02-15",
     faq: [
-      { question: "What is Depth-First Search?", answer: "Depth-First Search (DFS) is a graph traversal algorithm that explores as far as possible along each branch before backtracking. It uses a stack (or recursion) to track the current path and visits every reachable node exactly once." },
-      { question: "What is the time complexity of DFS?", answer: "DFS runs in O(V + E) time, where V is the number of vertices and E is the number of edges. It visits each vertex and edge exactly once." },
-      { question: "Is DFS or BFS better?", answer: "Neither is universally better — it depends on the problem. DFS uses less memory and is better for deep graphs, topological sorting, and cycle detection. BFS is better for finding shortest paths in unweighted graphs and level-order exploration." },
+      { question: "What is Depth-First Search?", answer: "Depth-First Search (DFS) is a graph traversal algorithm that explores as far as possible along each branch before backtracking. It keeps the nodes still to visit on a stack (or uses recursion) and visits every reachable node exactly once." },
+      { question: "What is the time complexity of DFS?", answer: "DFS runs in O(V + E) time, where V is the number of vertices and E is the number of edges. Each vertex is visited at most once, and each edge is checked once from each end it leaves from: once for a one-way edge, twice for a two-way edge." },
+      { question: "Is DFS or BFS better?", answer: "Neither is universally better — it depends on the problem. DFS suits deep graphs, topological sorting, and cycle detection. Each can hold up to one entry per node in its stack or queue, so neither saves memory in general. BFS is better for finding shortest paths in unweighted graphs and level-order exploration." },
       { question: "Does DFS find the shortest path?", answer: "No. DFS finds a path but not necessarily the shortest one. It explores deeply along each branch, so it may find a longer path before a shorter one. Use BFS for shortest paths in unweighted graphs." },
     ],
   }),
@@ -38,11 +38,11 @@ export default function DfsPage() {
           "DFS is fundamental in computer science and forms the basis for many other algorithms including topological sorting, cycle detection, and finding connected components. It was first investigated by Charles Pierre Trémaux as a strategy for solving mazes.",
         ],
         steps: [
-          "Start at the source node and mark it as visited",
-          "Push the source node onto the stack",
-          "Pop the top node from the stack",
-          "Visit an unvisited neighbor of the current node and push it onto the stack",
-          "If no unvisited neighbors remain, backtrack by popping the stack",
+          "Start with the source node on the stack and nothing visited yet",
+          "Pop the top node from the stack and mark it as visited",
+          "Go through its neighbors from last to first and push each one not yet visited, so the first neighbor ends up on top",
+          "A neighbor already waiting on the stack moves to the top instead of going on twice",
+          "A node is done once every node it pushed is done, and the search backs up to the node before it",
           "Repeat until the stack is empty",
         ],
       }}
@@ -52,9 +52,9 @@ export default function DfsPage() {
         { text: "Connected components — finding isolated groups in a network" },
       ]}
       faq={[
-        { question: "What is Depth-First Search?", answer: "Depth-First Search (DFS) is a graph traversal algorithm that explores as far as possible along each branch before backtracking. It uses a stack (or recursion) to track the current path and visits every reachable node exactly once." },
-        { question: "What is the time complexity of DFS?", answer: "DFS runs in O(V + E) time, where V is the number of vertices and E is the number of edges. It visits each vertex and edge exactly once." },
-        { question: "Is DFS or BFS better?", answer: "Neither is universally better — it depends on the problem. DFS uses less memory and is better for deep graphs, topological sorting, and cycle detection. BFS is better for finding shortest paths in unweighted graphs and level-order exploration." },
+        { question: "What is Depth-First Search?", answer: "Depth-First Search (DFS) is a graph traversal algorithm that explores as far as possible along each branch before backtracking. It keeps the nodes still to visit on a stack (or uses recursion) and visits every reachable node exactly once." },
+        { question: "What is the time complexity of DFS?", answer: "DFS runs in O(V + E) time, where V is the number of vertices and E is the number of edges. Each vertex is visited at most once, and each edge is checked once from each end it leaves from: once for a one-way edge, twice for a two-way edge." },
+        { question: "Is DFS or BFS better?", answer: "Neither is universally better — it depends on the problem. DFS suits deep graphs, topological sorting, and cycle detection. Each can hold up to one entry per node in its stack or queue, so neither saves memory in general. BFS is better for finding shortest paths in unweighted graphs and level-order exploration." },
         { question: "Does DFS find the shortest path?", answer: "No. DFS finds a path but not necessarily the shortest one. It explores deeply along each branch, so it may find a longer path before a shorter one. Use BFS for shortest paths in unweighted graphs." },
       ]}
     />

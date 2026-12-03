@@ -1,4 +1,4 @@
-import { useRef, useCallback, useEffect, useMemo, useImperativeHandle, type Ref } from "react";
+import { useRef, useCallback, useEffect, useMemo, useImperativeHandle, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { Node } from "../Graph/Node/Node";
 import { NodeEdges } from "./NodeEdges";
@@ -27,18 +27,30 @@ import { GridBackground } from "./GridBackground";
 import { DragPreviewEdge } from "./DragPreviewEdge";
 import { dragNode, nodesMoving, releaseNode, setGraphSurface } from "@/physics/graphMotion";
 import { LeavingLayer } from "./LeavingLayer";
+import { APP_MARKS, markLayers, useRunMarks } from "./RunMarks";
 
 export interface GraphHandle {
   getSvgElement: () => SVGSVGElement | null;
 }
 
-export function Graph({ ref }: { ref?: Ref<GraphHandle> }) {
+/**
+ * Extra drawing inside the graph's SVG, in graph coordinates: `under` sits above the edges and
+ * below the nodes, `over` above the nodes. Without them, a run's marks are drawn there (`RunMarks`);
+ * the rework lab passes its own, so each of its variants chooses what it shows.
+ */
+export interface GraphLayers {
+  under?: ReactNode;
+  over?: ReactNode;
+}
+
+export function Graph({ ref, layers }: { ref?: Ref<GraphHandle>; layers?: GraphLayers }) {
   const haptics = useAppHaptics();
   // Subscribe to stacking order for rendering - determines z-order of nodes
   const orderedNodeIds = useGraphStore(
     useShallow((state) => [...state.data.stackingOrder])
   );
   const nodes = useGraphStore(useShallow((state) => state.data.nodes));
+  const edges = useGraphStore((state) => state.data.edges);
   const hasSelectedNodes = useGraphStore((state) => state.selection.nodeIds.size > 0);
   const selectedEdge = useGraphStore((state) => state.selection.edge);
   const zoomTarget = useGraphStore((state) => state.viewport.zoom);
@@ -193,9 +205,9 @@ export function Graph({ ref }: { ref?: Ref<GraphHandle> }) {
     const target = event.target as SVGSVGElement;
     const isNode = target.tagName === "circle";
 
-    // Algorithm mode - delegate to shared hook (body click only, not hit area ring)
-    if (currentAlgorithm && isNode && !isVisualizing && !target.id.startsWith("hit-")) {
-      const nodeId = parseInt(target.id);
+    // Algorithm mode - delegate to shared hook (body click only, not hit area ring); during a run it picks in Run it (the ring too)
+    if (currentAlgorithm && isNode && (isVisualizing || !target.id.startsWith("hit-"))) {
+      const nodeId = parseInt(target.id.replace(/^hit-/, ""));
       handleNodeClick(nodeId);
       return;
     }
@@ -214,8 +226,7 @@ export function Graph({ ref }: { ref?: Ref<GraphHandle> }) {
     // Create node on empty canvas (not during visualization or algorithm selection or box selection)
     if (!isNode && !hasSelectedNodes && !isDraggingEdge.current && !isDraggingCanvas.current && !isBoxSelecting.current && !isVisualizing && !currentAlgorithm) {
       const { x, y } = screenToSvgCoords(event.clientX, event.clientY);
-      addNode(x, y);
-      haptics.medium();
+      if (addNode(x, y)) haptics.medium();
     }
   }, [currentAlgorithm, isVisualizing, handleNodeClick, hasSelectedNodes, screenToSvgCoords, selectNode, addNode, isDraggingEdge, isDraggingCanvas, isBoxSelecting, setVisualizationAlgorithm, haptics]);
 
@@ -242,6 +253,13 @@ export function Graph({ ref }: { ref?: Ref<GraphHandle> }) {
     isVisualizing,
     onLabelEdit: handleLabelEdit,
   });
+
+  // A run's values, parent links and this step's edge (only during a run).
+  const runMarks = useRunMarks(!layers);
+  const drawn = layers ?? (runMarks ? markLayers({
+    step: runMarks.index, valued: runMarks.marks.valued, badges: runMarks.marks.nodes, marks: runMarks.marks.edges,
+    nodes, edges, options: APP_MARKS, zoom,
+  }) : undefined);
 
   // Hide content until viewBox is ready to prevent flicker on mount
   const isReady = viewBox !== undefined;
@@ -287,6 +305,8 @@ export function Graph({ ref }: { ref?: Ref<GraphHandle> }) {
         {/* Deleted nodes fading out and their edges recoiling; under the live nodes */}
         <LeavingLayer />
 
+        {drawn?.under}
+
         {/* Nodes layer - orderedNodeIds determines z-order (last = top) */}
         {orderedNodeIds.map((nodeId) => (
           <Node
@@ -304,6 +324,8 @@ export function Graph({ ref }: { ref?: Ref<GraphHandle> }) {
             onLabelEdit={handleLabelEdit}
           />
         ))}
+
+        {drawn?.over}
 
         {/* Box selection rectangle - uses same accent color as selected nodes */}
         {selectionBox && (

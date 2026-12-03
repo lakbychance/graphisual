@@ -1,0 +1,355 @@
+/* The notebook (Notebook.tsx). Colours come from theme tokens only. */
+
+/*
+ * Where the app docks it (`data-place`): on desktop a side panel under the toolbar, clear of the
+ * settings in the corner; in a short window (a phone on its side) a side panel the full height; on an
+ * upright phone a sheet along the bottom (`NotebookSheet`), whose height is set as it opens and closes
+ * and glides there (at once with reduced motion, or under a dragging finger).
+ */
+.nb-dock {
+  position: fixed;
+  z-index: 40;
+  top: 5.5rem;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 3.75rem);
+  width: 360px;
+}
+.nb-dock[data-place="full-side"] {
+  top: max(0.75rem, env(safe-area-inset-top));
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  width: min(340px, 55vw);
+}
+.nb-dock[data-place="sheet"] {
+  top: auto;
+  left: max(1rem, env(safe-area-inset-left));
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  width: auto;
+  transition: height 0.24s var(--ease-out);
+}
+.nb-dock[data-dragging] { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .nb-dock[data-place="sheet"] { transition: none; }
+}
+
+.nb {
+  height: 100%;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* When the window is too short for everything, the notebook scrolls inside itself. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nb-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.nb-head .gs-label { padding-left: 2px; }
+/* The algorithm's name, and Watch / Run it at the far end of the same line. */
+.nb-head-row { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
+/* Copy link, then Watch / Run it. */
+.nb-head-keys { display: flex; align-items: center; gap: 4px; }
+
+/* ------------------------------------------------------------------ run it */
+
+/*
+ * The learner's turn, under the step's sentence: the question, then what the last pick or answer
+ * got back. Calm
+ * throughout: a wrong pick reads in the text colour, set off only by a rule, never alarm red.
+ */
+.nb-turn {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-interactive-hover);
+}
+.nb-turn[data-waiting] { box-shadow: inset 3px 0 0 var(--color-state-current); }
+.nb-turn-words { display: flex; flex-direction: column; gap: 4px; }
+.nb-turn-words p { margin: 0; text-wrap: pretty; }
+.nb-turn-ask { font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--color-text); }
+.nb-turn-how { font-size: 12.5px; color: var(--color-text-muted); }
+.nb-turn-yes { font-size: 13.5px; line-height: 1.4; color: var(--color-text-muted); }
+.nb-turn-miss,
+.nb-turn-hint {
+  margin-top: 4px !important;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-divider);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-text);
+}
+/* Bellman-Ford's reply to a wrong or skipped answer stands alone, with no question above it to set it off from. */
+.nb-turn-words > .nb-turn-miss:first-child { border-top: 0; padding-top: 0; margin-top: 0 !important; }
+.nb-turn-hint { border-top: 0; padding-top: 0; margin-top: 0 !important; color: var(--color-text-muted); font-size: 13.5px; }
+.nb-turn-foot { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -2px -6px -4px 0; }
+.nb-turn-foot .nb-turn-how { margin: 0; text-wrap: balance; }
+.nb-turn-keys { flex: none; display: flex; gap: 2px; }
+
+/* Bellman-Ford's Yes / No, side by side under its question (Skip at the far end of the row). */
+.nb-answer { display: flex; gap: 6px; }
+.nb-answer .gs-button { min-width: 64px; }
+
+/* Keys to pick a node with the keyboard: out of sight until one of them has focus. */
+.nb-pick { display: flex; flex-wrap: wrap; gap: 4px; }
+.nb-pick:not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.nb-pick-key {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+.nb-pick-key:hover { background: var(--color-surface-hover); }
+.nb-pick-key:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
+
+.nb-words {
+  flex: none;
+  margin: 0;
+  min-height: 4.4em;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--color-text);
+  text-wrap: pretty;
+}
+.nb-muted { margin: 0; font-size: 13px; color: var(--color-text-muted); }
+
+.nb-tabs { flex: 1 1 0; gap: 10px; }
+/* Code / State, and on phones Copy link at the far end. */
+.nb-tabs-row { display: flex; align-items: center; gap: 6px; }
+.nb-tabs-row > .gs-tabs-list { flex: 1 1 auto; min-width: 0; }
+/* The link to copy by hand, in the popover the clipboard's refusal opens. */
+.nb-share { display: flex; flex-direction: column; gap: 8px; }
+.nb-share-link { width: 100%; font-family: var(--font-mono); font-size: 12px; }
+/* Room for a few lines at least, so the lit line or the changed row always shows whole. */
+.nb-page { flex: 1 1 0; min-height: 96px; overflow: auto; overscroll-behavior: contain; }
+
+/* The storage page scrolls inside its view, below the List / Matrix switch (see storage.css). */
+.nb-storage { overflow: hidden; }
+
+/* ------------------------------------------------------------------ code */
+
+.nb-code {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.nb-code li {
+  display: flex;
+  gap: 10px;
+  padding: 0 8px;
+  border-radius: var(--radius-xs);
+  color: var(--color-text-muted);
+  white-space: pre-wrap;
+}
+.nb-code li[data-lit] {
+  color: var(--color-text);
+  background: var(--color-interactive-hover);
+  box-shadow: inset 3px 0 0 var(--color-state-change);
+}
+.nb-code code { font: inherit; }
+.nb-code-no {
+  flex: none;
+  min-width: 1.4em;
+  text-align: right;
+  opacity: 0.6;
+  user-select: none;
+}
+
+/* ----------------------------------------------------------------- state */
+
+.nb-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.nb-table th {
+  /* The header stays pinned while the rows scroll. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel-bg-solid);
+  text-align: left;
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--color-divider);
+}
+.nb-table td { padding: 5px 8px; border-bottom: 1px solid var(--color-divider); }
+.nb-table tr[data-role="unseen"] td { color: var(--color-text-muted); }
+.nb-table tr[data-changed] td { background: var(--color-interactive-hover); }
+/* Kruskal's: an edge it skipped reads quieter. */
+.nb-table tr[data-skipped] td { color: var(--color-text-muted); }
+.nb-table tr[data-changed] td:first-child { box-shadow: inset 3px 0 0 var(--color-state-change); }
+.nb-table s { color: var(--color-text-muted); margin-right: 2px; }
+.nb-table-status { font-size: 12px; color: var(--color-text-muted); }
+
+/*
+ * Topological sort, Kruskal's and A* on a roomy screen: their key lines (the order and the ready list;
+ * the groups and the total; the queue by f and the current node) pinned over a table that scrolls on its own and always keeps room for its
+ * header and one whole row, the lit one, kept in view. Elsewhere the State tab holds only the key
+ * lines (D73), and when they run past the page it scrolls, its foot fading while more sits below.
+ */
+.nb-sort-page { overflow-y: auto; }
+.nb-sort { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.nb-sort-rows {
+  flex: 1 1 0;
+  /* The header (about 24px) and one row (about 30px), with the 3px kept round a lit row. */
+  min-height: 62px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-xs);
+}
+.nb-sort-rows:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: calc(-1 * var(--focus-width)); }
+.nb-sort-lists {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 0 8px;
+  font-size: 13px;
+}
+.nb-sort > .nb-sort-lists { margin-bottom: 8px; }
+.nb-sort-lists dd { margin: 0; color: var(--color-text); overflow-wrap: anywhere; }
+/*
+ * More below: the page's foot fades out (gone at the end of the scroll), its last few pixels clear.
+ * The content itself fades, so whatever lies behind it, the panel's grain or the sheet's grid, shows
+ * through and no colour has to match. A mask sits on the page's box, not its scrolled content, so the
+ * fade stays at the foot.
+ */
+.nb-page[data-more] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent calc(100% - 4px));
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent calc(100% - 4px));
+}
+
+/* -------------------------------------------------------------- scrubber */
+
+.nb-scrub { position: relative; flex: none; min-width: 0; margin-top: auto; padding-top: 10px; }
+.nb-scrub:has(.nb-moments) { padding-top: 0; }
+/* The track sits in by half a thumb, so the thumb stays inside the notebook at either end. */
+.nb-scrub .gs-slider-control { padding-inline: calc(var(--thumb-w) / 2); }
+
+/*
+ * Key moments, over the steps they mark (the row spans the scrubber, the marks stay inside it); each
+ * a symbol or a short text, never colour alone. They tuck into the room above the thumb, so the
+ * scrubber is no taller than without them.
+ */
+.nb-moments { position: relative; height: 16px; margin-bottom: -6px; }
+.nb-moment {
+  --ink: var(--color-text-muted);
+  position: absolute;
+  top: 0;
+  translate: -50% 0;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.25px var(--ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nb-moment svg { width: 10px; height: 10px; stroke-width: 2.5; }
+/* A finger-sized target around the small mark, reaching up (the thumb's own target is below). */
+.nb-moment::after { content: ""; position: absolute; inset: -8px -2px 0; }
+.nb-moment:hover { background: var(--color-interactive-hover); }
+.nb-moment[data-here] { background: var(--ink); color: var(--color-surface); }
+.nb-moment:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
+.nb-moment[data-kind="negative"] { --ink: var(--color-error); }
+.nb-moment[data-kind="found"],
+.nb-moment[data-kind="answer"] { --ink: var(--color-edge-path); }
+.nb-moment[data-kind="loop"] { --ink: var(--color-edge-cycle); }
+
+/* ----------------------------------------------------------------- sheet */
+
+/*
+ * An upright phone's sheet: its head (the grabber and the sentence) at the top, the
+ * pages and the timeline under it. The sheet's height cuts it off below the head at peek; the panel
+ * clips, never scrolls, so the head always shows whole.
+ */
+.nb.nb-sheet { padding: 0 12px; gap: 0; overflow: clip; }
+.nb-sheet-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 12px;
+  /* The head is the sheet's handle: a drag on it moves the sheet, never the page or the graph. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
+}
+.nb-dock[data-dragging] .nb-sheet-head { cursor: grabbing; }
+.nb-grab {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  margin: 0 -12px -4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--panel-radius) var(--panel-radius) 0 0;
+  background: none;
+  cursor: inherit;
+}
+.nb-grab-bar { width: 36px; height: 4px; border-radius: 2px; background: var(--color-text-muted); opacity: 0.5; }
+.nb-grab:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: calc(-1 * var(--focus-width)); }
+/* The sentence on screen over the run's others, unseen: the room is the longest one's. */
+.nb-words-room { display: grid; }
+.nb-words-room > .nb-words { grid-area: 1 / 1; }
+.nb-words[data-room] { visibility: hidden; }
+.nb-words[data-room]::before { content: attr(data-room); }
+.nb-sheet-body {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+/* --------------------------------------------------------- short windows */
+
+/* A phone on its side: packed tighter; the sentence stays whole (D73). */
+@media (max-height: 560px) {
+  .nb { padding: 12px; gap: 8px; }
+  .nb-words { font-size: 14px; min-height: 0; }
+  .nb-tabs { gap: 6px; }
+  .nb-page { min-height: 44px; }
+}
+
+/* ---------------------------------------------------------------- phones */
+
+@media (max-width: 767px) {
+  .nb { padding: 12px; gap: 8px; }
+  /* The sentence stays whole (D73); the page below takes what room is left, and scrolls. */
+  .nb-words { font-size: 14px; min-height: 0; }
+  .nb-tabs { gap: 6px; }
+  .nb-page { min-height: 44px; }
+}

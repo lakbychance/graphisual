@@ -6,137 +6,33 @@
  */
 
 import { DfsPathfindingIcon } from "../icons";
-import { nid } from "../traceHelpers";
-import {
-  AlgorithmAdapter,
-  AlgorithmInput,
-  AlgorithmResult,
-  AlgorithmType,
-  AlgorithmGenerator,
-  StepType,
-  EdgeRef,
-} from "../types";
-import { Stack } from "../utils/dataStructures";
+import type { ChoicePolicy } from "../engine";
+import { AlgorithmAdapter, AlgorithmInput, AlgorithmType } from "../types";
+import { searchEvents } from "./search";
+import { noRoute } from "./refusals";
 
 /**
- * Generator function for step-through DFS pathfinding.
- * Finds a path between start and end nodes (not necessarily shortest).
+ * A node already waiting on the stack moves to the top when found again, so the stack holds each
+ * node once. Pushing is one event, so it points at the push; the parent is set in the same step.
  */
-function* dfsPathfindingGenerator(input: AlgorithmInput): AlgorithmGenerator {
-  const { adjacencyList, startNodeId, endNodeId } = input;
+const PSEUDOCODE = [
+  "stack ← [ source ], visited ← { }",
+  "while stack is not empty:",
+  "    u ← stack.pop(), visited.add(u)",
+  "    if u = target: stop",
+  "    for each neighbor v, last to first:",
+  "        if v is not visited:",
+  "            push v, or move it to the top",
+  "            parent[v] ← u",
+  "    u is done once all it pushed are done",
+  "walk parent[] back from target",
+];
 
-  // Validate end node
-  if (endNodeId === undefined) {
-    return;
-  }
+const LINES = { start: 0, loop: 1, take: 2, stop: 3, check: 5, add: 6, finish: 8, walk: 9 };
 
-  // Handle same start and end
-  if (startNodeId === endNodeId) {
-    yield {
-      type: StepType.VISIT,
-      edge: { from: -1, to: startNodeId },
-      trace: {
-        message: `**Start and destination are the same** (node ${nid(startNodeId)})`,
-        dataStructure: { type: "stack", items: [], processing: { id: startNodeId } },
-      },
-    };
-    yield { type: StepType.RESULT, edge: { from: -1, to: startNodeId } };
-    return;
-  }
-
-  const seen = new Set<number>(); // Tracks nodes added to stack (prevents duplicates)
-  const parent = new Map<number, number>();
-  const stack = new Stack<{ from: number; to: number }>();
-
-  // Start with the initial node
-  stack.push({ from: -1, to: startNodeId });
-  seen.add(startNodeId);
-
-  let foundTarget = false;
-
-  while (!stack.isEmpty()) {
-    const current = stack.pop()!;
-    const nodeId = current.to;
-
-    // Record parent for path reconstruction
-    parent.set(nodeId, current.from);
-
-    // Check if we found the target
-    if (nodeId === endNodeId) {
-      foundTarget = true;
-      // Yield the visit step with found message
-      yield {
-        type: StepType.VISIT,
-        edge: { from: current.from, to: nodeId },
-        trace: {
-          message: `**Found destination node ${nid(nodeId)}!**`,
-          dataStructure: {
-            type: "stack",
-            items: stack.getContents().map((item) => ({ id: item.to })),
-            processing: { id: nodeId },
-          },
-        },
-      };
-      break;
-    }
-
-    // Get neighbors and add unseen ones to stack
-    // Reverse to maintain expected order (leftmost first)
-    const neighbors = adjacencyList.get(nodeId) || [];
-    const addedToStack: number[] = [];
-    for (let i = neighbors.length - 1; i >= 0; i--) {
-      const edge = neighbors[i];
-      if (!seen.has(edge.to)) {
-        seen.add(edge.to);
-        stack.push({ from: nodeId, to: edge.to });
-        addedToStack.unshift(edge.to); // unshift to show in natural order
-      }
-    }
-
-    // Build trace message
-    let message = `**Visiting node ${nid(nodeId)}**`;
-    if (addedToStack.length > 0) {
-      message += `, pushed **${addedToStack.map(nid).join(", ")}** to stack`;
-    }
-
-    // Yield the visit step with trace
-    yield {
-      type: StepType.VISIT,
-      edge: { from: current.from, to: nodeId },
-      trace: {
-        message,
-        dataStructure: {
-          type: "stack",
-          items: stack.getContents().map((item) => ({ id: item.to })),
-          processing: { id: nodeId },
-          justAdded: addedToStack.length > 0 ? addedToStack : undefined,
-        },
-      },
-    };
-  }
-
-  // Reconstruct and yield the path
-  if (foundTarget) {
-    const path: EdgeRef[] = [];
-    let current = endNodeId;
-
-    // Walk backwards from end to start
-    while (current !== startNodeId) {
-      const parentNode = parent.get(current);
-      if (parentNode === undefined || parentNode === -1) break;
-      path.unshift({ from: parentNode, to: current });
-      current = parentNode;
-    }
-
-    // Add the start node
-    path.unshift({ from: -1, to: startNodeId });
-
-    // Yield path edges as result steps
-    for (const edge of path) {
-      yield { type: StepType.RESULT, edge };
-    }
-  }
-}
+/** Everything DFS pathfinding does on this input, as events. Empty when there is no destination. */
+const dfsPathfindingEvents = (input: AlgorithmInput, choose?: ChoicePolicy) =>
+  input.endNodeId === undefined ? [] : searchEvents(input, "stack", LINES, input.endNodeId, choose);
 
 const dfsPathfindingAdapter: AlgorithmAdapter = {
   metadata: {
@@ -148,29 +44,10 @@ const dfsPathfindingAdapter: AlgorithmAdapter = {
     inputStepHints: ["Select the source node", "Now select the destination node"],
   },
 
-  /**
-   * Generator for step-through mode.
-   */
-  generator: dfsPathfindingGenerator,
+  pseudocode: PSEUDOCODE,
+  events: dfsPathfindingEvents,
 
-  /**
-   * Synchronous execution using generator internally.
-   */
-  execute: (input: AlgorithmInput): AlgorithmResult => {
-    // Validate end node
-    if (input.endNodeId === undefined) {
-      return { steps: [], error: "End node is required for pathfinding." };
-    }
-
-    const steps = [...dfsPathfindingGenerator(input)];
-    const foundPath = steps.some((s) => s.type === StepType.RESULT);
-
-    if (!foundPath && input.startNodeId !== input.endNodeId) {
-      return { steps, error: "No path found between the selected nodes." };
-    }
-
-    return { steps };
-  },
+  refusal: noRoute("No path found between the selected nodes."),
 };
 
 export default dfsPathfindingAdapter;

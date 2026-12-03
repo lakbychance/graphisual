@@ -6,226 +6,97 @@
  */
 
 import { DijkstraIcon } from "../icons";
-import { nid } from "../traceHelpers";
-import {
-  AlgorithmAdapter,
-  AlgorithmInput,
-  AlgorithmResult,
-  AlgorithmType,
-  AlgorithmGenerator,
-  EdgeRef,
-  StepType,
-} from "../types";
+import { decide, firstOption, type AlgorithmEvent, type ChoicePolicy } from "../engine";
+import { AlgorithmAdapter, AlgorithmInput, AlgorithmType } from "../types";
+import { noRoute } from "./refusals";
+
+const PSEUDOCODE = [
+  "dist[·] ← ∞, dist[source] ← 0",
+  "queue ← { source }",
+  "while queue is not empty:",
+  "    u ← queue.extractMin()",
+  "    if u = target: stop",
+  "    for each edge (u, v, w):",
+  "        if dist[u] + w < dist[v]:",
+  "            dist[v] ← dist[u] + w",
+  "            prev[v] ← u",
+  "            v joins or moves up the queue",
+  "walk prev[] back from target",
+];
 
 /**
- * Generator function for step-through Dijkstra execution.
- * Yields visit steps during exploration, then result steps for the path.
+ * Pseudocode line of each kind of event. A relaxation is one event, so it points at the
+ * distance it changes; the lines under it run in the same step.
  */
-function* dijkstraGenerator(input: AlgorithmInput): AlgorithmGenerator {
-  const { adjacencyList, startNodeId, endNodeId } = input;
+const LINE = { start: 0, loop: 2, extract: 3, stop: 4, check: 6, relax: 7, walk: 10 } as const;
 
-  // Validate end node
-  if (endNodeId === undefined) {
-    return;
-  }
-
-  // Handle same start and end
-  if (startNodeId === endNodeId) {
-    yield {
-      type: StepType.VISIT,
-      edge: { from: -1, to: startNodeId },
-      trace: {
-        message: `**Start and destination are the same** (node ${nid(startNodeId)})`,
-        dataStructure: { type: "priority-queue", items: [], processing: { id: startNodeId, value: 0 } },
-      },
-    };
-    yield { type: StepType.RESULT, edge: { from: -1, to: startNodeId } };
-    return;
-  }
-
-  // Initialize data structures
-  const distances = new Map<number, number>();
-  const previous = new Map<number, number>();
-  const unvisited = new Set<number>();
-
-  // Initialize all nodes
-  adjacencyList.forEach((_, nodeId) => {
-    distances.set(nodeId, nodeId === startNodeId ? 0 : Infinity);
-    unvisited.add(nodeId);
-  });
-
-  // Also ensure start and end nodes are in the set
-  if (!distances.has(startNodeId)) {
-    distances.set(startNodeId, 0);
-    unvisited.add(startNodeId);
-  }
-  if (!distances.has(endNodeId)) {
-    distances.set(endNodeId, Infinity);
-    unvisited.add(endNodeId);
-  }
-
-  // Helper to get priority queue state (unvisited nodes sorted by distance)
-  const getPriorityQueueState = () => {
-    return Array.from(unvisited)
-      .map((id) => ({ id, value: distances.get(id) ?? Infinity }))
-      .filter((item) => item.value !== Infinity) // Only show reachable nodes
-      .sort((a, b) => a.value - b.value);
-  };
-
-  // Process start node: relax its edges first, then yield
-  unvisited.delete(startNodeId);
-  const startNeighbors = adjacencyList.get(startNodeId) || [];
-  const startUpdatedNodes: number[] = [];
-  for (const edge of startNeighbors) {
-    if (unvisited.has(edge.to)) {
-      const newDist = edge.weight;
-      if (newDist < (distances.get(edge.to) ?? Infinity)) {
-        distances.set(edge.to, newDist);
-        previous.set(edge.to, startNodeId);
-        startUpdatedNodes.push(edge.to);
-      }
-    }
-  }
-
-  // Build start node message
-  let startMessage = `**Starting at node ${nid(startNodeId)}**`;
-  if (startUpdatedNodes.length > 0) {
-    startMessage += `, updated **${startUpdatedNodes.map(nid).join(", ")}**`;
-  }
-
-  // Yield start node with queue state AFTER relaxation
-  yield {
-    type: StepType.VISIT,
-    edge: { from: -1, to: startNodeId },
-    trace: {
-      message: startMessage,
-      dataStructure: {
-        type: "priority-queue",
-        items: getPriorityQueueState(),
-        processing: { id: startNodeId, value: 0 },
-        justAdded: startUpdatedNodes.length > 0 ? startUpdatedNodes : undefined,
-      },
-    },
-  };
-
-  // Check if start node is the target (shouldn't happen, handled above, but just in case)
-  if (startNodeId === endNodeId) {
-    yield { type: StepType.RESULT, edge: { from: -1, to: startNodeId } };
-    return;
-  }
-
-  while (unvisited.size > 0) {
-    // Find the unvisited node with minimum distance
-    let currentNode: number | null = null;
-    let minDistance = Infinity;
-
-    unvisited.forEach((nodeId) => {
-      const dist = distances.get(nodeId) ?? Infinity;
-      if (dist < minDistance) {
-        minDistance = dist;
-        currentNode = nodeId;
-      }
-    });
-
-    // No reachable nodes left
-    if (currentNode === null || minDistance === Infinity) {
-      return; // No path found
-    }
-
-    // Remove from unvisited
-    unvisited.delete(currentNode);
-
-    // Update neighbors first to show updated distances in trace
-    const neighbors = adjacencyList.get(currentNode) || [];
-    const updatedNodes: number[] = [];
-    for (const edge of neighbors) {
-      if (unvisited.has(edge.to)) {
-        const newDist = (distances.get(currentNode) ?? Infinity) + edge.weight;
-        if (newDist < (distances.get(edge.to) ?? Infinity)) {
-          distances.set(edge.to, newDist);
-          previous.set(edge.to, currentNode);
-          updatedNodes.push(edge.to);
-        }
-      }
-    }
-
-    // Build trace message
-    let message = `**Visiting node ${nid(currentNode)}**`;
-    if (updatedNodes.length > 0) {
-      message += `, updated **${updatedNodes.map(nid).join(", ")}**`;
-    }
-
-    // Found the target
-    if (currentNode === endNodeId) {
-      const prevNode = previous.get(currentNode);
-      yield {
-        type: StepType.VISIT,
-        edge: { from: prevNode ?? -1, to: currentNode },
-        trace: {
-          message: `**Found destination node ${nid(currentNode)}!**`,
-          dataStructure: {
-            type: "priority-queue",
-            items: getPriorityQueueState(),
-            processing: { id: currentNode, value: minDistance },
-          },
-        },
-      };
-
-      const resultEdges = reconstructPath(previous, startNodeId, endNodeId);
-      for (const edge of resultEdges) {
-        yield { type: StepType.RESULT, edge };
-      }
-      return;
-    }
-
-    // Yield the edge that led to this node (for animation)
-    if (currentNode !== startNodeId) {
-      const prevNode = previous.get(currentNode);
-      if (prevNode !== undefined) {
-        yield {
-          type: StepType.VISIT,
-          edge: { from: prevNode, to: currentNode },
-          trace: {
-            message,
-            dataStructure: {
-              type: "priority-queue",
-              items: getPriorityQueueState(),
-              processing: { id: currentNode, value: minDistance },
-              justAdded: updatedNodes.length > 0 ? updatedNodes : undefined,
-            },
-          },
-        };
-      }
-    }
-  }
-  // End node not found - no result steps
+/** Nodes the run knows about, in the order it scans them for the closest one. */
+function nodeOrder({ adjacencyList, startNodeId, endNodeId }: AlgorithmInput): number[] {
+  const order = [...adjacencyList.keys()];
+  for (const id of [startNodeId, endNodeId]) if (id !== undefined && !order.includes(id)) order.push(id);
+  return order;
 }
 
 /**
- * Reconstruct the shortest path from start to end using the previous map.
+ * Everything Dijkstra's does on this input, as events. Empty when there is no destination.
+ * Which node to take next is a decision: every unsettled node at the least distance is valid, and
+ * `choose` picks one (by default the first in scan order).
  */
-function reconstructPath(
-  previous: Map<number, number>,
-  startNodeId: number,
-  endNodeId: number
-): EdgeRef[] {
-  const path: EdgeRef[] = [];
-  let current: number | undefined = endNodeId;
+function dijkstraEvents(input: AlgorithmInput, choose: ChoicePolicy = firstOption): AlgorithmEvent[] {
+  const { adjacencyList, startNodeId: start, endNodeId: end } = input;
+  if (end === undefined) return [];
 
-  // Build path backwards
-  const nodeOrder: number[] = [];
-  while (current !== undefined) {
-    nodeOrder.unshift(current);
-    current = previous.get(current);
+  const order = nodeOrder(input);
+  const dist = new Map<number, number>(order.map((id) => [id, id === start ? 0 : Infinity]));
+  const prev = new Map<number, number>();
+  const unsettled = new Set(order);
+  let group = 0;
+  const events: AlgorithmEvent[] = [{ type: "enqueue", node: start, value: 0, line: LINE.start, group }];
+
+  for (;;) {
+    group += 1;
+    // The closest unsettled nodes, in scan order.
+    let min = Infinity;
+    for (const id of unsettled) min = Math.min(min, dist.get(id) ?? Infinity);
+    if (min === Infinity) {
+      events.push({ type: "answer", kind: "route", start, target: end, path: null, line: LINE.loop, group });
+      return events;
+    }
+
+    const closest = [...unsettled].filter((id) => dist.get(id) === min);
+    const current = decide(events, choose, "next", closest, { line: LINE.extract, group });
+    unsettled.delete(current);
+    events.push({
+      type: "settle", node: current, value: min, via: prev.get(current), line: current === end ? LINE.stop : LINE.extract, group,
+      ...(closest.length > 1 && { ties: closest }),
+      ...(current === end && { target: true }),
+    });
+
+    if (current === end) {
+      const path = [end];
+      for (let at = prev.get(end); at !== undefined; at = prev.get(at)) path.unshift(at);
+      events.push({ type: "answer", kind: "route", start, target: end, path, cost: min, line: LINE.walk, group: group + 1 });
+      return events;
+    }
+
+    for (const edge of adjacencyList.get(current) ?? []) {
+      const old = dist.get(edge.to);
+      if (old === undefined) continue; // an edge to a node outside the graph
+      const base = { from: current, to: edge.to, weight: edge.weight, group };
+      if (!unsettled.has(edge.to)) {
+        events.push({ type: "skip", ...base, reason: "settled", line: LINE.check });
+        continue;
+      }
+      const value = min + edge.weight;
+      if (value < old) {
+        dist.set(edge.to, value);
+        prev.set(edge.to, current);
+        events.push({ type: "relax", ...base, old, next: value, queue: true, line: LINE.relax });
+      } else {
+        events.push({ type: "skip", ...base, reason: "not-shorter", value, current: old, line: LINE.check });
+      }
+    }
   }
-
-  // Convert to edges
-  path.push({ from: -1, to: startNodeId });
-  for (let i = 0; i < nodeOrder.length - 1; i++) {
-    path.push({ from: nodeOrder[i], to: nodeOrder[i + 1] });
-  }
-
-  return path;
 }
 
 const dijkstraAdapter: AlgorithmAdapter = {
@@ -238,29 +109,11 @@ const dijkstraAdapter: AlgorithmAdapter = {
     inputStepHints: ["Select the source node", "Now select the destination node"],
   },
 
-  /**
-   * Generator for step-through mode.
-   */
-  generator: dijkstraGenerator,
+  pseudocode: PSEUDOCODE,
+  events: dijkstraEvents,
 
-  /**
-   * Synchronous execution using generator internally.
-   */
-  execute: (input: AlgorithmInput): AlgorithmResult => {
-    // Validate end node
-    if (input.endNodeId === undefined) {
-      return { steps: [], error: "End node is required for pathfinding." };
-    }
-
-    const steps = [...dijkstraGenerator(input)];
-    const foundPath = steps.some((s) => s.type === StepType.RESULT);
-
-    if (!foundPath && input.startNodeId !== input.endNodeId) {
-      return { steps, error: "Path is not possible for the given vertices." };
-    }
-
-    return { steps };
-  },
+  needs: ["no-negative-edges"],
+  refusal: noRoute("Path is not possible for the given vertices."),
 };
 
 export default dijkstraAdapter;

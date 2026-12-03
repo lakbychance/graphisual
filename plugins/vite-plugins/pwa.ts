@@ -34,7 +34,7 @@ export function pwaPlugin() {
       ],
     },
     workbox: {
-      globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2,ttf}"],
+      globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
       globIgnores: ["**/logo.png", "algorithm/**/*.html"],
       navigateFallbackDenylist: [
         /^\/algorithm\//,

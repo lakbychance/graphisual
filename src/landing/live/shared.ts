@@ -1,8 +1,7 @@
-import type { LabEdge, LabGraph } from "../engine";
-import type { CompareTable, Experiment, LiveConfig } from "./types";
+import type { CompareTable, Experiment, LabEdge, LabGraph, LiveConfig } from "./types";
 
 type Point = [number, number];
-const LABELS = ["A", "B", "C", "D", "E", "F"];
+const LABELS = ["A", "B", "C", "D", "E", "F", "G"];
 
 /** The six-node layout every page's graph uses (it fits a 560 x 300 box). */
 export const COMPACT: Point[] = [[60, 150], [200, 60], [200, 240], [360, 60], [360, 240], [500, 150]];
@@ -13,9 +12,18 @@ const nodesAt = (points: Point[]) => points.map(([x, y], id) => ({ id, label: LA
 const edgesOf = (list: Array<[number, number, number]>, directed = false): LabEdge[] =>
   list.map(([from, to, weight]) => ({ from, to, weight, directed: directed || undefined }));
 
-/** The page's own graph in one of the layouts. Only pathfinding algorithms get an end node. */
+/** The start of a graph whose algorithm works on the whole graph (topological sort, Kruskal's): no node. */
+export const NO_START = -1;
+
+/**
+ * The page's own graph in one of the layouts. Only pathfinding algorithms get an end node, the last;
+ * the algorithms that work on the whole graph get no start.
+ */
 export function pageGraph(live: LiveConfig, points: Point[]): LabGraph {
-  return { nodes: nodesAt(points), edges: edgesOf(live.edges, live.directed), start: 0, end: live.kind === "route" ? 5 : undefined };
+  const whole = live.kind === "sort" || live.kind === "forest";
+  return {
+    nodes: nodesAt(points), edges: edgesOf(live.edges, live.directed), start: whole ? NO_START : 0, end: live.kind === "route" ? points.length - 1 : undefined,
+  };
 }
 
 /** The classic weighted graph used on most pages. */
@@ -69,8 +77,8 @@ export const TRAVERSAL_TABLE: CompareTable = {
   title: "BFS and DFS side by side",
   columns: ["Algorithm", "Order", "Structure", "Memory"],
   rows: [
-    { name: "BFS", cells: ["Level by level, nearest nodes first", "Queue", "The widest level"] },
-    { name: "DFS", cells: ["One branch to its end, then back up", "Stack", "The deepest branch"] },
+    { name: "BFS", cells: ["Level by level, nearest nodes first", "Queue", "Up to one entry per node: found, not yet taken out"] },
+    { name: "DFS", cells: ["One branch to its end, then back up", "Stack", "Up to one entry per node: neighbors waiting their turn"] },
   ],
 };
 
@@ -79,10 +87,13 @@ export const OTHERS = [
   { id: "bellman-ford", name: "Bellman-Ford", why: "Cheapest route when edges can be negative" },
   { id: "bfs-pathfinding", name: "BFS pathfinding", why: "Shortest route by number of edges" },
   { id: "dfs-pathfinding", name: "DFS pathfinding", why: "Any route, going deep first" },
+  { id: "astar", name: "A* search", why: "Cheapest route, steered by a guess" },
   { id: "prims", name: "Prim's", why: "The cheapest tree that joins every node" },
+  { id: "kruskal", name: "Kruskal's", why: "The cheapest tree, cheapest edges first" },
   { id: "bfs", name: "BFS", why: "Visit a graph level by level" },
   { id: "dfs", name: "DFS", why: "Visit a graph one branch at a time" },
   { id: "cycle-detection", name: "Cycle detection", why: "Find loops in a graph" },
+  { id: "topological-sort", name: "Topological sort", why: "Order nodes so every arrow points forward" },
 ];
 
 export { FOUR, nodesAt, edgesOf };

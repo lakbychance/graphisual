@@ -16,6 +16,7 @@ const shortcutGroups: ShortcutGroup[] = [
       { keys: [modKey, "Z"], description: "Undo" },
       { keys: [modKey, "⇧", "Z"], description: "Redo" },
       { keys: [modKey, "+ / −"], description: "Zoom in / out" },
+      { keys: ["T"], description: "Tidy layout" },
       { keys: ["⇧", "Drag"], description: "Select multiple nodes" },
     ],
   },

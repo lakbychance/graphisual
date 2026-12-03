@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Box, Download, Feather, FileCode, Image, Minus, Plus, RotateCcw, Zap } from "lucide-react";
+import { Download, Feather, FileCode, Image, Minus, Plus, RotateCcw, Zap } from "lucide-react";
 import {
   Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger, SegmentedControl, SegmentedControlItem, Select, SelectContent,
   SelectItem, SelectItemIcon, SelectItemIndicator, SelectTrigger, SelectValueIcon, Toolbar, ToolbarButton, ToolbarGroup,
@@ -10,11 +10,10 @@ import { GraphGenerator } from "./GraphGenerator";
 import { IconAction } from "./IconAction";
 import { SPEEDS } from "./mock";
 
-type RenderMode = "svg" | "canvas" | "3d";
+type RenderMode = "svg" | "canvas";
 const MODES: { value: RenderMode; label: string; hint: string; icon: typeof Feather }[] = [
   { value: "svg", label: "Standard", hint: "Smooth animations", icon: Feather },
   { value: "canvas", label: "Performance", hint: "For large graphs", icon: Zap },
-  { value: "3d", label: "3D", hint: "View only", icon: Box },
 ];
 
 export interface MainToolbarProps {
