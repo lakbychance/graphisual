@@ -11,13 +11,17 @@ import type { GraphSpec } from "./graphGenerator";
 
 export const MAX_NODES = 40;
 export const MAX_EDGES = 200;
-/** Linked graphs are fitted into this box, centred on the canvas origin. */
+/** A linked graph smaller than this box grows to fill it, centred on the canvas origin. */
 const FIT = { halfWidth: 320, halfHeight: 210 };
+/** How far from the canvas origin a link may place a node (decoding refuses anything further). */
+const REACH = 5000;
 
 /**
- * Where a link puts each point: the points fitted into the link's box, centred, and rounded to whole
- * units. Points already placed this way stay where they are, so a graph opened from a link sits
- * exactly where its link put it (A* reads its guesses from these, so a link opens the same run).
+ * Where a link puts each point: centred, and rounded to whole units. A graph smaller than the link's
+ * box grows evenly to fill it; a bigger one keeps the spacing the sharer saw (D90), so a tidied graph
+ * opens as tidy (one wider or taller than a link can reach, `REACH`, is brought in to fit it).
+ * Points already placed this way stay where they are, so a graph opened from a link
+ * sits exactly where its link put it (A* reads its guesses from these, so a link opens the same run).
  */
 export function linkPoints(points: ReadonlyArray<{ x: number; y: number }>): Array<{ x: number; y: number }> {
   const xs = points.map((n) => n.x);
@@ -26,8 +30,19 @@ export function linkPoints(points: ReadonlyArray<{ x: number; y: number }>): Arr
   const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
   const spanX = Math.max(1, Math.max(...xs) - Math.min(...xs));
   const spanY = Math.max(1, Math.max(...ys) - Math.min(...ys));
-  const scale = Math.min((FIT.halfWidth * 2) / spanX, (FIT.halfHeight * 2) / spanY);
+  // Only a graph too big for a link to carry at all (past `REACH`) is brought in to fit it.
+  const scale = Math.min(Math.max(1, Math.min((FIT.halfWidth * 2) / spanX, (FIT.halfHeight * 2) / spanY)), (2 * REACH - 2) / spanX, (2 * REACH - 2) / spanY);
   return points.map((n) => ({ x: Math.round((n.x - cx) * scale), y: Math.round((n.y - cy) * scale) }));
+}
+
+/**
+ * Whether a graph is wider or taller than the link's box, so a link keeps its own spacing rather than
+ * fitting it to the box (D90): only such a graph can open bigger than the canvas.
+ */
+export function outgrowsLinkBox(points: ReadonlyArray<{ x: number; y: number }>): boolean {
+  const xs = points.map((n) => n.x);
+  const ys = points.map((n) => n.y);
+  return Math.max(...xs) - Math.min(...xs) > FIT.halfWidth * 2 || Math.max(...ys) - Math.min(...ys) > FIT.halfHeight * 2;
 }
 
 export function encodeGraphLink(spec: GraphSpec): string {
@@ -46,7 +61,7 @@ export function decodeGraphLink(value: string): GraphSpec | null {
     const [x, y, label = ""] = chunk.split(",");
     const nx = Number(x);
     const ny = Number(y);
-    if (x === "" || y === "" || !Number.isFinite(nx) || !Number.isFinite(ny) || Math.abs(nx) > 5000 || Math.abs(ny) > 5000) return null;
+    if (x === "" || y === "" || !Number.isFinite(nx) || !Number.isFinite(ny) || Math.abs(nx) > REACH || Math.abs(ny) > REACH) return null;
     // Labels follow the app's own rule: up to five characters, no asterisks.
     nodes.push({ x: nx, y: ny, label: label.replace(/\*/g, "").slice(0, 5) || undefined });
   }

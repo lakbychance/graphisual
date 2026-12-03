@@ -71,6 +71,8 @@ export const calculateAccurateCoords = (
   y2: number
 ) => {
   const distance = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+  // Two nodes on the very same spot: the edge has no length (and no direction), so it ends where it starts.
+  if (distance === 0) return { tempX: x1, tempY: y1 };
   const d2 = distance - NODE.RADIUS;
   const ratio = d2 / distance;
   const dx = (x2 - x1) * ratio;

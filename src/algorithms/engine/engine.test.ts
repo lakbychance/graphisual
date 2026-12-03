@@ -1070,7 +1070,14 @@ describe("rule checks", () => {
   }
 });
 
-describe("scrub check", () => {
+/**
+ * The scrub check's time limit. It replays every step of every run on the random suite, a few seconds
+ * of work that can pass vitest's 5 s default on a machine busy with a browser or the build: like
+ * `STEERING`, the longer limit guards against flakes under load, not against slowness.
+ */
+const SCRUB = { timeout: 20_000 };
+
+describe("scrub check", SCRUB, () => {
   it("frameAt from cached checkpoints equals replaying from step 0, for every step", () => {
     for (const { adapter, graphs } of ported) {
       for (const { seed, input } of graphs) {

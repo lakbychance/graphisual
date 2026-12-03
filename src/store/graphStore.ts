@@ -23,6 +23,7 @@ import { STORE_NAME } from "../constants/store";
 import { useGraphHistoryStore, createGraphSnapshot, withGraphAutoHistory, withGraphBatchedAutoHistory } from "./graphHistoryStore";
 import { applyEdgeList, freeId, meaningOf, meaningOfList, nameOf, readEdgeList, whyNotWritable, type LineProblem } from "../utils/graph/edgeList";
 import type { GeneratedGraph } from "../utils/graph/graphGenerator";
+import { tidyLayout, withPositions, type Room } from "../utils/graph/tidy";
 import type { Evidence } from "../algorithms/facts";
 
 // ============================================================================
@@ -127,6 +128,14 @@ interface GraphActions {
    * cannot be written as text, the graph stays as it is and the problems come back.
    */
   applyEdgeListText: (text: string, anchor: { x: number; y: number }) => LineProblem[];
+  /**
+   * Tidy (D76, D87): moves the nodes just enough that the graph reads clearly (see `tidy.ts`), one
+   * undo step; they glide there (with reduced motion, they jump). Nothing happens during a run or with
+   * fewer than two nodes. `room`: what the screen holds at its smallest zoom, so the graph fits it.
+   * Returns the nodes where they come to rest, for the view to fit; null when none moves (D96: then
+   * nothing happens at all).
+   */
+  tidyGraph: (room?: Room) => GraphNode[] | null;
 
   // === History Actions ===
   undo: () => void;
@@ -233,6 +242,20 @@ let ownGraphAt: number | null = null;
  */
 let evidenceLit: { layers: Array<{ key: object; trace: VisualizationTrace }>; under: VisualizationTrace; shown: VisualizationTrace } | null = null;
 
+/** Whether the learner asks for reduced motion (or there is no screen to move things on). */
+const motionReduced = () =>
+  typeof window === "undefined" || typeof window.requestAnimationFrame !== "function" || typeof window.matchMedia !== "function"
+  || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * The graph Tidy last left (its look) and the graph as the learner drew it before: pressed again on
+ * that very graph, Tidy counts growth from the drawing, so it goes on from where it stopped.
+ */
+let lastTidy: { look: string; drawn: GraphNode[] } | null = null;
+
+/** Tidy's nodes on their way to where it put them: from, to, when they set off, and the frame to come. */
+let glide: { from: Map<number, { x: number; y: number }>; to: Map<number, { x: number; y: number }>; start: number; frame: number } | null = null;
+
 const snapshotToData = (snapshot: GraphSnapshot): GraphData => ({
   nodes: snapshot.nodes,
   edges: new Map<number, GraphEdge[]>(snapshot.edges),
@@ -291,14 +314,64 @@ const initialState: GraphState = {
 export const useGraphStore = create<GraphStore>()(
   devtools(
     (set, get) => {
+      // Tidy's glide ends at once (the nodes where it puts them) before anything else touches the
+      // graph, so no undo step, edit or run ever sees a node halfway.
+      const settle = () => {
+        if (!glide) return;
+        cancelAnimationFrame(glide.frame);
+        const { to } = glide;
+        glide = null;
+        const { data } = get();
+        set({ data: { ...data, ...withPositions(data.nodes, data.edges, to) } });
+      };
+
       const autoHistory = <TArgs extends unknown[], TReturn>(
         mutation: (...args: TArgs) => TReturn
-      ) => withGraphAutoHistory(get, mutation);
+      ) => {
+        const recorded = withGraphAutoHistory(get, mutation);
+        return (...args: TArgs) => {
+          settle();
+          return recorded(...args);
+        };
+      };
 
       const batchedAutoHistory = <TArgs extends unknown[], TReturn>(
         mutation: (...args: TArgs) => TReturn,
         debounceMs?: number
-      ) => withGraphBatchedAutoHistory(get, mutation, debounceMs);
+      ) => {
+        const recorded = withGraphBatchedAutoHistory(get, mutation, debounceMs);
+        return (...args: TArgs) => {
+          settle();
+          return recorded(...args);
+        };
+      };
+
+      // Tidy: the nodes set off for `to` (one undo step), gliding there, or jumping with reduced motion.
+      const tidyTo = autoHistory((to: Map<number, { x: number; y: number }>) => {
+        // Like any other edit, it clears what a finished run left on the graph.
+        get().clearVisualization();
+        const { data } = get();
+        if (motionReduced()) {
+          set({ data: { ...data, ...withPositions(data.nodes, data.edges, to) } });
+          return;
+        }
+        const from = new Map(data.nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
+        const step = (now: number) => {
+          if (!glide) return;
+          const t = Math.min(1, (now - glide.start) / TIMING.TIDY_GLIDE);
+          if (t >= 1) return settle();
+          // Ease out: quick to leave, gentle to arrive, like the view that fits around it.
+          const eased = 1 - (1 - t) ** 3;
+          const at = new Map([...glide.to].map(([id, p]) => {
+            const q = glide!.from.get(id) ?? p;
+            return [id, { x: q.x + (p.x - q.x) * eased, y: q.y + (p.y - q.y) * eased }];
+          }));
+          const current = get().data;
+          set({ data: { ...current, ...withPositions(current.nodes, current.edges, at) } });
+          glide.frame = requestAnimationFrame(step);
+        };
+        glide = { from, to, start: performance.now(), frame: requestAnimationFrame(step) };
+      });
 
       // Moves the run to `index` (clamped to -1..last, or to the learner's turn in Run it) and derives that step's highlights from its frame in one update.
       const goToStep = (target: number) => {
@@ -742,6 +815,20 @@ export const useGraphStore = create<GraphStore>()(
           return [];
         },
 
+        tidyGraph: (room) => {
+          settle();
+          const { data, visualization } = get();
+          if (visualization.state === VisualizationState.RUNNING || data.nodes.length < 2) return null;
+          const drawn = lastTidy?.look === lookOf(data) ? lastTidy.drawn : data.nodes;
+          const to = tidyLayout(data.nodes, data.edges, room, drawn);
+          // A graph Tidy cannot make tidier stays as it is, and adds no undo step.
+          if (data.nodes.every((n) => to.get(n.id)!.x === n.x && to.get(n.id)!.y === n.y)) return null;
+          const tidied = withPositions(data.nodes, data.edges, to);
+          lastTidy = { look: lookOf(tidied), drawn };
+          tidyTo(to);
+          return tidied.nodes;
+        },
+
         deleteEdge: autoHistory((fromNodeId: number, toNodeId: number) => {
           get().clearVisualization();
           const { data, selection } = get();
@@ -776,6 +863,7 @@ export const useGraphStore = create<GraphStore>()(
         // ========================================
 
         undo: () => {
+          settle();
           get().clearVisualization();
           const historyStore = useGraphHistoryStore.getState();
           const { data } = get();
@@ -789,6 +877,7 @@ export const useGraphStore = create<GraphStore>()(
         },
 
         redo: () => {
+          settle();
           get().clearVisualization();
           const historyStore = useGraphHistoryStore.getState();
           const { data } = get();
@@ -1005,6 +1094,7 @@ export const useGraphStore = create<GraphStore>()(
 
         // A run opens on its Start step, so its first sentence shows at once.
         startVisualization: (run) => {
+          settle();
           set({
             visualization: {
               ...get().visualization,

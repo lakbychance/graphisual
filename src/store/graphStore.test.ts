@@ -6,14 +6,15 @@
  * line) round-trips any graph, stays in step with the canvas both ways in any mix of edits, shares
  * one undo history with it, and never lets malformed text touch the graph. The storage views (the
  * adjacency list and matrix) always describe exactly the graph on the canvas. On a phone's node limit
- * no way of adding nodes takes the graph past it, and a bigger graph is never trimmed.
+ * no way of adding nodes takes the graph past it, and a bigger graph is never trimmed. Tidy moves
+ * nodes and nothing else, leaves the graph readable, and one undo takes it back.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useGraphStore } from "./graphStore";
 import { useGraphHistoryStore } from "./graphHistoryStore";
 import { canCreateEdge } from "../utils/graph/edgeUtils";
 import { calculateAccurateCoords } from "../utils/geometry/calc";
-import { EDGE_TYPE } from "../constants/graph";
+import { EDGE_TYPE, type EdgeType } from "../constants/graph";
 import { VisualizationMode } from "../constants/visualization";
 import { random } from "../algorithms/engine/__tests__/randomGraphs";
 import { buildRun } from "../utils/visualization/buildRun";
@@ -23,6 +24,7 @@ import type { Run } from "../utils/visualization/runView";
 import { followCanvas, MAX_TEXT, meaningOf, meaningOfList, nameOf, readEdgeList, textAfterCommit, textOf, whyNotWritable, writeEdgeList, type TextState } from "../utils/graph/edgeList";
 import { cellOf, storageOf } from "../utils/graph/storage";
 import { createEdge, generateRandomGraph } from "../utils/graph/graphGenerator";
+import { boundsFor, nudgesOf, untidiness, type Room } from "../utils/graph/tidy";
 import type { GraphEdge, GraphNode } from "../components/Graph/types";
 
 const store = () => useGraphStore.getState();
@@ -732,6 +734,238 @@ describe("editor integrity: the storage views", () => {
         else if (!act(rand)) continue;
         expect(storageMismatch(), at).toBeNull();
       }
+    }
+  });
+});
+
+describe("editor integrity: Tidy (D76, D87)", () => {
+  /**
+   * A messy graph as a learner makes one: 2 to 15 nodes (now and then up to 40, a link's limit),
+   * dropped close together or on top of each other, joined by one-way, two-way and undirected edges,
+   * up to about two per node, weighted or not, the odd node alone.
+   */
+  function messyGraph(rand: () => number) {
+    const int = (n: number) => Math.floor(rand() * n);
+    const count = rand() < 0.15 ? 16 + int(25) : 2 + int(14);
+    const spread = 40 + int(400);
+    const nodes: GraphNode[] = Array.from({ length: count }, (_, i) => ({
+      id: i + 1,
+      r: 30,
+      // About one in five lands right on top of an earlier node.
+      ...(i > 0 && rand() < 0.2 ? { x: 0, y: 0 } : { x: int(spread) - spread / 2, y: int(spread) - spread / 2 }),
+      label: rand() < 0.3 ? `N${i + 1}` : undefined,
+    }));
+    const edges = new Map<number, GraphEdge[]>(nodes.map((n) => [n.id, []]));
+    const weighted = rand() < 0.6;
+    for (let k = int(2 * count); k > 0; k--) {
+      const [from, to] = [nodes[int(count)], nodes[int(count)]];
+      const joined = (a: GraphNode, b: GraphNode) => edges.get(a.id)!.some((e) => e.to === b.id);
+      if (from === to || joined(from, to) || joined(to, from)) continue;
+      const weight = weighted ? int(30) - 5 : 1;
+      if (rand() < 0.5) {
+        edges.get(from.id)!.push(createEdge(from, to, EDGE_TYPE.UNDIRECTED, weight));
+        edges.get(to.id)!.push(createEdge(to, from, EDGE_TYPE.UNDIRECTED, weight));
+      } else {
+        edges.get(from.id)!.push(createEdge(from, to, EDGE_TYPE.DIRECTED, weight));
+        // Now and then the edge goes both ways, one each way.
+        if (rand() < 0.3) edges.get(to.id)!.push(createEdge(to, from, EDGE_TYPE.DIRECTED, weight + 1));
+      }
+    }
+    return { nodes, edges };
+  }
+
+  /**
+   * A pile: 2 to 15 nodes, most of them on one spot and the rest scattered nearby, joined by up to
+   * one edge per node, or by none at all.
+   */
+  function pileGraph(rand: () => number) {
+    const int = (n: number) => Math.floor(rand() * n);
+    const count = 2 + int(14);
+    const nodes: GraphNode[] = Array.from({ length: count }, (_, i) => ({
+      id: i + 1,
+      r: 30,
+      ...(i === 0 || rand() < 0.7 ? { x: 0, y: 0 } : { x: int(200) - 100, y: int(200) - 100 }),
+    }));
+    const edges = new Map<number, GraphEdge[]>(nodes.map((n) => [n.id, []]));
+    for (let k = rand() < 0.3 ? 0 : int(count + 1); k > 0; k--) {
+      const [from, to] = [nodes[int(count)], nodes[int(count)]];
+      if (from === to || edges.get(from.id)!.some((e) => e.to === to.id) || edges.get(to.id)!.some((e) => e.to === from.id)) continue;
+      edges.get(from.id)!.push(createEdge(from, to, EDGE_TYPE.UNDIRECTED, 1));
+      edges.get(to.id)!.push(createEdge(to, from, EDGE_TYPE.UNDIRECTED, 1));
+    }
+    return { nodes, edges };
+  }
+
+  /** The graph without where its nodes are: ids, names, and every edge with its weight and kind. */
+  const meaning = () => {
+    const { nodes, edges } = store().data;
+    return JSON.stringify([nodes.map((n) => [n.id, n.label]), [...edges].map(([id, list]) => [id, list.map((e) => [e.from, e.to, e.weight, e.type])])]);
+  };
+
+  /**
+   * This check's time limit: a dozen dense phone graphs take a few seconds, which can pass vitest's
+   * 5 s default on a busy machine (like `STEERING` in the engine checks, it guards against flakes
+   * under load, not against slowness).
+   */
+  const TIDY_CHECK = { timeout: 20_000 };
+
+  /** The rooms the canvas passes Tidy (`tidyRoom`): an upright phone and a 1440×900 desktop at the smallest zoom. */
+  const PHONE_ROOM: Room = { width: 673, height: 1211, phone: true };
+  const DESKTOP_ROOM: Room = { width: 2773, height: 1419 };
+
+  type Counts = ReturnType<typeof untidiness>;
+  /**
+   * D94: no count worse than the drawing's (nodes touching, nodes on edges, label overlaps); crossings
+   * may rise by a tenth (rounded up) only where fewer edges run over nodes, and freely where fewer
+   * nodes sit on top of each other (a pile's edges lie on top of each other and hide their crossings, D93).
+   */
+  const noWorse = (now: Counts, was: Counts) =>
+    now.touching <= was.touching && now.nodeOnEdge <= was.nodeOnEdge && now.labelOverlaps <= was.labelOverlaps
+    && (now.crossings <= was.crossings || now.touching < was.touching
+      || (now.nodeOnEdge < was.nodeOnEdge && now.crossings <= was.crossings + Math.ceil(was.crossings / 10)));
+
+  /**
+   * Tidier where it matters for a single move (Tidy's nudge), the first count that differs deciding:
+   * touching, on edges, label overlaps, crossings (nodes merely further apart do not count, D92).
+   */
+  const tidierThan = (a: Counts, b: Counts) => {
+    const [p, q] = [a, b].map((u) => [u.touching, u.nodeOnEdge, u.labelOverlaps, u.crossings]);
+    const i = p.findIndex((v, k) => v !== q[k]);
+    return i >= 0 && p[i] < q[i];
+  };
+
+  /** The graph with one node moved to `place`, its edges drawn to it. */
+  const createGraphFrom = (nodes: GraphNode[], edges: Map<number, GraphEdge[]>, id: number, place: { x: number; y: number }) => {
+    const placed = nodes.map((n) => (n.id === id ? { ...n, ...place } : n));
+    const byId = new Map(placed.map((n) => [n.id, n]));
+    return { nodes: placed, edges: new Map([...edges].map(([k, list]) => [k, list.map((e) => createEdge(byId.get(e.from)!, byId.get(e.to)!, e.type as EdgeType, e.weight))])) };
+  };
+
+  const extent = (nodes: readonly GraphNode[], axis: "x" | "y") => Math.max(...nodes.map((n) => n[axis])) - Math.min(...nodes.map((n) => n[axis]));
+  /**
+   * D93: on each axis, at most twice as far as drawn; where twice is less than a square grid of the
+   * nodes needs (⌈√n⌉ times 105: two radii and the 1.5-radius room between rims), that grid with a
+   * row to spare, ⌈√n⌉ + 1 times 105.
+   */
+  /**
+   * D98, gentle: of the pairs of nodes at least a radius apart on an axis (and not on top of each other
+   * in the drawing), at least 95% keep their order on it, and no node ends more than a radius on the
+   * other side of the graph's middle from where it was drawn (one drawn within a radius of it is free).
+   */
+  const gentle = (drawn: readonly GraphNode[], now: readonly GraphNode[]) => {
+    let pairs = 0;
+    let kept = 0;
+    for (let i = 0; i < drawn.length; i++) {
+      for (let j = i + 1; j < drawn.length; j++) {
+        if (Math.hypot(drawn[i].x - drawn[j].x, drawn[i].y - drawn[j].y) < 64) continue;
+        for (const axis of ["x", "y"] as const) {
+          const was = drawn[i][axis] - drawn[j][axis];
+          if (Math.abs(was) < 30) continue;
+          pairs++;
+          if (Math.sign(now[i][axis] - now[j][axis]) === Math.sign(was)) kept++;
+        }
+      }
+    }
+    const middle = (ns: readonly GraphNode[], axis: "x" | "y") => (Math.min(...ns.map((n) => n[axis])) + Math.max(...ns.map((n) => n[axis]))) / 2;
+    const crossed = (["x", "y"] as const).some((axis) => drawn.some((n, i) => {
+      const side = n[axis] - middle(drawn, axis);
+      return Math.abs(side) >= 30 && (now[i][axis] - middle(now, axis)) * Math.sign(side) < -30;
+    }));
+    return pairs - kept <= Math.floor(0.05 * pairs) && !crossed;
+  };
+
+  const grewWithin = (drawn: readonly GraphNode[], now: readonly GraphNode[]) => {
+    const side = Math.ceil(Math.sqrt(drawn.length));
+    return (["x", "y"] as const).every((axis) => {
+      const twice = 2 * extent(drawn, axis);
+      return extent(now, axis) <= (twice < side * 105 ? (side + 1) * 105 : twice) + 1;
+    });
+  };
+
+  it("keeps every node and edge, never leaves any count worse than the drawing (up to 15 nodes, nothing left touching, piles included), stays gentle (95% of the drawing's orders kept, no node across the middle), grows each axis at most twice, fits the screen, moves nothing the second time, always tidies the same way, and one undo puts every node back exactly", TIDY_CHECK, () => {
+    // Messy graphs as learners draw them; then Generate's grid, circle and random layouts at its
+    // default density, one-way edges, weighted or not, tidied for a phone and a desktop.
+    const generated = (i: number, room: Room) => ({
+      seed: i + 1,
+      room,
+      graph: () => {
+        const spy = vi.spyOn(Math, "random").mockImplementation(random(i + 1));
+        try {
+          return generateRandomGraph({ nodeCount: i % 2 ? 10 : 15, edgeDensity: 0.4, directed: true, weighted: i % 4 < 2, layout: (["grid", "circular", "random"] as const)[i % 3] });
+        } finally {
+          spy.mockRestore();
+        }
+      },
+    });
+    const cases = [
+      ...Array.from({ length: 120 }, (_, i) => ({ seed: i + 1, room: undefined, graph: () => messyGraph(random(i + 1)) })),
+      // Piles, most nodes on one spot, with or without edges, with no screen limit and on a phone.
+      ...Array.from({ length: 24 }, (_, i) => ({ seed: 1000 + i, room: i % 2 ? PHONE_ROOM : undefined, graph: () => pileGraph(random(1000 + i)) })),
+      ...Array.from({ length: 6 }, (_, i) => generated(i, PHONE_ROOM)),
+      ...Array.from({ length: 6 }, (_, i) => generated(i + 6, DESKTOP_ROOM)),
+    ];
+    for (const { seed, room, graph } of cases) {
+      const at = `${room === PHONE_ROOM ? "phone " : room ? "desktop " : ""}seed ${seed}`;
+      const { nodes, edges } = graph();
+      store().setGraph(nodes, edges, nodes.length);
+      const before = graphState();
+      const kept = meaning();
+      const was = untidiness(nodes, edges);
+      const steps = useGraphHistoryStore.getState().past.length;
+
+      store().tidyGraph(room);
+      const after = graphState();
+      expect(inconsistency(), at).toBeNull();
+      expect(meaning(), `${at}: same nodes, names and edges`).toBe(kept);
+      const now = untidiness(store().data.nodes, store().data.edges);
+      expect(noWorse(now, was), `${at}: no count worse than the drawing`).toBe(true);
+      expect(grewWithin(nodes, store().data.nodes), `${at}: each axis at most twice as far as drawn`).toBe(true);
+      expect(gentle(nodes, store().data.nodes), `${at}: gentle (95% of orders kept, no node across the middle)`).toBe(true);
+      // D91: no pair closer than drawn or than the screen's floor (1.5 R between rims, ¾ R on a phone),
+      // whichever is less, and no more pairs under the floor than drawn.
+      const floor = 60 + (room?.phone ? 22.5 : 45);
+      const nearest = (ns: readonly GraphNode[]) => Math.min(...ns.flatMap((a, i) => ns.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y))));
+      const underFloor = (ns: readonly GraphNode[]) => ns.flatMap((a, i) => ns.slice(i + 1).filter((b) => Math.hypot(a.x - b.x, a.y - b.y) < floor)).length;
+      expect(nearest(store().data.nodes), `${at}: no pair brought closer than drawn or the floor`).toBeGreaterThanOrEqual(Math.min(nearest(nodes), floor));
+      expect(underFloor(store().data.nodes), `${at}: no more pairs under the floor`).toBeLessThanOrEqual(underFloor(nodes));
+      if (room) {
+        expect(extent(store().data.nodes, "x") <= room.width && extent(store().data.nodes, "y") <= room.height, `${at}: fits the screen`).toBe(true);
+      } else if (was.touching > 0 || after !== before) {
+        // Up to a phone's (and Generate's) 15 nodes: nothing left touching, piles included. A clump may
+        // keep a line over a node or a label overlap where clearing it would turn more than 5% of the
+        // drawing's orders round (D98, gentle).
+        if (nodes.length <= 15) expect(now.touching, `${at}: nothing touching`).toBe(0);
+      }
+
+      if (nodes.length <= 15) {
+        store().tidyGraph(room);
+        expect(graphState(), `${at}: a second Tidy moves nothing`).toBe(after);
+        expect(grewWithin(nodes, store().data.nodes), `${at}: still within twice, after a second Tidy`).toBe(true);
+      }
+      // A graph Tidy leaves as it is adds no undo step, and no single node could move to any of the
+      // places Tidy tries (`nudgesOf`), within its bounds, to leave it allowed, gentle and tidier.
+      if (after === before) {
+        expect(useGraphHistoryStore.getState().past.length, `${at}: no undo step`).toBe(steps);
+        const box = boundsFor(nodes, nodes, room);
+        for (const node of nodes) {
+          for (const place of nudgesOf(node)) {
+            if (place.x < box.minX || place.x > box.maxX || place.y < box.minY || place.y > box.maxY) continue;
+            const moved = createGraphFrom(nodes, edges, node.id, place);
+            const then = untidiness(moved.nodes, moved.edges);
+            expect(noWorse(then, was) && tidierThan(then, was) && gentle(nodes, moved.nodes), `${at}: node ${node.id} to ${place.x},${place.y} would be tidier`).toBe(false);
+          }
+        }
+        continue;
+      }
+
+      store().undo();
+      expect(graphState(), `${at}: one undo puts every node back`).toBe(before);
+      store().redo();
+      expect(graphState(), `${at}: redo tidies again`).toBe(after);
+
+      store().undo();
+      store().tidyGraph(room);
+      expect(graphState(), `${at}: the same graph always tidies the same way`).toBe(after);
     }
   });
 });

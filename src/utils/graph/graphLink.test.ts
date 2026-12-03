@@ -14,13 +14,24 @@ describe("graph link", () => {
     expect(decoded?.edges).toEqual(spec.edges);
   });
 
-  it("centres the graph and fits it to the canvas box", () => {
-    const decoded = decodeGraphLink(encodeGraphLink(spec));
-    const xs = decoded!.nodes.map((n) => n.x);
-    const ys = decoded!.nodes.map((n) => n.y);
-    expect(Math.min(...xs)).toBe(-Math.max(...xs));
-    expect(Math.max(...xs)).toBeLessThanOrEqual(320);
-    expect(Math.max(...ys.map(Math.abs))).toBeLessThanOrEqual(210);
+  it("centres the graph: a small one grows to fill the canvas box, a big one keeps the spacing the sharer saw (D90), and an opened link stays put", () => {
+    const small: GraphSpec = { nodes: [{ x: 10, y: 10 }, { x: 110, y: 40 }, { x: 60, y: 70 }], edges: [] };
+    const fitted = decodeGraphLink(encodeGraphLink(small))!.nodes;
+    expect(Math.min(...fitted.map((n) => n.x))).toBe(-Math.max(...fitted.map((n) => n.x)));
+    expect(Math.max(...fitted.map((n) => Math.abs(n.x)))).toBe(320);
+    expect(Math.max(...fitted.map((n) => Math.abs(n.y)))).toBeLessThanOrEqual(210);
+
+    // 800 wide: as before D90 it would have shrunk to 640; now every distance is as shared.
+    const big = decodeGraphLink(encodeGraphLink(spec))!.nodes;
+    expect(big.map((n) => [n.x, n.y])).toEqual(spec.nodes.map((n) => [n.x - 500, n.y - 400]));
+
+    // Too far apart for a link to carry: brought in just enough to decode.
+    const huge: GraphSpec = { nodes: [{ x: -20000, y: 0 }, { x: 20000, y: 10 }], edges: [] };
+    expect(decodeGraphLink(encodeGraphLink(huge))?.nodes.every((n) => Math.abs(n.x) <= 5000)).toBe(true);
+
+    for (const opened of [fitted, big]) {
+      expect(decodeGraphLink(encodeGraphLink({ nodes: opened, edges: [] }))!.nodes, "a graph opened from a link links to the same places").toEqual(opened);
+    }
   });
 
   it("builds app edges, with a reverse edge for undirected ones", () => {

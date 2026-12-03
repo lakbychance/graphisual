@@ -179,7 +179,7 @@ export const Board = () => {
               onZoomReset={execute.resetZoom}
             />
           )}
-          <MainToolbar graphRendererRef={graphRendererRef} textOpen={showText} onToggleText={() => setTextOpen(!textOpen)} textButtonRef={textButtonRef} />
+          <MainToolbar graphRendererRef={graphRendererRef} textOpen={showText} onToggleText={() => setTextOpen(!textOpen)} textButtonRef={textButtonRef} onTidy={execute.tidy} />
         </div>
 
         {/* Step controls - along the top on upright phones; elsewhere they sit in the notebook's head */}

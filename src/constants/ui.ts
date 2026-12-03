@@ -21,6 +21,8 @@ export const TIMING = {
   DEFAULT_VISUALIZATION_SPEED: 400,
   /** How long a playing run holds the step that shows Bellman-Ford's reply to a Run it answer, so it can be read. */
   REPLY_HOLD: 2500,
+  /** How long Tidy's nodes take to glide to their new places (D87). */
+  TIDY_GLIDE: 350,
 } as const;
 
 // Stroke pop animation for node selection and edge focus

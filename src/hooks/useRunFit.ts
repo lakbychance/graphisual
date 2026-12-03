@@ -3,6 +3,9 @@ import { create } from "zustand";
 import type { GraphNode } from "../components/Graph/types";
 import { markScale, num, runBounds, VALUE_BADGE, type RunBadges } from "../components/Graph/runMarkShapes";
 import { ZOOM } from "../constants/ui";
+import { NODE } from "../constants/graph";
+import { PHONE_SCREEN } from "./useMediaQuery";
+import type { Room } from "../utils/graph/tidy";
 import { VisualizationState } from "../constants/visualization";
 import { selectStepRun, useGraphStore } from "../store/graphStore";
 import { keepsValues, type Run } from "../utils/visualization/runView";
@@ -12,6 +15,23 @@ const GUTTER = 8;
 
 /** How far a run may zoom out to fit a short, wide window (a phone on its side) beside the notebook. */
 const SHORT_WINDOW_MIN_ZOOM = 0.2;
+
+/**
+ * D99: how far out a graph shared by link may open, when it is too big for the usual floor (an upright
+ * phone opening a desktop's tidied graph): the whole graph shows, its spacing as shared.
+ */
+export const OPENED_LINK_MIN_ZOOM = 0.2;
+
+/**
+ * The floor the next run's first fit may go down to, once (`OPENED_LINK_MIN_ZOOM` while a link to a
+ * big graph opens straight into a run, D99); null: the usual floors.
+ */
+let openedLinkFloor: number | null = null;
+
+/** A link to a graph bigger than a link's box is opening into a run: its first fit shows it whole (D99). */
+export function letOpenedLinkZoomOut() {
+  openedLinkFloor = OPENED_LINK_MIN_ZOOM;
+}
 
 /** A phone on its side: the notebook sits beside the graph and the graph may zoom out further. */
 const isShortWindow = ({ width, height }: Size) => height <= 500 && width >= 560;
@@ -142,6 +162,9 @@ const RUN_AVOID = "[data-run-fit-avoid]";
  */
 const NEW_GRAPH_AVOID = `${RUN_AVOID}, [data-new-graph-fit-avoid]`;
 
+/** What a tidied graph is kept clear of: what a generated graph is, and the hint of the algorithm picked. */
+const TIDY_AVOID = `${NEW_GRAPH_AVOID}, [data-algorithm-hint]`;
+
 /**
  * The bars and panels that float over the graph, marked `data-run-fit-avoid`: the toolbar, the step
  * controls, the notebook, and on wider screens the zoom, history and settings corners. A bar covers the rows along the top or bottom edge it sits nearer; one
@@ -196,13 +219,16 @@ function moveTo(fit: View, current: () => View = () => fit): () => void {
  * The view that fits the whole graph on the free canvas, as large as it shows whole, up to 100%. A
  * small bar (the settings key, a phone's toolbar narrower than half the screen) need not take its
  * whole row: the graph may sit beside it, as long as no node comes under it; one it would come under
- * takes its row, and the graph fits again.
+ * takes its row, and the graph fits again. `panel`: how far a panel beside the graph (the edge list)
+ * reaches in from the right.
  */
-function fitFree(nodes: readonly GraphNode[], size: Size, minZoom: number, avoid = RUN_AVOID): View {
+function fitFree(nodes: readonly GraphNode[], size: Size, minZoom: number, avoid = RUN_AVOID, panel = 0): View {
   const bars = [...document.querySelectorAll<HTMLElement>(avoid)].filter((bar) => bar.offsetHeight > 0);
   const rows = new Set(bars.filter((bar) => bar.dataset.runFitAvoid === "right" || bar.offsetWidth >= size.width / 2));
   for (;;) {
-    const fit = fitFrom(nodes, { valueWidth: 0 }, size, barInsets(size, (bar) => rows.has(bar), avoid), minZoom, 1);
+    const insets = barInsets(size, (bar) => rows.has(bar), avoid);
+    insets.right = Math.max(insets.right, panel);
+    const fit = fitFrom(nodes, { valueWidth: 0 }, size, insets, minZoom, 1);
     const box = runBounds(nodes, { valueWidth: 0 }, markScale(fit.zoom));
     // Screen point (s, t) shows graph point ((s - width / 2) / zoom - pan.x, (t - height / 2) / zoom - pan.y).
     const screen = (x: number, y: number) => [(x + fit.pan.x) * fit.zoom + size.width / 2, (y + fit.pan.y) * fit.zoom + size.height / 2];
@@ -224,19 +250,58 @@ const same = (a: View, b: View) => a.zoom === b.zoom && a.pan.x === b.pan.x && a
  * open (100%, centred) when it shows whole there, and otherwise as large as it shows whole, up to 100%
  * (`fitFree`). The edge list, if open, then makes room for it as it does for any new graph
  * (`usePanelFit` takes this view for the one the graph opened in). With reduced motion the view jumps
- * rather than glides.
+ * rather than glides. `floor`: the smallest zoom it may take, when not the usual one.
  */
-export function fitNewGraph() {
+export function fitNewGraph(floor?: number) {
   const { data } = useGraphStore.getState();
   if (data.nodes.length === 0) return;
   const size = { width: window.innerWidth, height: window.innerHeight };
   const opening: View = { zoom: 1, pan: { x: 0, y: 0 } };
   const fit = shows(runBounds(data.nodes, { valueWidth: 0 }, 1), opening, size, barInsets(size, undefined, NEW_GRAPH_AVOID), GUTTER)
     ? opening
-    : fitFree(data.nodes, size, isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN, NEW_GRAPH_AVOID);
+    : fitFree(data.nodes, size, floor ?? (isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN), NEW_GRAPH_AVOID);
   setView(fit);
   newGraphView = fit;
   newGraphSize = size;
+}
+
+/** The edge list panel beside the graph, if it is open: how far it reaches in from the right. */
+function panelReach(size: Size) {
+  const panel = document.querySelector<HTMLElement>(".tp-dock");
+  return panel ? size.width - panel.offsetLeft : 0;
+}
+
+/**
+ * The room a tidied graph's node centres have (see `tidyLayout`): the free canvas, clear of the bars,
+ * the settings key, the algorithm's hint and the edge list, at 50%, less a node.
+ */
+export function tidyRoom(): Room {
+  const size = { width: window.innerWidth, height: window.innerHeight };
+  // At a zoom still easy to read, 50%, even in a short window (a phone on its side, D85), where the
+  // view itself may go further out: Tidy should not count on that to spread a graph.
+  const floor = ZOOM.MIN;
+  // Every bar takes its row: a graph that fills the room reaches the edges, small bars and all.
+  const insets = barInsets(size, undefined, TIDY_AVOID);
+  insets.right = Math.max(insets.right, panelReach(size));
+  const node = runBounds([{ id: 0, x: 0, y: 0, r: NODE.RADIUS }], { valueWidth: 0 }, markScale(floor));
+  return {
+    width: (size.width - insets.left - insets.right - 2 * GUTTER) / floor - (node.maxX - node.minX),
+    height: (size.height - insets.top - insets.bottom - 2 * GUTTER) / floor - (node.maxY - node.minY),
+    // On a phone (upright or on its side) rims may come closer (D91).
+    phone: window.matchMedia?.(PHONE_SCREEN).matches ?? false,
+  };
+}
+
+/**
+ * Fits the graph Tidy has laid out (`nodes`, where they come to rest) on the free canvas, as a
+ * generated graph is (`fitFree`): as large as it shows whole, up to 100%, down to the usual floors,
+ * clear of the bars, the settings key, the algorithm's hint and the edge list if it is open. The view glides there while
+ * the nodes do (with reduced motion it jumps), one move.
+ */
+export function fitTidied(nodes: readonly GraphNode[]) {
+  if (nodes.length === 0) return;
+  const size = { width: window.innerWidth, height: window.innerHeight };
+  setView(fitFree(nodes, size, isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN, TIDY_AVOID, panelReach(size)));
 }
 
 /**
@@ -412,7 +477,11 @@ export function useRunFit() {
     const cancel = whenLaidOut(resized, () => {
       const store = useGraphStore.getState();
       const before = store.viewport;
-      const floor = isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN;
+      // A big shared graph opening into its run shows whole the first time, below the usual floor if
+      // it must (D99); later fits keep to the usual floors.
+      const usual = isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN;
+      const floor = Math.min(usual, openedLinkFloor ?? usual);
+      openedLinkFloor = null;
       const fit = runFit(store.data.nodes, badgesOf(run), size, before, barInsets(size), floor);
       appView.current = fit ?? { zoom: before.zoom, pan: before.pan };
       if (fit) putBack = moveTo(fit, () => appView.current ?? fit);

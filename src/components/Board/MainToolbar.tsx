@@ -1,5 +1,5 @@
 import { useCallback, type RefObject } from "react";
-import { Download, Feather, FileCode, FileText, Image, RotateCcw, Zap } from "lucide-react";
+import { Brush, Download, Feather, FileCode, FileText, Image, RotateCcw, Zap } from "lucide-react";
 import { useIsDesktop, useIsPhone } from "../../hooks/useMediaQuery";
 import { useVisualizationExecution } from "../../hooks/useVisualizationExecution";
 import { type GraphRendererHandle } from "../GraphRenderer";
@@ -31,16 +31,19 @@ interface MainToolbarProps {
   textOpen: boolean;
   onToggleText: () => void;
   textButtonRef: RefObject<HTMLButtonElement | null>;
+  /** Tidy: spaces the nodes so the graph reads clearly, and fits it on screen. */
+  onTidy: () => void;
 }
 
 /**
  * The main toolbar: one tab stop, arrow keys walk every control. Popover,
  * select and menu triggers join the toolbar through `render`.
  */
-export function MainToolbar({ graphRendererRef, textOpen, onToggleText, textButtonRef }: MainToolbarProps) {
+export function MainToolbar({ graphRendererRef, textOpen, onToggleText, textButtonRef, onTidy }: MainToolbarProps) {
   const visualizationAlgorithm = useGraphStore((state) => state.visualization.algorithm);
   const visualizationState = useGraphStore((state) => state.visualization.state);
-  const hasNodes = useGraphStore((state) => state.data.nodes.length > 0);
+  const nodeCount = useGraphStore((state) => state.data.nodes.length);
+  const hasNodes = nodeCount > 0;
   const visualizationSpeed = useGraphStore((state) => state.visualization.speed);
   const visualizationMode = useGraphStore((state) => state.visualization.mode);
   const setVisualizationAlgorithm = useGraphStore((state) => state.setVisualizationAlgorithm);
@@ -105,6 +108,10 @@ export function MainToolbar({ graphRendererRef, textOpen, onToggleText, textButt
 
       <ToolbarSeparator />
       <GraphGenerator disabled={isVisualizing} />
+      {/* Tidy (D76, D87): while building or editing, with two nodes or more to space. */}
+      <IconAction label="Tidy layout" disabled={isVisualizing || nodeCount < 2} onClick={onTidy}>
+        <Brush aria-hidden="true" />
+      </IconAction>
       {/* Phones have no edge list: the graph is edited on the canvas (D89). */}
       {!isPhone && (
         <IconAction

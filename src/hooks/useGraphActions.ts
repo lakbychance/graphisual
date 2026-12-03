@@ -2,6 +2,7 @@ import { useCallback, useEffect } from "react";
 import { useGraphStore, selectIsInStepMode, selectCanStepForward, selectCanStepBackward } from "../store/graphStore";
 import { isModKey } from "../utils/keyboard";
 import { isAnyPopupOpen, isElementInPopup, isTooltipOpen } from "../utils/dom";
+import { fitTidied, tidyRoom } from "./useRunFit";
 import { ZOOM } from "../constants/ui";
 import { VisualizationState } from "../constants/visualization";
 
@@ -27,6 +28,7 @@ const SHORTCUTS: Record<string, ShortcutConfig> = {
   jumpToStart:         { key: "Home",                                                    preventDefault: true },
   jumpToEnd:           { key: "End",                                                     preventDefault: true },
   togglePlay:          { key: " ",                                                       preventDefault: true },
+  tidy:                { key: ["t", "T"],                modKey: false,                 preventDefault: true },
 };
 
 // ---------------------------------------------------------------------------
@@ -53,6 +55,15 @@ export function useGraphActions() {
     const s = useGraphStore.getState();
     if (s.selection.nodeIds.size === 0 || s.visualization.state === VisualizationState.RUNNING) return;
     s.deleteNodes(Array.from(s.selection.nodeIds));
+  }, []);
+
+  // Tidy: the nodes move apart and the view fits them, in one glide (not during a run). When no node
+  // moves, nothing happens: the view stays where the learner put it (D96).
+  const tidy = useCallback(() => {
+    const s = useGraphStore.getState();
+    if (s.data.nodes.length < 2 || s.visualization.state === VisualizationState.RUNNING) return;
+    const tidied = s.tidyGraph(tidyRoom());
+    if (tidied) fitTidied(tidied);
   }, []);
 
   const zoomIn = useCallback(() => {
@@ -177,6 +188,8 @@ export function useGraphActions() {
       { fn: jumpToStart,         shortcut: SHORTCUTS.jumpToStart,    stepModeOnly: true },
       { fn: jumpToEnd,           shortcut: SHORTCUTS.jumpToEnd,      stepModeOnly: true },
       { fn: togglePlay,          shortcut: SHORTCUTS.togglePlay,     stepModeOnly: true },
+      // A letter typed in an open list or menu picks from it; it does not tidy.
+      ...(isAnyPopupOpen() ? [] : [{ fn: tidy, shortcut: SHORTCUTS.tidy }]),
     ];
 
     for (const { fn, shortcut, stepModeOnly, isRedo } of entries) {
@@ -201,11 +214,12 @@ export function useGraphActions() {
       fn();
       return;
     }
-  }, [undo, redo, deleteSelectedNodes, zoomIn, zoomOut, stepForward, stepBackward, jumpToStart, jumpToEnd, togglePlay, stopVisualization, clearAlgorithm, deselect]);
+  }, [undo, redo, deleteSelectedNodes, zoomIn, zoomOut, stepForward, stepBackward, jumpToStart, jumpToEnd, togglePlay, tidy, stopVisualization, clearAlgorithm, deselect]);
 
   return {
     undo,
     redo,
+    tidy,
     deleteSelectedNodes,
     zoomIn,
     zoomOut,

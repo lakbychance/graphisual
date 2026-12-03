@@ -13,6 +13,8 @@ export const AlgorithmHint = ({ text, algorithmName }: AlgorithmHintProps) => {
   return (
     <m.div
       layout
+      // Tidy's fit keeps the graph clear of it (see `fitTidied`).
+      data-algorithm-hint
       className={cn(
         "fixed z-40 left-1/2 -translate-x-1/2 max-w-[calc(100vw-2rem)]",
         // Mobile: center top
