@@ -97,8 +97,6 @@ export const Board = () => {
   usePanelFit(showText);
   // Closed by the window becoming a phone, the graph (with anything typed) fits the phone once.
   usePhoneCloseFit(showText, isPhone);
-  // A generated graph stays whole on screen when the phone turns, until the learner moves the view.
-  useNewGraphFit(showText);
   const textButtonRef = useRef<HTMLButtonElement>(null);
   const closeText = useCallback(() => {
     setTextOpen(false);
@@ -136,6 +134,12 @@ export const Board = () => {
     }
     return hints[0] || "";
   };
+  // An algorithm that starts on pick has no hint: nothing waits for a tap (D80)
+  const showHint = Boolean(visualizationAlgorithm?.key && visualizationAlgorithm.key !== "select" && !isVisualizing && getAlgorithmHintText());
+
+  // A generated graph stays whole on screen when the phone turns, until the learner moves the view; on
+  // a phone on its side it keeps clear of the hint too (D106).
+  useNewGraphFit(showText, showHint);
 
   const handleSkipToGraph = useCallback(() => {
     const { data, selectNode } = useGraphStore.getState();
@@ -250,8 +254,7 @@ export const Board = () => {
 
         {/* Algorithm Instruction Hint - appears when algorithm is selected */}
         <AnimatePresence>
-          {/* An algorithm that starts on pick has no hint: nothing waits for a tap (D80) */}
-          {visualizationAlgorithm?.key && visualizationAlgorithm.key !== "select" && !isVisualizing && getAlgorithmHintText() && (
+          {showHint && visualizationAlgorithm && (
             <AlgorithmHint text={getAlgorithmHintText()} algorithmName={visualizationAlgorithm.key} />
           )}
         </AnimatePresence>

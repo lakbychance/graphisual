@@ -23,18 +23,25 @@ const SHORT_WINDOW_MIN_ZOOM = 0.2;
 export const OPENED_LINK_MIN_ZOOM = 0.2;
 
 /**
- * The floor the next run's first fit may go down to, once (`OPENED_LINK_MIN_ZOOM` while a link to a
- * big graph opens straight into a run, D99); null: the usual floors.
+ * The floor the fits may go down to for a big graph a link opened (`OPENED_LINK_MIN_ZOOM`, D99), as
+ * long as it is that graph, unedited: its run's fits, the view leaving the run gives back (D108), and
+ * its fits when the window changes size; null: the usual floors.
  */
 let openedLinkFloor: number | null = null;
 
-/** A link to a graph bigger than a link's box is opening into a run: its first fit shows it whole (D99). */
+/** A link opened a graph bigger than a link's box: the fits show it whole, as far out as it takes (D99). */
 export function letOpenedLinkZoomOut() {
   openedLinkFloor = OPENED_LINK_MIN_ZOOM;
 }
 
 /** A phone on its side: the notebook sits beside the graph and the graph may zoom out further. */
-const isShortWindow = ({ width, height }: Size) => height <= 500 && width >= 560;
+export const isShortWindow = ({ width, height }: Size) => height <= 500 && width >= 560;
+
+/** The smallest zoom a fit may take on a window of this size (see `openedLinkFloor`). */
+function floorFor(size: Size) {
+  const usual = isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN;
+  return Math.min(usual, openedLinkFloor ?? usual);
+}
 
 interface View {
   zoom: number;
@@ -91,6 +98,15 @@ let newGraphView: View | null = null;
 /** The window size `newGraphView` was fitted for. */
 let newGraphSize: Size | null = null;
 
+/** Whether `newGraphView` keeps clear of the algorithm's hint (a phone on its side, D106). */
+let newGraphHinted = false;
+
+/**
+ * Whether `newGraphView` is the view a link's graph opened in, taken over as it was (`keepOpenedView`):
+ * it fits again only for a phone on its side, where the algorithm's hint would sit on nodes (D106).
+ */
+let newGraphKeptOpen = false;
+
 /** Whether the app (one of the fits here), not the learner, is moving the view. */
 let appMoving = false;
 
@@ -107,8 +123,10 @@ function setView(view: View) {
 }
 
 useGraphStore.subscribe((state, prev) => {
-  if (!newGraphView) return;
   const edited = state.data.nodes !== prev.data.nodes || state.data.edges !== prev.data.edges;
+  // Edited or replaced (a new graph, another link), a big opened graph is no longer the one it was.
+  if (edited) openedLinkFloor = null;
+  if (!newGraphView) return;
   const moved = state.viewport !== prev.viewport && !appMoving && !same(state.viewport, newGraphView);
   if (edited || moved) newGraphView = null;
 });
@@ -162,8 +180,17 @@ const RUN_AVOID = "[data-run-fit-avoid]";
  */
 const NEW_GRAPH_AVOID = `${RUN_AVOID}, [data-new-graph-fit-avoid]`;
 
+/** The hint of the algorithm picked ("Select a node"), while it shows. */
+const HINT = "[data-algorithm-hint]";
+
 /** What a tidied graph is kept clear of: what a generated graph is, and the hint of the algorithm picked. */
-const TIDY_AVOID = `${NEW_GRAPH_AVOID}, [data-algorithm-hint]`;
+const TIDY_AVOID = `${NEW_GRAPH_AVOID}, ${HINT}`;
+
+/**
+ * Whether a generated graph keeps clear of the algorithm's hint too (as a tidied one does): on a phone
+ * on its side, where the hint would sit on nodes (D106), while it shows.
+ */
+const avoidsHint = (size: Size) => isShortWindow(size) && document.querySelector(HINT) !== null;
 
 /**
  * The bars and panels that float over the graph, marked `data-run-fit-avoid`: the toolbar, the step
@@ -246,23 +273,41 @@ function fitFree(nodes: readonly GraphNode[], size: Size, minZoom: number, avoid
 const same = (a: View, b: View) => a.zoom === b.zoom && a.pan.x === b.pan.x && a.pan.y === b.pan.y;
 
 /**
- * Fits a graph just generated on the free canvas, clear of the bars and the settings key: where graphs
- * open (100%, centred) when it shows whole there, and otherwise as large as it shows whole, up to 100%
- * (`fitFree`). The edge list, if open, then makes room for it as it does for any new graph
- * (`usePanelFit` takes this view for the one the graph opened in). With reduced motion the view jumps
- * rather than glides. `floor`: the smallest zoom it may take, when not the usual one.
+ * Fits a graph just generated on the free canvas, clear of the bars and the settings key (and on a
+ * phone on its side, the algorithm's hint, D106): where graphs open (100%, centred) when it shows whole
+ * there, and otherwise as large as it shows whole, up to 100% (`fitFree`). The edge list, if open,
+ * then makes room for it as it does for any new graph (`usePanelFit` takes this view for the one the
+ * graph opened in). With reduced motion the view jumps rather than glides.
  */
-export function fitNewGraph(floor?: number) {
+export function fitNewGraph() {
   const { data } = useGraphStore.getState();
   if (data.nodes.length === 0) return;
   const size = { width: window.innerWidth, height: window.innerHeight };
   const opening: View = { zoom: 1, pan: { x: 0, y: 0 } };
-  const fit = shows(runBounds(data.nodes, { valueWidth: 0 }, 1), opening, size, barInsets(size, undefined, NEW_GRAPH_AVOID), GUTTER)
+  const hinted = avoidsHint(size);
+  const avoid = hinted ? TIDY_AVOID : NEW_GRAPH_AVOID;
+  const fit = shows(runBounds(data.nodes, { valueWidth: 0 }, 1), opening, size, barInsets(size, undefined, avoid), GUTTER)
     ? opening
-    : fitFree(data.nodes, size, floor ?? (isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN), NEW_GRAPH_AVOID);
+    : fitFree(data.nodes, size, floorFor(size), avoid);
   setView(fit);
   newGraphView = fit;
   newGraphSize = size;
+  newGraphHinted = hinted;
+  newGraphKeptOpen = false;
+}
+
+/**
+ * Takes the view a link's graph opens in (100%, centred) for the app's, without moving it, as long as
+ * the learner leaves it be: turned on its side, a phone fits the graph as a generated one, clear of the
+ * algorithm's hint (D106). Other windows (a phone upright, its address bar coming and going, a laptop)
+ * keep the view as it opened.
+ */
+export function keepOpenedView() {
+  const { viewport } = useGraphStore.getState();
+  newGraphView = { zoom: viewport.zoom, pan: viewport.pan };
+  newGraphSize = { width: window.innerWidth, height: window.innerHeight };
+  newGraphHinted = false;
+  newGraphKeptOpen = true;
 }
 
 /** The edge list panel beside the graph, if it is open: how far it reaches in from the right. */
@@ -307,21 +352,26 @@ export function fitTidied(nodes: readonly GraphNode[]) {
 /**
  * Keeps a generated graph whole on screen when the window changes size (a phone turned): as long as the
  * view is still the one the app gave it (`fitNewGraph`) and the window is no longer the size it was
- * fitted for, it fits again once the page has laid itself out for the new size. The edge list
- * (`usePanelFit`) and a run (`useRunFit`) look after the view while they are open, so it waits for them,
- * and fits once they have put the view back (a phone turned during a run fits when the run ends).
+ * fitted for, it fits again once the page has laid itself out for the new size. On a phone on its side
+ * it also fits again when the algorithm's hint comes or goes (`hint`: it shows), so no node sits under
+ * it (D106). The edge list (`usePanelFit`) and a run (`useRunFit`) look after the view while they are
+ * open, so it waits for them, and fits once they have put the view back (a phone turned during a run
+ * fits when the run ends).
  */
-export function useNewGraphFit(panelOpen: boolean) {
+export function useNewGraphFit(panelOpen: boolean, hint: boolean) {
   const size = useWindowSize();
   const running = useGraphStore((s) => selectStepRun(s).ends.length > 0);
   useEffect(() => {
     if (panelOpen || running) return;
     return whenLaidOut(true, () => {
       const fitted = newGraphSize;
-      if (!newGraphView || !fitted || (fitted.width === size.width && fitted.height === size.height)) return;
+      if (!newGraphView || !fitted) return;
+      if (fitted.width === size.width && fitted.height === size.height && avoidsHint(size) === newGraphHinted) return;
+      // A link's graph left as it opened (`keepOpenedView`) fits only for a phone on its side.
+      if (newGraphKeptOpen && !isShortWindow(size)) return;
       if (same(useGraphStore.getState().viewport, newGraphView)) fitNewGraph();
     });
-  }, [size, panelOpen, running]);
+  }, [size, panelOpen, running, hint]);
 }
 
 /**
@@ -359,7 +409,7 @@ export function usePanelFit(open: boolean) {
       const insets = barInsets(size);
       const back = added.length === 0 || shows(runBounds(added, { valueWidth: 0 }, markScale(before.zoom)), before, size, insets, GUTTER)
         ? before
-        : fitFree(data.nodes, size, isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN);
+        : fitFree(data.nodes, size, floorFor(size));
       setView(back);
     };
   }, [open]);
@@ -376,7 +426,7 @@ export function usePanelFit(open: boolean) {
       if (!graphsOwn && !same(view, own.fit ?? own.before)) return;
       // A new graph put the view back where graphs open: closing goes back there.
       if (graphsOwn && !same(view, own.fit ?? own.before)) own.before = view;
-      const floor = isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN;
+      const floor = floorFor(size);
       const insets = barInsets(size);
       // The panel (not marked for runs, which it leaves as they begin), beside the graph.
       const panel = document.querySelector<HTMLElement>(".tp-dock");
@@ -424,7 +474,7 @@ export function usePhoneCloseFit(open: boolean, phone: boolean) {
         const size = { width: window.innerWidth, height: window.innerHeight };
         const view = { zoom: viewport.zoom, pan: viewport.pan };
         if (shows(runBounds(data.nodes, { valueWidth: 0 }, markScale(view.zoom)), view, size, barInsets(size, undefined, NEW_GRAPH_AVOID), GUTTER)) return;
-        setView(fitFree(data.nodes, size, isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN, NEW_GRAPH_AVOID));
+        setView(fitFree(data.nodes, size, floorFor(size), NEW_GRAPH_AVOID));
       });
     });
     return () => {
@@ -477,11 +527,8 @@ export function useRunFit() {
     const cancel = whenLaidOut(resized, () => {
       const store = useGraphStore.getState();
       const before = store.viewport;
-      // A big shared graph opening into its run shows whole the first time, below the usual floor if
-      // it must (D99); later fits keep to the usual floors.
-      const usual = isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN;
-      const floor = Math.min(usual, openedLinkFloor ?? usual);
-      openedLinkFloor = null;
+      // A big shared graph shows whole, below the usual floor if it must (D99).
+      const floor = floorFor(size);
       const fit = runFit(store.data.nodes, badgesOf(run), size, before, barInsets(size), floor);
       appView.current = fit ?? { zoom: before.zoom, pan: before.pan };
       if (fit) putBack = moveTo(fit, () => appView.current ?? fit);
@@ -515,7 +562,7 @@ export function useRunFit() {
       if (!own || !same(view, own)) return;
       const insets = barInsets(size);
       insets.bottom = Math.max(insets.bottom, room);
-      const fit = runFit(data.nodes, badgesOf(run), size, view, insets, isShortWindow(size) ? SHORT_WINDOW_MIN_ZOOM : ZOOM.MIN, true);
+      const fit = runFit(data.nodes, badgesOf(run), size, view, insets, floorFor(size), true);
       if (!fit) return;
       appView.current = fit;
       const putBack = moveTo(fit);

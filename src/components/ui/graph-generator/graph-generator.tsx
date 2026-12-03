@@ -36,7 +36,8 @@ export const GraphGenerator = ({ disabled }: GraphGeneratorProps) => {
         <Sparkles className="h-4 w-4 shrink-0" />
         <span className="hidden md:inline">Generate</span>
       </ToolbarButton>
-      {/* Never taller than the screen shows (a phone on its side): the tabs stay, and what is under them scrolls. */}
+      {/* Never taller than the screen shows (a phone on its side): the tabs stay, and what is under them
+          scrolls, all but the Custom tab's Generate graph button, which stays along the bottom (D105). */}
       <PopoverContent
         className="w-[300px] p-0 flex flex-col max-h-[min(var(--available-height),calc(100dvh_-_1rem))]"
         align="center"
@@ -51,14 +52,13 @@ export const GraphGenerator = ({ disabled }: GraphGeneratorProps) => {
             </TabsList>
           </div>
           <Divider orientation="horizontal" />
-          <div className="p-3 min-h-0 overflow-y-auto overscroll-contain scroll-py-3">
-            <TabsPanel value="templates">
-              <TemplatesTab onGenerate={handleGenerate} />
-            </TabsPanel>
-            <TabsPanel value="custom">
-              <CustomGeneratorForm onGenerate={handleGenerate} />
-            </TabsPanel>
-          </div>
+          <TabsPanel value="templates" className="p-3 min-h-0 overflow-y-auto overscroll-contain scroll-py-3">
+            <TemplatesTab onGenerate={handleGenerate} />
+          </TabsPanel>
+          {/* A column only while chosen: leaving, it takes no room (see `.gs-tabs-panel` in ui-sdk.css). */}
+          <TabsPanel value="custom" className="min-h-0 data-[selected]:flex data-[selected]:flex-col">
+            <CustomGeneratorForm onGenerate={handleGenerate} />
+          </TabsPanel>
         </Tabs>
       </PopoverContent>
     </Popover>

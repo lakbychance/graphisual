@@ -6,7 +6,7 @@ import { buildRun, tooBigToRun } from "../utils/visualization/buildRun";
 import { sayProblem } from "../utils/visualization/sayProblem";
 import { decodeStepLink, needsDestination, needsStart } from "../utils/visualization/stepLink";
 import { phoneNodeLimit } from "./useMediaQuery";
-import { fitNewGraph, letOpenedLinkZoomOut, OPENED_LINK_MIN_ZOOM } from "./useRunFit";
+import { fitNewGraph, isShortWindow, keepOpenedView, letOpenedLinkZoomOut } from "./useRunFit";
 import { outgrowsLinkBox } from "../utils/graph/graphLink";
 
 /**
@@ -16,8 +16,11 @@ import { outgrowsLinkBox } from "../utils/graph/graphLink";
  * `from` (and `to` where the algorithm needs one) the run starts, at the linked step, as if the
  * learner had tapped the nodes and stepped there; an algorithm that starts on pick starts with or
  * without them (D80). Whatever the link cannot honour leaves the app waiting for the taps it still
- * needs, or, for an algorithm with no tap to wait for, puts the algorithm down. Without a run, a
- * graph bigger than a link's box opens with the view fitted to it (`fitNewGraph`).
+ * needs, or, for an algorithm with no tap to wait for, puts the algorithm down. A graph bigger than a
+ * link's box opens with the view fitted to it (`fitNewGraph`), before any run, so that leaving the run
+ * comes back to it whole (D108). On a phone on its side (or once turned on its side), any other graph
+ * a link opens without a run is fitted as a generated one is, so it keeps clear of the algorithm's hint
+ * once that shows (D106).
  */
 export function useAlgorithmFromUrl() {
   useEffect(() => {
@@ -29,6 +32,18 @@ export function useAlgorithmFromUrl() {
     store.setVisualizationAlgorithm({ key: algorithm, text: algorithmRegistry.get(algorithm)!.metadata.name });
     store.setVisualizationMode(VisualizationMode.MANUAL);
     store.setGraph(graph.nodes, graph.edges, graph.nodeCounter);
+
+    // A graph bigger than a link's box (one shared with its own spacing, D90) shows whole on the free
+    // canvas as a generated one does (D88): it opens zoomed out, not half off screen, below the usual
+    // floor if it must (D99). Fitted before its run starts, it is the view the run gives back when the
+    // learner leaves it (D108); the run's own fit then keeps the badges and the notebook in view.
+    // Smaller ones open as they always have.
+    const big = outgrowsLinkBox(graph.nodes);
+    if (big) {
+      // Its fits keep this floor while the graph stays as it opened (window turned, run left, D108).
+      letOpenedLinkZoomOut();
+      fitNewGraph();
+    }
 
     // On a phone, a graph past its limit opens as it is but doesn't run (D71): the message says so.
     const tooBig = from === null ? null : tooBigToRun(graph.nodes.length, phoneNodeLimit());
@@ -46,8 +61,6 @@ export function useAlgorithmFromUrl() {
       const built = buildRun(algorithm, graph.nodes, graph.edges, from, to ?? undefined, { stepMode: true });
       if (built && "run" in built) {
         if (to !== null) store.setVisualizationInput({ startNodeId: from, endNodeId: to });
-        // A big shared graph (D90) shows whole when its run first fits it, however far out (D99).
-        if (outgrowsLinkBox(graph.nodes)) letOpenedLinkZoomOut();
         store.startVisualization(built.run);
         store.jumpToStep((step ?? 1) - 1);
       } else if (built) {
@@ -59,11 +72,14 @@ export function useAlgorithmFromUrl() {
       }
     }
 
-    // A graph bigger than a link's box (one shared with its own spacing, D90), with no run to keep in
-    // view (a run's own fit does that), shows whole on the free canvas as a generated one does (D88):
-    // it opens zoomed out, not half off screen, below the usual floor if it must (D99). Smaller ones
-    // open as they always have.
-    if (outgrowsLinkBox(graph.nodes) && useGraphStore.getState().visualization.step.run.ends.length === 0) fitNewGraph(OPENED_LINK_MIN_ZOOM);
+    // On a phone on its side the algorithm's hint would sit on a node of a graph opened at 100%: the
+    // graph is fitted as a generated one is, and fits again below the hint once it shows (D106). Other
+    // screens open it as they always have, and fit it so only if turned on its side. A run keeps its own fit.
+    const size = { width: window.innerWidth, height: window.innerHeight };
+    if (!big && useGraphStore.getState().visualization.step.run.ends.length === 0) {
+      if (isShortWindow(size)) fitNewGraph();
+      else keepOpenedView();
+    }
 
     window.history.replaceState({}, "", "/");
   }, []);
