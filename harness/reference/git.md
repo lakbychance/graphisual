@@ -31,9 +31,9 @@ come once the job is sized: `bash <worktree>/harness/job-records.sh <slug> <smal
 
 ## Job decisions
 
-Number on from the highest D-number in `harness/STANDING.md` and every job's `DECISIONS.md`:
-`grep -rhoE 'D[0-9]+' harness/STANDING.md harness/work/*/DECISIONS.md | sort -k1.2n | tail -1`.
-If another job merged the same numbers first, renumber yours before the pull request.
+Decisions carry no numbers. Record each as a dated one-line entry with a short title in the job's
+`DECISIONS.md` (e.g. `- 2026-12-04 · Ties accept either node: answered`), and, when it binds future
+work, as one dated line in `harness/STANDING.md` at the pull request.
 
 ## The pull request
 
@@ -49,7 +49,7 @@ It keeps a job whose dev server still answers. With no slug it tidies every fini
 `new-work.sh` runs it that way. The guard allows the same `git worktree remove <worktree>` and
 `git branch -D work/<slug>` by hand only in that case.
 
-## The owner's copy (D130)
+## The owner's copy
 
 Every `end-work.mjs` run (so every job start, and every tidy-up) ends by fetching and then
 fast-forwarding the owner's copy with `git merge --ff-only --no-overwrite-ignore origin/main`, only
@@ -58,5 +58,5 @@ when the fetch worked and the copy is on `main`, has no staged, unstaged or untr
 diverged, another branch, no network, or an ignored local file that GitHub's main now tracks) it
 leaves the copy untouched and prints one plain line saying why: pass that on to the owner once.
 If the fast-forward changed `package.json` or `pnpm-lock.yaml`, it then runs
-`npx -y pnpm@10.18.1 install --frozen-lockfile` there so the owner's dev server keeps working
-(D132). The guard allows those two commands by hand in exactly those cases, nothing else.
+`npx -y pnpm@10.18.1 install --frozen-lockfile` there so the owner's dev server keeps working.
+The guard allows those two commands by hand in exactly those cases, nothing else.

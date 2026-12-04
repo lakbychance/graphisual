@@ -13,13 +13,13 @@ judged by their own branch. It treats **any checkout on `main`, and the session'
 (first in `git worktree list`) on whatever branch or none, as the owner's own copy**: no edits,
 commits, installs or branch switches there, and no obvious file-changing shell commands aimed at it
 (`>` into a file, rm, mv, cp, touch, mkdir, ln, `sed -i`, `perl -i`, tee, `--fix`, `--write`,
-snapshot updates; D122). Read-only commands (`git status`, `log`, `diff`, `fetch`, `worktree add`,
+snapshot updates). Read-only commands (`git status`, `log`, `diff`, `fetch`, `worktree add`,
 reading files) pass. Two writes are allowed there, exactly as the harness runs them:
 - `git merge --ff-only --no-overwrite-ignore origin/main` (options in any order) when the copy is
-  on `main`, clean (no staged, unstaged or untracked files) and strictly behind `origin/main`
-  (D130); it never overwrites ignored local files: git refuses, and the copy stays as it was;
+  on `main`, clean (no staged, unstaged or untracked files) and strictly behind `origin/main`;
+  it never overwrites ignored local files: git refuses, and the copy stays as it was;
 - `npx -y pnpm@10.18.1 install --frozen-lockfile` (optionally with `--dir`) when the copy is on
-  `main`, clean and exactly at `origin/main` (D132).
+  `main`, clean and exactly at `origin/main`.
 `git pull`, a plain `git merge`, `git reset`, other installs and the rest stay blocked.
 
 If the guard itself breaks (a crash, a failed import of `end-work.mjs`), it fails closed: it blocks
@@ -46,11 +46,11 @@ It is a seatbelt that reads each command before it runs, not a sandbox. It can't
 - the inside of `$( … )` written inside double quotes.
 
 Heredoc bodies (like a commit message written with `<<'EOF'`) are treated as text, not commands.
-Branch protection on GitHub for `main` is on (D131): a pull request is required (no approvals),
+Branch protection on GitHub for `main` is on: a pull request is required (no approvals),
 enforced for admins, with no force pushes or deletion. It is the real backstop, for everyone; the
 guard only stops agents on this computer. `new-work.sh` warns if it is ever off.
 
-Known rough edges (found in the H.2 inspection, all rare):
+Known rough edges (found in an inspection of the guard, all rare):
 - `--fix` / `-u` aimed at a job by a path operand (e.g. `npx eslint --fix <job>/src`) while the
   shell is still in the owner's copy are wrongly blocked (`cd <job> &&` or `pnpm --dir <job>` work).
 - A quoted `>` (e.g. `grep ">" README.md`) in the owner's copy is read as a redirect and blocked.

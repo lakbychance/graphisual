@@ -78,7 +78,7 @@ export async function launch() {
 }
 
 /**
- * A page with a theme and render mode preset ("svg" | "canvas", default "svg"; "3d" only seeds the old stored value the app now migrates, D75), sound off,
+ * A page with a theme and render mode preset ("svg" | "canvas", default "svg"; "3d" only seeds the old stored value the app now migrates), sound off,
  * and console/page errors collected.
  */
 export async function openPage(browser, { device = "desktop", theme = "light", renderMode = "svg" } = {}) {

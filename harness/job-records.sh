@@ -37,9 +37,9 @@ roll older log rows into the "Earlier" line.
 
 - **Goal:** (one or two plain sentences, in the owner's words where possible)
 - **Size:** $size. Started $date from origin/main @ $base on branch \`$BRANCH\`.
-- **Current task:** (id and name)
+- **Current task:** (its name)
 $criteria
-- **Next step:** (the very next action, e.g. "spawn a fresh inspector for 1.2")
+- **Next step:** (the very next action, e.g. "spawn a fresh inspector for the sheet task")
 - **Pull request:** (link, once opened)
 
 ## Open owner questions
@@ -57,13 +57,11 @@ EOF
 cat > "$APP/$JOB/DECISIONS.md" <<EOF
 # Decisions: $slug
 
-This job's owner decisions, continuing the global D-numbers: next after the highest in
-\`harness/STANDING.md\` and every \`harness/work/*/DECISIONS.md\` (grep in \`harness/reference/git.md\`).
-Status: answered, assumed (reversible) or pending. At job close, promote decisions that outlive the
-job into STANDING.md (one line each) and prune the lines they supersede.
+This job's owner decisions, one dated line each, with no numbers. Status: answered, assumed
+(reversible) or pending. At job close, promote decisions that outlive the job into STANDING.md (one
+dated line each) and prune the lines they supersede.
 
-Entry format: \`### D<n> — <short title> (<status> <date>)\`, then 1–3 plain lines: the question,
-the answer, what a learner sees.
+Entry format (one line): \`- <date> · <short title>: <status>. <question, answer, what a learner sees>\`
 EOF
 if [ "$size" = large ]; then
   cat > "$APP/$JOB/PLAN.md" <<EOF
@@ -74,7 +72,7 @@ Changing this plan (adding, dropping or reordering tasks) is the owner's decisio
 
 ## Phase 1: (name)
 
-- **1.1 (task name).** What to build, in a sentence or two.
+- **(task name).** What to build, in a sentence or two.
   - *Acceptance:* measurable checks (what a learner sees or can do, with numbers and conditions:
     graph sizes, screen sizes, counts, limits; which smoke flows, screenshots or tests of the
     allowed kinds prove it; what counts as a rare corner case).

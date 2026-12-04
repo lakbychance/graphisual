@@ -819,7 +819,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-dijkstra-svg",
+      "name": "dijkstra-svg",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "renderMode": "svg",
       "actions": [
@@ -830,7 +830,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-bfs-svg",
+      "name": "bfs-svg",
       "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=10",
       "renderMode": "svg",
       "actions": [
@@ -841,7 +841,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-dfs-svg",
+      "name": "dfs-svg",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=17",
       "renderMode": "svg",
       "actions": [
@@ -852,7 +852,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-cycle-svg",
+      "name": "cycle-svg",
       "path": "/?algorithm=cycle-detection&from=1&step=8",
       "renderMode": "svg",
       "actions": [
@@ -863,7 +863,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-dijkstra-canvas",
+      "name": "dijkstra-canvas",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "renderMode": "canvas",
       "actions": [
@@ -874,7 +874,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-bfs-canvas",
+      "name": "bfs-canvas",
       "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=10",
       "renderMode": "canvas",
       "actions": [
@@ -885,7 +885,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-dfs-canvas",
+      "name": "dfs-canvas",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=17",
       "renderMode": "canvas",
       "actions": [
@@ -896,7 +896,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-cycle-canvas",
+      "name": "cycle-canvas",
       "path": "/?algorithm=cycle-detection&from=1&step=8",
       "renderMode": "canvas",
       "actions": [
@@ -907,7 +907,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-cycle-step6-svg",
+      "name": "cycle-step6-svg",
       "path": "/?algorithm=cycle-detection&from=1&step=6",
       "renderMode": "svg",
       "devices": [
@@ -921,7 +921,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-cycle-step7-svg",
+      "name": "cycle-step7-svg",
       "path": "/?algorithm=cycle-detection&from=1&step=7",
       "renderMode": "svg",
       "devices": [
@@ -935,7 +935,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-cycle-step9-svg",
+      "name": "cycle-step9-svg",
       "path": "/?algorithm=cycle-detection&from=1&step=9",
       "renderMode": "svg",
       "devices": [
@@ -949,7 +949,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-cycle-step6-canvas",
+      "name": "cycle-step6-canvas",
       "path": "/?algorithm=cycle-detection&from=1&step=6",
       "renderMode": "canvas",
       "devices": [
@@ -963,7 +963,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-cycle-step7-canvas",
+      "name": "cycle-step7-canvas",
       "path": "/?algorithm=cycle-detection&from=1&step=7",
       "renderMode": "canvas",
       "devices": [
@@ -977,7 +977,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-cycle-step9-canvas",
+      "name": "cycle-step9-canvas",
       "path": "/?algorithm=cycle-detection&from=1&step=9",
       "renderMode": "canvas",
       "devices": [
@@ -991,7 +991,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-prims-svg",
+      "name": "prims-svg",
       "path": "/?algorithm=prims&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&step=7",
       "themes": [
         "light"
@@ -1007,7 +1007,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-bellman-ford-svg",
+      "name": "bellman-ford-svg",
       "path": "/?algorithm=bellman-ford&from=1&to=12&step=8",
       "themes": [
         "light"
@@ -1023,7 +1023,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-bfs-pathfinding-svg",
+      "name": "bfs-pathfinding-svg",
       "path": "/?algorithm=bfs-pathfinding&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&to=F&step=8",
       "themes": [
         "light"
@@ -1039,7 +1039,7 @@
       "settle": 900
     },
     {
-      "name": "1.1-dfs-pathfinding-svg",
+      "name": "dfs-pathfinding-svg",
       "path": "/?algorithm=dfs-pathfinding&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&to=F&step=9",
       "themes": [
         "light"
@@ -1055,7 +1055,7 @@
       "settle": 900
     },
     {
-      "name": "1.2-dijkstra-relax-svg",
+      "name": "dijkstra-relax-svg",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "renderMode": "svg",
       "actions": [
@@ -1066,7 +1066,7 @@
       "settle": 900
     },
     {
-      "name": "1.2-dijkstra-relax-canvas",
+      "name": "dijkstra-relax-canvas",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "renderMode": "canvas",
       "actions": [
@@ -1077,7 +1077,7 @@
       "settle": 900
     },
     {
-      "name": "1.2-dijkstra-app-start-svg",
+      "name": "dijkstra-app-start-svg",
       "path": "/?algorithm=dijkstra&from=1&to=12&step=1",
       "renderMode": "svg",
       "actions": [
@@ -1088,7 +1088,7 @@
       "settle": 900
     },
     {
-      "name": "1.2-dijkstra-app-start-canvas",
+      "name": "dijkstra-app-start-canvas",
       "path": "/?algorithm=dijkstra&from=1&to=12&step=1",
       "renderMode": "canvas",
       "actions": [
@@ -1099,7 +1099,7 @@
       "settle": 900
     },
     {
-      "name": "1.2-dijkstra-app-relax-svg",
+      "name": "dijkstra-app-relax-svg",
       "path": "/?algorithm=dijkstra&from=1&to=12&step=13",
       "renderMode": "svg",
       "actions": [
@@ -1110,7 +1110,7 @@
       "settle": 900
     },
     {
-      "name": "1.2-dijkstra-app-relax-canvas",
+      "name": "dijkstra-app-relax-canvas",
       "path": "/?algorithm=dijkstra&from=1&to=12&step=13",
       "renderMode": "canvas",
       "actions": [
@@ -1121,7 +1121,7 @@
       "settle": 900
     },
     {
-      "name": "1.2-bf-round2-svg",
+      "name": "bf-round2-svg",
       "path": "/?algorithm=bellman-ford&from=1&to=12&step=19",
       "renderMode": "svg",
       "actions": [
@@ -1132,7 +1132,7 @@
       "settle": 900
     },
     {
-      "name": "1.2-bf-round2-canvas",
+      "name": "bf-round2-canvas",
       "path": "/?algorithm=bellman-ford&from=1&to=12&step=19",
       "renderMode": "canvas",
       "actions": [
@@ -1143,7 +1143,7 @@
       "settle": 900
     },
     {
-      "name": "1.2-prims-relax-svg",
+      "name": "prims-relax-svg",
       "path": "/?algorithm=prims&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&step=6",
       "renderMode": "svg",
       "actions": [
@@ -1154,7 +1154,7 @@
       "settle": 900
     },
     {
-      "name": "1.2-prims-relax-canvas",
+      "name": "prims-relax-canvas",
       "path": "/?algorithm=prims&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&step=6",
       "renderMode": "canvas",
       "actions": [
@@ -1165,7 +1165,7 @@
       "settle": 900
     },
     {
-      "name": "1.2-bfs-queue-svg",
+      "name": "bfs-queue-svg",
       "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=10",
       "renderMode": "svg",
       "actions": [
@@ -1176,7 +1176,7 @@
       "settle": 900
     },
     {
-      "name": "1.2-bfs-queue-canvas",
+      "name": "bfs-queue-canvas",
       "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=10",
       "renderMode": "canvas",
       "actions": [
@@ -1187,7 +1187,7 @@
       "settle": 900
     },
     {
-      "name": "1.2-dfs-stack-svg",
+      "name": "dfs-stack-svg",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=12",
       "renderMode": "svg",
       "actions": [
@@ -1198,7 +1198,7 @@
       "settle": 900
     },
     {
-      "name": "1.2-dfs-stack-canvas",
+      "name": "dfs-stack-canvas",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=12",
       "renderMode": "canvas",
       "actions": [
@@ -1209,7 +1209,7 @@
       "settle": 900
     },
     {
-      "name": "1.2-dijkstra-answer-svg",
+      "name": "dijkstra-answer-svg",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=15",
       "renderMode": "svg",
       "actions": [
@@ -1220,17 +1220,17 @@
       "settle": 900
     },
     {
-      "name": "1.2-lab-caption-dijkstra-6",
+      "name": "lab-caption-dijkstra-6-v2",
       "path": "/rework-lab?v=caption&algorithm=dijkstra&step=6",
       "settle": 900
     },
     {
-      "name": "1.2-lab-notebook-bfs-10",
+      "name": "lab-notebook-bfs-10",
       "path": "/rework-lab?v=notebook&algorithm=bfs&step=10",
       "settle": 900
     },
     {
-      "name": "1.3-dfs-std-16-svg",
+      "name": "dfs-std-16-svg",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=16",
       "renderMode": "svg",
       "actions": [
@@ -1241,7 +1241,7 @@
       "settle": 900
     },
     {
-      "name": "1.3-dfs-std-16-canvas",
+      "name": "dfs-std-16-canvas",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=16",
       "renderMode": "canvas",
       "actions": [
@@ -1252,7 +1252,7 @@
       "settle": 900
     },
     {
-      "name": "1.3-dfs-std-end-svg",
+      "name": "dfs-std-end-svg",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=22",
       "renderMode": "svg",
       "actions": [
@@ -1263,7 +1263,7 @@
       "settle": 900
     },
     {
-      "name": "1.3-dfs-std-end-canvas",
+      "name": "dfs-std-end-canvas",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=22",
       "renderMode": "canvas",
       "actions": [
@@ -1274,7 +1274,7 @@
       "settle": 900
     },
     {
-      "name": "1.3-dfs-directed-14-svg",
+      "name": "dfs-directed-14-svg",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B1%2C3%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=14",
       "renderMode": "svg",
       "actions": [
@@ -1285,7 +1285,7 @@
       "settle": 900
     },
     {
-      "name": "1.3-dfs-directed-14-canvas",
+      "name": "dfs-directed-14-canvas",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B1%2C3%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=14",
       "renderMode": "canvas",
       "actions": [
@@ -1296,7 +1296,7 @@
       "settle": 900
     },
     {
-      "name": "1.3-dfs-directed-cross-18-svg",
+      "name": "dfs-directed-cross-18-svg",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B1%2C3%2C1%2Cd%3B2%2C4%2C1%2Cd%3B3%2C4%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=18",
       "renderMode": "svg",
       "actions": [
@@ -1307,7 +1307,7 @@
       "settle": 900
     },
     {
-      "name": "1.3-dfs-directed-cross-18-canvas",
+      "name": "dfs-directed-cross-18-canvas",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B1%2C3%2C1%2Cd%3B2%2C4%2C1%2Cd%3B3%2C4%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=18",
       "renderMode": "canvas",
       "actions": [
@@ -1318,7 +1318,7 @@
       "settle": 900
     },
     {
-      "name": "1.3-dfs-path-14-svg",
+      "name": "dfs-path-14-svg",
       "path": "/?algorithm=dfs-pathfinding&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&to=F&step=14",
       "renderMode": "svg",
       "actions": [
@@ -1329,7 +1329,7 @@
       "settle": 900
     },
     {
-      "name": "1.3-dfs-path-14-canvas",
+      "name": "dfs-path-14-canvas",
       "path": "/?algorithm=dfs-pathfinding&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&to=F&step=14",
       "renderMode": "canvas",
       "actions": [
@@ -1340,7 +1340,7 @@
       "settle": 900
     },
     {
-      "name": "1.3-cycle-back-edge-12-svg",
+      "name": "cycle-back-edge-12-svg",
       "path": "/?algorithm=cycle-detection&from=1&step=12",
       "renderMode": "svg",
       "actions": [
@@ -1351,7 +1351,7 @@
       "settle": 900
     },
     {
-      "name": "1.3-cycle-back-edge-12-canvas",
+      "name": "cycle-back-edge-12-canvas",
       "path": "/?algorithm=cycle-detection&from=1&step=12",
       "renderMode": "canvas",
       "actions": [
@@ -1362,7 +1362,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-dfs-std-4-svg",
+      "name": "dfs-std-4-svg",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=4",
       "renderMode": "svg",
       "actions": [
@@ -1373,7 +1373,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-dfs-std-4-canvas",
+      "name": "dfs-std-4-canvas",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=4",
       "renderMode": "canvas",
       "actions": [
@@ -1384,7 +1384,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-dfs-std-12-svg",
+      "name": "dfs-std-12-svg",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=12",
       "renderMode": "svg",
       "actions": [
@@ -1395,7 +1395,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-dfs-std-12-canvas",
+      "name": "dfs-std-12-canvas",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=12",
       "renderMode": "canvas",
       "actions": [
@@ -1406,7 +1406,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-dfs-std-16-svg",
+      "name": "dfs-std-16-svg-v2",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=16",
       "renderMode": "svg",
       "actions": [
@@ -1417,7 +1417,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-dfs-std-16-canvas",
+      "name": "dfs-std-16-canvas-v2",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=16",
       "renderMode": "canvas",
       "actions": [
@@ -1428,7 +1428,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-dfs-std-22-svg",
+      "name": "dfs-std-22-svg",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=22",
       "renderMode": "svg",
       "actions": [
@@ -1439,7 +1439,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-dfs-std-22-canvas",
+      "name": "dfs-std-22-canvas",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=22",
       "renderMode": "canvas",
       "actions": [
@@ -1450,7 +1450,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-dfs-directed-14-svg",
+      "name": "dfs-directed-14-svg-v2",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B1%2C3%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=14",
       "renderMode": "svg",
       "actions": [
@@ -1461,7 +1461,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-dfs-directed-14-canvas",
+      "name": "dfs-directed-14-canvas-v2",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B1%2C3%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=14",
       "renderMode": "canvas",
       "actions": [
@@ -1472,7 +1472,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-dfs-directed-cross-18-svg",
+      "name": "dfs-directed-cross-18-svg-v2",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B1%2C3%2C1%2Cd%3B2%2C4%2C1%2Cd%3B3%2C4%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=18",
       "renderMode": "svg",
       "actions": [
@@ -1483,7 +1483,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-dfs-directed-cross-18-canvas",
+      "name": "dfs-directed-cross-18-canvas-v2",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B1%2C3%2C1%2Cd%3B2%2C4%2C1%2Cd%3B3%2C4%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=18",
       "renderMode": "canvas",
       "actions": [
@@ -1494,7 +1494,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-dfs-path-9-svg",
+      "name": "dfs-path-9-svg",
       "path": "/?algorithm=dfs-pathfinding&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&to=F&step=9",
       "renderMode": "svg",
       "actions": [
@@ -1505,7 +1505,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-dfs-path-9-canvas",
+      "name": "dfs-path-9-canvas",
       "path": "/?algorithm=dfs-pathfinding&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&to=F&step=9",
       "renderMode": "canvas",
       "actions": [
@@ -1516,7 +1516,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-dfs-path-14-svg",
+      "name": "dfs-path-14-svg-v2",
       "path": "/?algorithm=dfs-pathfinding&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&to=F&step=14",
       "renderMode": "svg",
       "actions": [
@@ -1527,7 +1527,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-dfs-path-14-canvas",
+      "name": "dfs-path-14-canvas-v2",
       "path": "/?algorithm=dfs-pathfinding&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&to=F&step=14",
       "renderMode": "canvas",
       "actions": [
@@ -1538,7 +1538,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-cycle-dir6-6-svg",
+      "name": "cycle-dir6-6-svg",
       "path": "/?algorithm=cycle-detection&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B1%2C3%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=6",
       "renderMode": "svg",
       "actions": [
@@ -1549,7 +1549,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-cycle-dir6-6-canvas",
+      "name": "cycle-dir6-6-canvas",
       "path": "/?algorithm=cycle-detection&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B1%2C3%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=6",
       "renderMode": "canvas",
       "actions": [
@@ -1560,7 +1560,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-cycle-gen-9-svg",
+      "name": "cycle-gen-9-svg",
       "path": "/?algorithm=cycle-detection&from=1&step=9",
       "renderMode": "svg",
       "actions": [
@@ -1571,7 +1571,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-cycle-gen-9-canvas",
+      "name": "cycle-gen-9-canvas",
       "path": "/?algorithm=cycle-detection&from=1&step=9",
       "renderMode": "canvas",
       "actions": [
@@ -1582,7 +1582,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-cycle-gen-12-svg",
+      "name": "cycle-gen-12-svg",
       "path": "/?algorithm=cycle-detection&from=1&step=12",
       "renderMode": "svg",
       "actions": [
@@ -1593,7 +1593,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-cycle-gen-12-canvas",
+      "name": "cycle-gen-12-canvas",
       "path": "/?algorithm=cycle-detection&from=1&step=12",
       "renderMode": "canvas",
       "actions": [
@@ -1604,7 +1604,7 @@
       "settle": 900
     },
     {
-      "name": "1.3b-fit-dijkstra-1-svg",
+      "name": "fit-dijkstra-1-svg",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
       "renderMode": "svg",
       "actions": [
@@ -1618,7 +1618,7 @@
       ]
     },
     {
-      "name": "1.3b-fit-dijkstra-1-canvas",
+      "name": "fit-dijkstra-1-canvas",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
       "renderMode": "canvas",
       "actions": [
@@ -1632,7 +1632,7 @@
       ]
     },
     {
-      "name": "1.3b-fit-dijkstra-6-svg",
+      "name": "fit-dijkstra-6-svg",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "renderMode": "svg",
       "actions": [
@@ -1646,7 +1646,7 @@
       ]
     },
     {
-      "name": "1.3b-fit-dijkstra-6-canvas",
+      "name": "fit-dijkstra-6-canvas",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "renderMode": "canvas",
       "actions": [
@@ -1660,7 +1660,7 @@
       ]
     },
     {
-      "name": "1.3b-fit-dijkstra-15-svg",
+      "name": "fit-dijkstra-15-svg",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=15",
       "renderMode": "svg",
       "actions": [
@@ -1674,7 +1674,7 @@
       ]
     },
     {
-      "name": "1.3b-fit-dijkstra-15-canvas",
+      "name": "fit-dijkstra-15-canvas",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=15",
       "renderMode": "canvas",
       "actions": [
@@ -1688,7 +1688,7 @@
       ]
     },
     {
-      "name": "1.3b-fit-dfs-1-svg",
+      "name": "fit-dfs-1-svg",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=1",
       "renderMode": "svg",
       "actions": [
@@ -1702,7 +1702,7 @@
       ]
     },
     {
-      "name": "1.3b-fit-dfs-1-canvas",
+      "name": "fit-dfs-1-canvas",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=1",
       "renderMode": "canvas",
       "actions": [
@@ -1716,7 +1716,7 @@
       ]
     },
     {
-      "name": "1.3b-fit-dfs-4-svg",
+      "name": "fit-dfs-4-svg",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=4",
       "renderMode": "svg",
       "actions": [
@@ -1730,7 +1730,7 @@
       ]
     },
     {
-      "name": "1.3b-fit-dfs-4-canvas",
+      "name": "fit-dfs-4-canvas",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=4",
       "renderMode": "canvas",
       "actions": [
@@ -1744,7 +1744,7 @@
       ]
     },
     {
-      "name": "1.3b-fit-dfs-22-svg",
+      "name": "fit-dfs-22-svg",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=22",
       "renderMode": "svg",
       "actions": [
@@ -1758,7 +1758,7 @@
       ]
     },
     {
-      "name": "1.3b-fit-dfs-22-canvas",
+      "name": "fit-dfs-22-canvas",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=22",
       "renderMode": "canvas",
       "actions": [
@@ -1772,7 +1772,7 @@
       ]
     },
     {
-      "name": "1.3b-landing-dfs-machine",
+      "name": "landing-dfs-machine-v2",
       "path": "/algorithm/dfs",
       "actions": [
         {
@@ -1785,7 +1785,7 @@
       "settle": 600
     },
     {
-      "name": "1.3b-landing-dfs-machine-later",
+      "name": "landing-dfs-machine-later",
       "path": "/algorithm/dfs",
       "actions": [
         {
@@ -1805,7 +1805,7 @@
       "settle": 800
     },
     {
-      "name": "1.3b-landing-dfs-experiment",
+      "name": "landing-dfs-experiment-v2",
       "path": "/algorithm/dfs",
       "actions": [
         {
@@ -1821,7 +1821,7 @@
       "settle": 500
     },
     {
-      "name": "1.3b-landing-dfs-experiment-4",
+      "name": "landing-dfs-experiment-4",
       "path": "/algorithm/dfs",
       "actions": [
         {
@@ -1843,7 +1843,7 @@
       "settle": 500
     },
     {
-      "name": "1.3b-landing-dfs-pathfinding-machine",
+      "name": "landing-dfs-pathfinding-machine-v2",
       "path": "/algorithm/dfs-pathfinding",
       "actions": [
         {
@@ -1856,7 +1856,7 @@
       "settle": 600
     },
     {
-      "name": "1.3b-landing-dfs-pathfinding-machine-later",
+      "name": "landing-dfs-pathfinding-machine-later",
       "path": "/algorithm/dfs-pathfinding",
       "actions": [
         {
@@ -1876,7 +1876,7 @@
       "settle": 800
     },
     {
-      "name": "1.3b-landing-dfs-pathfinding-experiment",
+      "name": "landing-dfs-pathfinding-experiment-v2",
       "path": "/algorithm/dfs-pathfinding",
       "actions": [
         {
@@ -1892,7 +1892,7 @@
       "settle": 500
     },
     {
-      "name": "1.3b-landing-dfs-pathfinding-experiment-4",
+      "name": "landing-dfs-pathfinding-experiment-4",
       "path": "/algorithm/dfs-pathfinding",
       "actions": [
         {
@@ -1914,7 +1914,7 @@
       "settle": 500
     },
     {
-      "name": "1.3b-landing-cycle-detection-machine",
+      "name": "landing-cycle-detection-machine-v2",
       "path": "/algorithm/cycle-detection",
       "actions": [
         {
@@ -1927,7 +1927,7 @@
       "settle": 600
     },
     {
-      "name": "1.3b-landing-cycle-detection-machine-later",
+      "name": "landing-cycle-detection-machine-later",
       "path": "/algorithm/cycle-detection",
       "actions": [
         {
@@ -1947,7 +1947,7 @@
       "settle": 800
     },
     {
-      "name": "1.3b-landing-cycle-detection-experiment",
+      "name": "landing-cycle-detection-experiment-v2",
       "path": "/algorithm/cycle-detection",
       "actions": [
         {
@@ -1963,7 +1963,7 @@
       "settle": 500
     },
     {
-      "name": "1.3b-landing-cycle-detection-experiment-4",
+      "name": "landing-cycle-detection-experiment-4",
       "path": "/algorithm/cycle-detection",
       "actions": [
         {
@@ -2217,7 +2217,7 @@
       "settle": 900
     },
     {
-      "name": "2.1b-dfs-std-16-svg",
+      "name": "dfs-std-16-svg-v3",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=16",
       "renderMode": "svg",
       "actions": [
@@ -2228,7 +2228,7 @@
       "settle": 900
     },
     {
-      "name": "2.1b-dfs-std-16-canvas",
+      "name": "dfs-std-16-canvas-v3",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=16",
       "renderMode": "canvas",
       "actions": [
@@ -2239,7 +2239,7 @@
       "settle": 900
     },
     {
-      "name": "2.1b-dfs-std-22-svg",
+      "name": "dfs-std-22-svg-v2",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=22",
       "renderMode": "svg",
       "actions": [
@@ -2250,7 +2250,7 @@
       "settle": 900
     },
     {
-      "name": "2.1b-dfs-directed-14-svg",
+      "name": "dfs-directed-14-svg-v3",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B1%2C3%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=14",
       "renderMode": "svg",
       "actions": [
@@ -2261,7 +2261,7 @@
       "settle": 900
     },
     {
-      "name": "2.1b-dfs-directed-14-canvas",
+      "name": "dfs-directed-14-canvas-v3",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B1%2C3%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=14",
       "renderMode": "canvas",
       "actions": [
@@ -2272,7 +2272,7 @@
       "settle": 900
     },
     {
-      "name": "2.1b-dfs-directed-cross-18-svg",
+      "name": "dfs-directed-cross-18-svg-v3",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B1%2C3%2C1%2Cd%3B2%2C4%2C1%2Cd%3B3%2C4%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=18",
       "renderMode": "svg",
       "actions": [
@@ -2283,7 +2283,7 @@
       "settle": 900
     },
     {
-      "name": "2.1b-dfs-directed-cross-18-canvas",
+      "name": "dfs-directed-cross-18-canvas-v3",
       "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B1%2C3%2C1%2Cd%3B2%2C4%2C1%2Cd%3B3%2C4%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=18",
       "renderMode": "canvas",
       "actions": [
@@ -2294,7 +2294,7 @@
       "settle": 900
     },
     {
-      "name": "2.1b-dfs-path-14-svg",
+      "name": "dfs-path-14-svg-v3",
       "path": "/?algorithm=dfs-pathfinding&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&to=F&step=14",
       "renderMode": "svg",
       "actions": [
@@ -2305,7 +2305,7 @@
       "settle": 900
     },
     {
-      "name": "2.1b-dfs-path-14-canvas",
+      "name": "dfs-path-14-canvas-v3",
       "path": "/?algorithm=dfs-pathfinding&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&to=F&step=14",
       "renderMode": "canvas",
       "actions": [
@@ -2316,7 +2316,7 @@
       "settle": 900
     },
     {
-      "name": "2.1b-cycle-gen-loop-12-svg",
+      "name": "cycle-gen-loop-12-svg",
       "path": "/?algorithm=cycle-detection&from=1&step=12",
       "renderMode": "svg",
       "actions": [
@@ -2327,7 +2327,7 @@
       "settle": 900
     },
     {
-      "name": "2.1b-cycle-gen-loop-12-canvas",
+      "name": "cycle-gen-loop-12-canvas",
       "path": "/?algorithm=cycle-detection&from=1&step=12",
       "renderMode": "canvas",
       "actions": [
@@ -2338,7 +2338,7 @@
       "settle": 900
     },
     {
-      "name": "2.1b-cycle-gen-answer-13-svg",
+      "name": "cycle-gen-answer-13-svg",
       "path": "/?algorithm=cycle-detection&from=1&step=13",
       "renderMode": "svg",
       "actions": [
@@ -2349,7 +2349,7 @@
       "settle": 900
     },
     {
-      "name": "2.1b-cycle-gen-answer-13-canvas",
+      "name": "cycle-gen-answer-13-canvas",
       "path": "/?algorithm=cycle-detection&from=1&step=13",
       "renderMode": "canvas",
       "actions": [
@@ -2360,7 +2360,7 @@
       "settle": 900
     },
     {
-      "name": "2.1b-cycle-dir-loop-7-svg",
+      "name": "cycle-dir-loop-7-svg",
       "path": "/?algorithm=cycle-detection&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B1%2C3%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=7",
       "renderMode": "svg",
       "actions": [
@@ -2371,7 +2371,7 @@
       "settle": 900
     },
     {
-      "name": "2.1b-cycle-dir-answer-8-svg",
+      "name": "cycle-dir-answer-8-svg",
       "path": "/?algorithm=cycle-detection&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B1%2C3%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C2%2C1%2Cd%3B2%2C1%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&from=A&step=8",
       "renderMode": "svg",
       "actions": [
@@ -2382,7 +2382,7 @@
       "settle": 900
     },
     {
-      "name": "2.1b-lab-caption-dfs-key",
+      "name": "lab-caption-dfs-key",
       "path": "/rework-lab?v=caption&algorithm=dfs&step=16",
       "devices": [
         "desktop"
@@ -2401,12 +2401,12 @@
       "settle": 900
     },
     {
-      "name": "2.1b-lab-score-dfs-16",
+      "name": "lab-score-dfs-16-v2",
       "path": "/rework-lab?v=score&algorithm=dfs&step=16",
       "settle": 900
     },
     {
-      "name": "2.2-dj-turn",
+      "name": "dj-turn",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -2425,7 +2425,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-dj-miss-label",
+      "name": "dj-miss-label",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -2447,7 +2447,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-dj-miss-unreached",
+      "name": "dj-miss-unreached",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -2469,7 +2469,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-dj-miss-farther",
+      "name": "dj-miss-farther",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -2491,7 +2491,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-dj-correct",
+      "name": "dj-correct",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -2519,7 +2519,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-dj-miss-final",
+      "name": "dj-miss-final",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -2550,7 +2550,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-dj-miss-neighbour",
+      "name": "dj-miss-neighbour",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -2590,7 +2590,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-dj-tie",
+      "name": "dj-tie",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -2636,7 +2636,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-dj-miss-edge-weight",
+      "name": "dj-miss-edge-weight",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -2685,7 +2685,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-dj-hint",
+      "name": "dj-hint",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -2713,7 +2713,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-dj-end",
+      "name": "dj-end",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -2765,7 +2765,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-dj-tie-replayed-in-watch",
+      "name": "dj-tie-replayed-in-watch",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -2817,7 +2817,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-bfs-miss-other-parent",
+      "name": "bfs-miss-other-parent",
       "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B0%2C-90%2CB%3B0%2C90%2CC%3B160%2C-90%2CD%3B160%2C90%2CE%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu&from=A&step=1",
       "devices": [
         "desktop"
@@ -2857,7 +2857,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-bfs-miss-deeper",
+      "name": "bfs-miss-deeper",
       "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B0%2C-90%2CB%3B0%2C90%2CC%3B160%2C-90%2CD%3B160%2C90%2CE%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu&from=A&step=1",
       "devices": [
         "desktop"
@@ -2888,7 +2888,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-cy-turn",
+      "name": "cy-turn",
       "path": "/?algorithm=cycle-detection&graph=-140%2C0%2CA%3B0%2C-100%2CB%3B140%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B2%2C3%2C1%2Cu%3B3%2C0%2C1%2Cu&from=A&step=1",
       "devices": [
         "desktop"
@@ -2916,7 +2916,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-cy-miss-came-in",
+      "name": "cy-miss-came-in",
       "path": "/?algorithm=cycle-detection&graph=-140%2C0%2CA%3B0%2C-100%2CB%3B140%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B2%2C3%2C1%2Cu%3B3%2C0%2C1%2Cu&from=A&step=1",
       "devices": [
         "desktop"
@@ -2947,7 +2947,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-cy-loop",
+      "name": "cy-loop",
       "path": "/?algorithm=cycle-detection&graph=-140%2C0%2CA%3B0%2C-100%2CB%3B140%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B2%2C3%2C1%2Cu%3B3%2C0%2C1%2Cu&from=A&step=1",
       "devices": [
         "desktop"
@@ -2978,7 +2978,7 @@
       "settle": 100
     },
     {
-      "name": "2.2-cy-answer",
+      "name": "cy-answer",
       "path": "/?algorithm=cycle-detection&graph=-140%2C0%2CA%3B0%2C-100%2CB%3B140%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B2%2C3%2C1%2Cu%3B3%2C0%2C1%2Cu&from=A&step=1",
       "devices": [
         "desktop"
@@ -3012,7 +3012,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-bf-run-it-off",
+      "name": "bf-run-it-off",
       "path": "/?algorithm=bellman-ford&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -3025,7 +3025,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-dj-phone-watch-only",
+      "name": "dj-phone-watch-only",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "phone"
@@ -3038,7 +3038,7 @@
       "settle": 600
     },
     {
-      "name": "2.2-dj-stepped-back-before-turn",
+      "name": "dj-stepped-back-before-turn",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -3072,7 +3072,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-dijkstra-1",
+      "name": "fresh-dijkstra-1",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -3105,7 +3105,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-dijkstra-2",
+      "name": "fresh-dijkstra-2",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -3145,7 +3145,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-dijkstra-3",
+      "name": "fresh-dijkstra-3",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -3194,7 +3194,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-prims-1",
+      "name": "fresh-prims-1",
       "path": "/?algorithm=prims&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&step=1",
       "devices": [
         "desktop"
@@ -3225,47 +3225,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-prims-2",
-      "path": "/?algorithm=prims&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&step=1",
-      "devices": [
-        "desktop"
-      ],
-      "themes": [
-        "light"
-      ],
-      "actions": [
-        {
-          "wait": 400
-        },
-        {
-          "click": "role=radio[name=\"Run it\"]"
-        },
-        {
-          "waitFor": ".nb-turn[data-waiting]"
-        },
-        {
-          "click": "role=button[name=\"New graph\"]"
-        },
-        {
-          "wait": 400
-        },
-        {
-          "waitFor": ".nb-turn[data-waiting]"
-        },
-        {
-          "click": "role=button[name=\"New graph\"]"
-        },
-        {
-          "wait": 400
-        },
-        {
-          "waitFor": ".nb-turn[data-waiting]"
-        }
-      ],
-      "settle": 600
-    },
-    {
-      "name": "2.3-fresh-prims-3",
+      "name": "fresh-prims-2",
       "path": "/?algorithm=prims&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&step=1",
       "devices": [
         "desktop"
@@ -3300,6 +3260,46 @@
         },
         {
           "waitFor": ".nb-turn[data-waiting]"
+        }
+      ],
+      "settle": 600
+    },
+    {
+      "name": "fresh-prims-3",
+      "path": "/?algorithm=prims&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "themes": [
+        "light"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "role=button[name=\"New graph\"]"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "role=button[name=\"New graph\"]"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
         },
         {
           "click": "role=button[name=\"New graph\"]"
@@ -3314,7 +3314,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-bfs-1",
+      "name": "fresh-bfs-1",
       "path": "/?algorithm=bfs&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&step=1",
       "devices": [
         "desktop"
@@ -3345,7 +3345,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-bfs-2",
+      "name": "fresh-bfs-2",
       "path": "/?algorithm=bfs&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&step=1",
       "devices": [
         "desktop"
@@ -3385,7 +3385,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-bfs-3",
+      "name": "fresh-bfs-3",
       "path": "/?algorithm=bfs&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&step=1",
       "devices": [
         "desktop"
@@ -3434,7 +3434,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-dfs-1",
+      "name": "fresh-dfs-1",
       "path": "/?algorithm=dfs&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&step=1",
       "devices": [
         "desktop"
@@ -3465,47 +3465,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-dfs-2",
-      "path": "/?algorithm=dfs&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&step=1",
-      "devices": [
-        "desktop"
-      ],
-      "themes": [
-        "light"
-      ],
-      "actions": [
-        {
-          "wait": 400
-        },
-        {
-          "click": "role=radio[name=\"Run it\"]"
-        },
-        {
-          "waitFor": ".nb-turn[data-waiting]"
-        },
-        {
-          "click": "role=button[name=\"New graph\"]"
-        },
-        {
-          "wait": 400
-        },
-        {
-          "waitFor": ".nb-turn[data-waiting]"
-        },
-        {
-          "click": "role=button[name=\"New graph\"]"
-        },
-        {
-          "wait": 400
-        },
-        {
-          "waitFor": ".nb-turn[data-waiting]"
-        }
-      ],
-      "settle": 600
-    },
-    {
-      "name": "2.3-fresh-dfs-3",
+      "name": "fresh-dfs-2",
       "path": "/?algorithm=dfs&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&step=1",
       "devices": [
         "desktop"
@@ -3540,6 +3500,46 @@
         },
         {
           "waitFor": ".nb-turn[data-waiting]"
+        }
+      ],
+      "settle": 600
+    },
+    {
+      "name": "fresh-dfs-3",
+      "path": "/?algorithm=dfs&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "themes": [
+        "light"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "role=button[name=\"New graph\"]"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "role=button[name=\"New graph\"]"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
         },
         {
           "click": "role=button[name=\"New graph\"]"
@@ -3554,7 +3554,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-bfs-pathfinding-1",
+      "name": "fresh-bfs-pathfinding-1",
       "path": "/?algorithm=bfs-pathfinding&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&to=C&step=1",
       "devices": [
         "desktop"
@@ -3585,7 +3585,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-bfs-pathfinding-2",
+      "name": "fresh-bfs-pathfinding-2",
       "path": "/?algorithm=bfs-pathfinding&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&to=C&step=1",
       "devices": [
         "desktop"
@@ -3625,7 +3625,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-bfs-pathfinding-3",
+      "name": "fresh-bfs-pathfinding-3",
       "path": "/?algorithm=bfs-pathfinding&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&to=C&step=1",
       "devices": [
         "desktop"
@@ -3674,7 +3674,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-dfs-pathfinding-1",
+      "name": "fresh-dfs-pathfinding-1",
       "path": "/?algorithm=dfs-pathfinding&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&to=C&step=1",
       "devices": [
         "desktop"
@@ -3705,47 +3705,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-dfs-pathfinding-2",
-      "path": "/?algorithm=dfs-pathfinding&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&to=C&step=1",
-      "devices": [
-        "desktop"
-      ],
-      "themes": [
-        "light"
-      ],
-      "actions": [
-        {
-          "wait": 400
-        },
-        {
-          "click": "role=radio[name=\"Run it\"]"
-        },
-        {
-          "waitFor": ".nb-turn[data-waiting]"
-        },
-        {
-          "click": "role=button[name=\"New graph\"]"
-        },
-        {
-          "wait": 400
-        },
-        {
-          "waitFor": ".nb-turn[data-waiting]"
-        },
-        {
-          "click": "role=button[name=\"New graph\"]"
-        },
-        {
-          "wait": 400
-        },
-        {
-          "waitFor": ".nb-turn[data-waiting]"
-        }
-      ],
-      "settle": 600
-    },
-    {
-      "name": "2.3-fresh-dfs-pathfinding-3",
+      "name": "fresh-dfs-pathfinding-2",
       "path": "/?algorithm=dfs-pathfinding&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&to=C&step=1",
       "devices": [
         "desktop"
@@ -3780,6 +3740,46 @@
         },
         {
           "waitFor": ".nb-turn[data-waiting]"
+        }
+      ],
+      "settle": 600
+    },
+    {
+      "name": "fresh-dfs-pathfinding-3",
+      "path": "/?algorithm=dfs-pathfinding&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&to=C&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "themes": [
+        "light"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "role=button[name=\"New graph\"]"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "role=button[name=\"New graph\"]"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
         },
         {
           "click": "role=button[name=\"New graph\"]"
@@ -3794,7 +3794,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-cycle-detection-1",
+      "name": "fresh-cycle-detection-1",
       "path": "/?algorithm=cycle-detection&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&step=1",
       "devices": [
         "desktop"
@@ -3827,7 +3827,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-cycle-detection-2",
+      "name": "fresh-cycle-detection-2",
       "path": "/?algorithm=cycle-detection&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&step=1",
       "devices": [
         "desktop"
@@ -3867,7 +3867,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-fresh-cycle-detection-3",
+      "name": "fresh-cycle-detection-3",
       "path": "/?algorithm=cycle-detection&graph=-100%2C0%2CA%3B100%2C0%2CB%3B0%2C120%2CC%7C0%2C1%2C1%2Cu%3B1%2C2%2C1%2Cu%3B0%2C2%2C1%2Cu&from=A&step=1",
       "devices": [
         "desktop"
@@ -3916,7 +3916,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-hint-clue",
+      "name": "hint-clue",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -3947,7 +3947,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-hint-named",
+      "name": "hint-named",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -3984,7 +3984,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-cycle-none",
+      "name": "cycle-none",
       "path": "/?algorithm=cycle-detection&graph=-320%2C0%2CA%3B-107%2C-119%2CB%3B-107%2C119%2CC%3B107%2C-119%2CD%3B107%2C119%2CE%3B320%2C-119%2CF%3B320%2C119%2CG%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B1%2C3%2C1%2Cd%3B1%2C2%2C1%2Cd%3B1%2C4%2C1%2Cd%3B2%2C4%2C1%2Cd%3B3%2C5%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C6%2C1%2Cd%3B4%2C5%2C1%2Cd%3B5%2C6%2C1%2Cd&from=A&step=1",
       "devices": [
         "desktop"
@@ -4006,7 +4006,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-cycle-reach-two-way",
+      "name": "cycle-reach-two-way",
       "path": "/?algorithm=cycle-detection&graph=-320%2C0%2CA%3B-107%2C-119%2CB%3B-107%2C119%2CC%3B107%2C-119%2CD%3B107%2C119%2CE%3B320%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B1%2C2%2C1%2Cu%3B3%2C5%2C1%2Cu%3B2%2C3%2C1%2Cu&from=A&step=1",
       "devices": [
         "desktop"
@@ -4028,7 +4028,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-cycle-reach-one-way",
+      "name": "cycle-reach-one-way",
       "path": "/?algorithm=cycle-detection&graph=-320%2C0%2CA%3B-107%2C-188%2CB%3B-107%2C0%2CC%3B-107%2C188%2CD%3B107%2C-119%2CE%3B320%2C0%2CF%3B107%2C119%2CG%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B0%2C3%2C1%2Cd%3B2%2C3%2C1%2Cd%3B3%2C6%2C1%2Cd%3B4%2C6%2C1%2Cd%3B4%2C2%2C1%2Cd%3B4%2C1%2C1%2Cd%3B5%2C4%2C1%2Cd%3B6%2C5%2C1%2Cd%3B6%2C2%2C1%2Cd&from=A&step=1",
       "devices": [
         "desktop"
@@ -4050,7 +4050,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-cycle-behind",
+      "name": "cycle-behind",
       "path": "/?algorithm=cycle-detection&graph=-320%2C0%2CA%3B-107%2C-119%2CB%3B-107%2C119%2CC%3B107%2C-119%2CD%3B320%2C-119%2CE%3B320%2C119%2CF%3B107%2C119%2CG%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B1%2C2%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C5%2C1%2Cd%3B5%2C6%2C1%2Cd%3B6%2C3%2C1%2Cd%3B6%2C2%2C1%2Cd&from=A&step=1",
       "devices": [
         "desktop"
@@ -4072,7 +4072,7 @@
       "settle": 600
     },
     {
-      "name": "2.3-cycle-none-answer",
+      "name": "cycle-none-answer",
       "path": "/?algorithm=cycle-detection&graph=-320%2C0%2CA%3B-107%2C-119%2CB%3B-107%2C119%2CC%3B107%2C-119%2CD%3B107%2C119%2CE%3B320%2C-119%2CF%3B320%2C119%2CG%7C0%2C1%2C1%2Cd%3B0%2C2%2C1%2Cd%3B1%2C3%2C1%2Cd%3B1%2C2%2C1%2Cd%3B1%2C4%2C1%2Cd%3B2%2C4%2C1%2Cd%3B3%2C5%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C6%2C1%2Cd%3B4%2C5%2C1%2Cd%3B5%2C6%2C1%2Cd&from=A&step=1",
       "devices": [
         "desktop"
@@ -4091,7 +4091,7 @@
       "settle": 600
     },
     {
-      "name": "2.4-bf-ask",
+      "name": "bf-ask",
       "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -4110,7 +4110,7 @@
       "settle": 500
     },
     {
-      "name": "2.4-bf-right",
+      "name": "bf-right",
       "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -4138,7 +4138,7 @@
       "settle": 0
     },
     {
-      "name": "2.4-bf-wrong",
+      "name": "bf-wrong",
       "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -4167,7 +4167,7 @@
       "settle": 0
     },
     {
-      "name": "2.4-bf-skip",
+      "name": "bf-skip",
       "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -4196,7 +4196,7 @@
       "settle": 0
     },
     {
-      "name": "2.4-bf-second-ask",
+      "name": "bf-second-ask",
       "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -4224,7 +4224,7 @@
       "settle": 500
     },
     {
-      "name": "2.4-bf-unit-ask",
+      "name": "bf-unit-ask",
       "path": "/?algorithm=bellman-ford&graph=-200%2C0%2CA%3B-60%2C-110%2CB%3B80%2C-110%2CC%3B-60%2C110%2CD%3B200%2C0%2CE%7C0%2C1%2C1%2Cd%3B0%2C3%2C1%2Cd%3B1%2C2%2C1%2Cd%3B2%2C0%2C1%2Cd%3B2%2C4%2C1%2Cd%3B3%2C1%2C1%2Cd%3B3%2C4%2C1%2Cd%3B4%2C0%2C1%2Cd%3B4%2C1%2C1%2Cd&from=A&to=E&step=1",
       "devices": [
         "desktop"
@@ -4247,7 +4247,7 @@
       "settle": 500
     },
     {
-      "name": "2.4-dijkstra-switch",
+      "name": "dijkstra-switch",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -4269,7 +4269,7 @@
       "settle": 500
     },
     {
-      "name": "2.4-phone-run-fit",
+      "name": "phone-run-fit",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=2",
       "devices": [
         "phone"
@@ -4285,7 +4285,7 @@
       "settle": 500
     },
     {
-      "name": "2.4-bf-nothing-to-ask",
+      "name": "bf-nothing-to-ask",
       "path": "/?algorithm=bellman-ford&graph=-150%2C0%2CA%3B0%2C0%2CB%3B150%2C0%2CC%7C0%2C1%2C2%2Cd%3B1%2C2%2C3%2Cd&from=A&to=C&step=1",
       "devices": [
         "desktop"
@@ -4307,7 +4307,7 @@
       "settle": 0
     },
     {
-      "name": "3.3-share-control",
+      "name": "share-control",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "devices": [
         "desktop",
@@ -4321,7 +4321,7 @@
       ]
     },
     {
-      "name": "3.3-share-copied",
+      "name": "share-copied",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "devices": [
         "desktop",
@@ -4341,7 +4341,7 @@
       ]
     },
     {
-      "name": "3.3-share-runit-copied",
+      "name": "share-runit-copied",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -4368,7 +4368,7 @@
       ]
     },
     {
-      "name": "3.3-share-picks",
+      "name": "share-picks",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [
         "desktop"
@@ -4422,7 +4422,7 @@
       ]
     },
     {
-      "name": "3.3-share-cant-fit",
+      "name": "share-cant-fit",
       "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&step=1",
       "devices": [
         "desktop",
@@ -5852,7 +5852,7 @@
       ]
     },
     {
-      "name": "4.4a-topo-mid",
+      "name": "topo-mid",
       "path": "/?algorithm=topological-sort&from=A&step=8",
       "devices": [
         "desktop",
@@ -5866,7 +5866,7 @@
       ]
     },
     {
-      "name": "4.4a-topo-state",
+      "name": "topo-state",
       "path": "/?algorithm=topological-sort&from=A&step=8",
       "devices": [
         "desktop",
@@ -5886,7 +5886,7 @@
       ]
     },
     {
-      "name": "4.4a-topo-answer",
+      "name": "topo-answer",
       "path": "/?algorithm=topological-sort&from=A&step=16",
       "devices": [
         "desktop",
@@ -5900,7 +5900,7 @@
       ]
     },
     {
-      "name": "4.4a-topo-refusal-cycle",
+      "name": "topo-refusal-cycle",
       "path": "/?algorithm=topological-sort&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B2%2C3%2C1%2Cd%3B3%2C1%2C1%2Cd&from=A",
       "devices": [
         "desktop",
@@ -5914,7 +5914,7 @@
       ]
     },
     {
-      "name": "4.4a-topo-refusal-two-way",
+      "name": "topo-refusal-two-way",
       "path": "/?algorithm=topological-sort&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cu%3B2%2C3%2C1%2Cd&from=A",
       "devices": [
         "desktop"
@@ -5926,7 +5926,7 @@
       ]
     },
     {
-      "name": "4.4a-topo-runit-clue",
+      "name": "topo-runit-clue",
       "path": "/?algorithm=topological-sort&from=A&step=1",
       "devices": [
         "desktop",
@@ -5966,7 +5966,7 @@
       ]
     },
     {
-      "name": "4.4a-topo-picker",
+      "name": "topo-picker",
       "path": "/?algorithm=topological-sort",
       "devices": [
         "desktop"
@@ -5984,7 +5984,7 @@
       ]
     },
     {
-      "name": "4.4a-topo-mid-canvas",
+      "name": "topo-mid-canvas",
       "path": "/?algorithm=topological-sort&from=A&step=8",
       "renderMode": "canvas",
       "devices": [
@@ -5997,7 +5997,7 @@
       ]
     },
     {
-      "name": "4.4a-topo-state-11",
+      "name": "topo-state-11",
       "path": "/?algorithm=topological-sort&from=A&step=11",
       "devices": [
         "phone"
@@ -6015,7 +6015,7 @@
       ]
     },
     {
-      "name": "4.4a-topo-state-14",
+      "name": "topo-state-14",
       "path": "/?algorithm=topological-sort&from=A&step=14",
       "devices": [
         "phone"
@@ -6077,7 +6077,7 @@
       "settle": 400
     },
     {
-      "name": "4.4b-kruskal-add",
+      "name": "kruskal-add",
       "path": "/?algorithm=kruskal&from=A&step=6",
       "devices": [
         "desktop",
@@ -6091,7 +6091,7 @@
       ]
     },
     {
-      "name": "4.4b-kruskal-skip",
+      "name": "kruskal-skip",
       "path": "/?algorithm=kruskal&from=A&step=7",
       "devices": [
         "desktop",
@@ -6105,7 +6105,7 @@
       ]
     },
     {
-      "name": "4.4b-kruskal-state",
+      "name": "kruskal-state",
       "path": "/?algorithm=kruskal&from=A&step=7",
       "devices": [
         "desktop",
@@ -6125,7 +6125,7 @@
       ]
     },
     {
-      "name": "4.4b-kruskal-answer",
+      "name": "kruskal-answer",
       "path": "/?algorithm=kruskal&from=A&step=11",
       "devices": [
         "desktop",
@@ -6139,7 +6139,7 @@
       ]
     },
     {
-      "name": "4.4b-kruskal-refusal",
+      "name": "kruskal-refusal",
       "path": "/?algorithm=kruskal&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C3%2Cu%3B1%2C2%2C2%2Cd%3B2%2C3%2C4%2Cu&from=A",
       "devices": [
         "desktop",
@@ -6153,7 +6153,7 @@
       ]
     },
     {
-      "name": "4.4b-kruskal-runit-miss",
+      "name": "kruskal-runit-miss",
       "path": "/?algorithm=kruskal&from=A&step=1",
       "devices": [
         "desktop",
@@ -6223,7 +6223,7 @@
       ]
     },
     {
-      "name": "4.4b-kruskal-state-15-step2",
+      "name": "kruskal-state-15-step2",
       "path": "/?algorithm=kruskal&graph=-340%2C-170%2CCty10%3B-170%2C-170%2CCty11%3B0%2C-170%2CCty12%3B170%2C-170%2CCty13%3B340%2C-170%2CCty14%3B-340%2C0%2CCty15%3B-170%2C0%2CCty16%3B0%2C0%2CCty17%3B170%2C0%2CCty18%3B340%2C0%2CCty19%3B-340%2C170%2CCty20%3B-170%2C170%2CCty21%3B0%2C170%2CCty22%3B170%2C170%2CCty23%3B340%2C170%2CCty24%7C0%2C1%2C2%2Cu%3B0%2C5%2C9%2Cu%3B1%2C2%2C8%2Cu%3B1%2C6%2C7%2Cu%3B2%2C3%2C6%2Cu%3B2%2C7%2C5%2Cu%3B3%2C4%2C4%2Cu%3B3%2C8%2C3%2Cu%3B4%2C9%2C2%2Cu%3B5%2C6%2C9%2Cu%3B5%2C10%2C8%2Cu%3B6%2C7%2C7%2Cu%3B6%2C11%2C6%2Cu%3B7%2C8%2C5%2Cu%3B7%2C12%2C4%2Cu%3B8%2C9%2C3%2Cu%3B8%2C13%2C2%2Cu%3B9%2C14%2C9%2Cu%3B10%2C11%2C8%2Cu%3B11%2C12%2C7%2Cu%3B12%2C13%2C6%2Cu%3B13%2C14%2C5%2Cu&from=Cty10&step=2",
       "devices": [
         "phone",
@@ -6242,7 +6242,7 @@
       ]
     },
     {
-      "name": "4.4b-topo-state-15-step2",
+      "name": "topo-state-15-step2",
       "path": "/?algorithm=topological-sort&graph=-340%2C-170%2CCty10%3B-170%2C-170%2CCty11%3B0%2C-170%2CCty12%3B170%2C-170%2CCty13%3B340%2C-170%2CCty14%3B-340%2C0%2CCty15%3B-170%2C0%2CCty16%3B0%2C0%2CCty17%3B170%2C0%2CCty18%3B340%2C0%2CCty19%3B-340%2C170%2CCty20%3B-170%2C170%2CCty21%3B0%2C170%2CCty22%3B170%2C170%2CCty23%3B340%2C170%2CCty24%7C0%2C1%2C2%2Cd%3B0%2C5%2C9%2Cd%3B1%2C2%2C8%2Cd%3B1%2C6%2C7%2Cd%3B2%2C3%2C6%2Cd%3B2%2C7%2C5%2Cd%3B3%2C4%2C4%2Cd%3B3%2C8%2C3%2Cd%3B4%2C9%2C2%2Cd%3B5%2C6%2C9%2Cd%3B5%2C10%2C8%2Cd%3B6%2C7%2C7%2Cd%3B6%2C11%2C6%2Cd%3B7%2C8%2C5%2Cd%3B7%2C12%2C4%2Cd%3B8%2C9%2C3%2Cd%3B8%2C13%2C2%2Cd%3B9%2C14%2C9%2Cd%3B10%2C11%2C8%2Cd%3B11%2C12%2C7%2Cd%3B12%2C13%2C6%2Cd%3B13%2C14%2C5%2Cd&from=Cty10&step=2",
       "devices": [
         "phone",
@@ -6261,7 +6261,7 @@
       ]
     },
     {
-      "name": "4.4b-kruskal-state-15-step3",
+      "name": "kruskal-state-15-step3",
       "path": "/?algorithm=kruskal&graph=-340%2C-170%2CCty10%3B-170%2C-170%2CCty11%3B0%2C-170%2CCty12%3B170%2C-170%2CCty13%3B340%2C-170%2CCty14%3B-340%2C0%2CCty15%3B-170%2C0%2CCty16%3B0%2C0%2CCty17%3B170%2C0%2CCty18%3B340%2C0%2CCty19%3B-340%2C170%2CCty20%3B-170%2C170%2CCty21%3B0%2C170%2CCty22%3B170%2C170%2CCty23%3B340%2C170%2CCty24%7C0%2C1%2C2%2Cu%3B0%2C5%2C9%2Cu%3B1%2C2%2C8%2Cu%3B1%2C6%2C7%2Cu%3B2%2C3%2C6%2Cu%3B2%2C7%2C5%2Cu%3B3%2C4%2C4%2Cu%3B3%2C8%2C3%2Cu%3B4%2C9%2C2%2Cu%3B5%2C6%2C9%2Cu%3B5%2C10%2C8%2Cu%3B6%2C7%2C7%2Cu%3B6%2C11%2C6%2Cu%3B7%2C8%2C5%2Cu%3B7%2C12%2C4%2Cu%3B8%2C9%2C3%2Cu%3B8%2C13%2C2%2Cu%3B9%2C14%2C9%2Cu%3B10%2C11%2C8%2Cu%3B11%2C12%2C7%2Cu%3B12%2C13%2C6%2Cu%3B13%2C14%2C5%2Cu&from=Cty10&step=3",
       "devices": [
         "phone",
@@ -6280,7 +6280,7 @@
       ]
     },
     {
-      "name": "4.4b-topo-state-15-step3",
+      "name": "topo-state-15-step3",
       "path": "/?algorithm=topological-sort&graph=-340%2C-170%2CCty10%3B-170%2C-170%2CCty11%3B0%2C-170%2CCty12%3B170%2C-170%2CCty13%3B340%2C-170%2CCty14%3B-340%2C0%2CCty15%3B-170%2C0%2CCty16%3B0%2C0%2CCty17%3B170%2C0%2CCty18%3B340%2C0%2CCty19%3B-340%2C170%2CCty20%3B-170%2C170%2CCty21%3B0%2C170%2CCty22%3B170%2C170%2CCty23%3B340%2C170%2CCty24%7C0%2C1%2C2%2Cd%3B0%2C5%2C9%2Cd%3B1%2C2%2C8%2Cd%3B1%2C6%2C7%2Cd%3B2%2C3%2C6%2Cd%3B2%2C7%2C5%2Cd%3B3%2C4%2C4%2Cd%3B3%2C8%2C3%2Cd%3B4%2C9%2C2%2Cd%3B5%2C6%2C9%2Cd%3B5%2C10%2C8%2Cd%3B6%2C7%2C7%2Cd%3B6%2C11%2C6%2Cd%3B7%2C8%2C5%2Cd%3B7%2C12%2C4%2Cd%3B8%2C9%2C3%2Cd%3B8%2C13%2C2%2Cd%3B9%2C14%2C9%2Cd%3B10%2C11%2C8%2Cd%3B11%2C12%2C7%2Cd%3B12%2C13%2C6%2Cd%3B13%2C14%2C5%2Cd&from=Cty10&step=3",
       "devices": [
         "phone",
@@ -6299,7 +6299,7 @@
       ]
     },
     {
-      "name": "4.4b-kruskal-state-15-step9",
+      "name": "kruskal-state-15-step9",
       "path": "/?algorithm=kruskal&graph=-340%2C-170%2CCty10%3B-170%2C-170%2CCty11%3B0%2C-170%2CCty12%3B170%2C-170%2CCty13%3B340%2C-170%2CCty14%3B-340%2C0%2CCty15%3B-170%2C0%2CCty16%3B0%2C0%2CCty17%3B170%2C0%2CCty18%3B340%2C0%2CCty19%3B-340%2C170%2CCty20%3B-170%2C170%2CCty21%3B0%2C170%2CCty22%3B170%2C170%2CCty23%3B340%2C170%2CCty24%7C0%2C1%2C2%2Cu%3B0%2C5%2C9%2Cu%3B1%2C2%2C8%2Cu%3B1%2C6%2C7%2Cu%3B2%2C3%2C6%2Cu%3B2%2C7%2C5%2Cu%3B3%2C4%2C4%2Cu%3B3%2C8%2C3%2Cu%3B4%2C9%2C2%2Cu%3B5%2C6%2C9%2Cu%3B5%2C10%2C8%2Cu%3B6%2C7%2C7%2Cu%3B6%2C11%2C6%2Cu%3B7%2C8%2C5%2Cu%3B7%2C12%2C4%2Cu%3B8%2C9%2C3%2Cu%3B8%2C13%2C2%2Cu%3B9%2C14%2C9%2Cu%3B10%2C11%2C8%2Cu%3B11%2C12%2C7%2Cu%3B12%2C13%2C6%2Cu%3B13%2C14%2C5%2Cu&from=Cty10&step=9",
       "devices": [
         "phone",
@@ -6318,7 +6318,7 @@
       ]
     },
     {
-      "name": "4.4b-topo-state-15-step9",
+      "name": "topo-state-15-step9",
       "path": "/?algorithm=topological-sort&graph=-340%2C-170%2CCty10%3B-170%2C-170%2CCty11%3B0%2C-170%2CCty12%3B170%2C-170%2CCty13%3B340%2C-170%2CCty14%3B-340%2C0%2CCty15%3B-170%2C0%2CCty16%3B0%2C0%2CCty17%3B170%2C0%2CCty18%3B340%2C0%2CCty19%3B-340%2C170%2CCty20%3B-170%2C170%2CCty21%3B0%2C170%2CCty22%3B170%2C170%2CCty23%3B340%2C170%2CCty24%7C0%2C1%2C2%2Cd%3B0%2C5%2C9%2Cd%3B1%2C2%2C8%2Cd%3B1%2C6%2C7%2Cd%3B2%2C3%2C6%2Cd%3B2%2C7%2C5%2Cd%3B3%2C4%2C4%2Cd%3B3%2C8%2C3%2Cd%3B4%2C9%2C2%2Cd%3B5%2C6%2C9%2Cd%3B5%2C10%2C8%2Cd%3B6%2C7%2C7%2Cd%3B6%2C11%2C6%2Cd%3B7%2C8%2C5%2Cd%3B7%2C12%2C4%2Cd%3B8%2C9%2C3%2Cd%3B8%2C13%2C2%2Cd%3B9%2C14%2C9%2Cd%3B10%2C11%2C8%2Cd%3B11%2C12%2C7%2Cd%3B12%2C13%2C6%2Cd%3B13%2C14%2C5%2Cd&from=Cty10&step=9",
       "devices": [
         "phone",
@@ -6337,7 +6337,7 @@
       ]
     },
     {
-      "name": "4.4b-kruskal-state-fade",
+      "name": "kruskal-state-fade",
       "path": "/?algorithm=kruskal&graph=300%2C0%2CMWMWA%3B274%2C122%2CMWMWB%3B201%2C223%2CMWMWC%3B93%2C285%2CMWMWD%3B-31%2C298%2CMWMWE%3B-150%2C260%2CMWMWF%3B-243%2C176%2CMWMWG%3B-293%2C62%2CMWMWH%3B-293%2C-62%2CMWMWI%3B-243%2C-176%2CMWMWJ%3B-150%2C-260%2CMWMWK%3B-31%2C-298%2CMWMWL%3B93%2C-285%2CMWMWM%3B201%2C-223%2CMWMWN%3B274%2C-122%2CMWMWO%7C0%2C1%2C1%2Cu%3B2%2C3%2C1%2Cu%3B4%2C5%2C1%2Cu%3B6%2C7%2C1%2Cu%3B8%2C9%2C1%2Cu%3B10%2C11%2C1%2Cu%3B12%2C13%2C1%2Cu%3B1%2C2%2C2%2Cu%3B3%2C4%2C2%2Cu%3B5%2C6%2C2%2Cu%3B7%2C8%2C2%2Cu%3B9%2C10%2C2%2Cu%3B11%2C12%2C2%2Cu%3B13%2C14%2C2%2Cu%3B0%2C3%2C3%2Cu%3B3%2C6%2C3%2Cu%3B6%2C9%2C3%2Cu%3B9%2C12%2C3%2Cu&from=MWMWA&step=15",
       "devices": [
         "phone",
@@ -6356,7 +6356,7 @@
       ]
     },
     {
-      "name": "4.4c-astar-mid",
+      "name": "astar-mid",
       "path": "/?algorithm=astar&from=A&to=G&step=9",
       "devices": [
         "desktop",
@@ -6370,7 +6370,7 @@
       ]
     },
     {
-      "name": "4.4c-astar-state",
+      "name": "astar-state",
       "path": "/?algorithm=astar&from=A&to=G&step=9",
       "devices": [
         "desktop",
@@ -6390,7 +6390,7 @@
       ]
     },
     {
-      "name": "4.4c-astar-answer",
+      "name": "astar-answer",
       "path": "/?algorithm=astar&from=A&to=G&step=15",
       "devices": [
         "desktop",
@@ -6404,7 +6404,7 @@
       ]
     },
     {
-      "name": "4.4c-astar-refusal",
+      "name": "astar-refusal",
       "path": "/?algorithm=astar&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B0%2C100%2CC%3B150%2C0%2CD%7C0%2C1%2C2%2Cd%3B0%2C2%2C5%2Cd%3B2%2C1%2C-4%2Cd%3B1%2C3%2C1%2Cd&from=A&to=D",
       "devices": [
         "desktop",
@@ -6418,7 +6418,7 @@
       ]
     },
     {
-      "name": "4.4c-astar-runit-miss",
+      "name": "astar-runit-miss",
       "path": "/?algorithm=astar&from=A&to=G&step=1",
       "devices": [
         "desktop",
@@ -6443,7 +6443,7 @@
       ]
     },
     {
-      "name": "4.4c-astar-mid-canvas",
+      "name": "astar-mid-canvas",
       "path": "/?algorithm=astar&from=A&to=G&step=9",
       "renderMode": "canvas",
       "devices": [
@@ -6456,7 +6456,7 @@
       ]
     },
     {
-      "name": "4.4c-compare-astar",
+      "name": "compare-astar",
       "path": "/?algorithm=astar&graph=-160%2C0%2CA%3B-320%2C-160%2CB%3B-320%2C160%2CC%3B0%2C-160%2CD%3B0%2C160%2CE%3B160%2C0%2CF%3B320%2C0%2CG%7C0%2C1%2C3%2Cu%3B0%2C2%2C3%2Cu%3B0%2C3%2C4%2Cu%3B0%2C4%2C4%2Cu%3B1%2C3%2C7%2Cu%3B2%2C4%2C7%2Cu%3B3%2C5%2C4%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C3%2Cu&from=A&to=G&step=15",
       "devices": [
         "desktop"
@@ -6468,7 +6468,7 @@
       ]
     },
     {
-      "name": "4.4c-compare-dijkstra",
+      "name": "compare-dijkstra",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-320%2C-160%2CB%3B-320%2C160%2CC%3B0%2C-160%2CD%3B0%2C160%2CE%3B160%2C0%2CF%3B320%2C0%2CG%7C0%2C1%2C3%2Cu%3B0%2C2%2C3%2Cu%3B0%2C3%2C4%2Cu%3B0%2C4%2C4%2Cu%3B1%2C3%2C7%2Cu%3B2%2C4%2C7%2Cu%3B3%2C5%2C4%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C3%2Cu&from=A&to=G&step=16",
       "devices": [
         "desktop"
@@ -6480,7 +6480,7 @@
       ]
     },
     {
-      "name": "4.5-bf-refusal-loop",
+      "name": "bf-refusal-loop",
       "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B58%2C-66%2CC%3B-58%2C66%2CD%3B58%2C66%2CE%3B160%2C66%2CF%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B0%2C3%2C-1%2Cd%3B3%2C4%2C-1%2Cd%3B4%2C5%2C-1%2Cd%3B5%2C3%2C1%2Cd&from=A&to=C&step=1",
       "actions": [
         {
@@ -6490,7 +6490,7 @@
       "settle": 800
     },
     {
-      "name": "4.5-bf-refusal-two-way",
+      "name": "bf-refusal-two-way",
       "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B58%2C-66%2CB%7C0%2C1%2C-3%2Cu&from=A&to=B&step=1",
       "actions": [
         {
@@ -6500,7 +6500,7 @@
       "settle": 800
     },
     {
-      "name": "4.5-bf-refusal-start-is-end",
+      "name": "bf-refusal-start-is-end",
       "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B58%2C-66%2CB%3B58%2C66%2CC%7C0%2C1%2C2%2Cd%3B1%2C2%2C-1%2Cd%3B2%2C0%2C-2%2Cd&from=A&to=A&step=1",
       "actions": [
         {
@@ -6510,22 +6510,22 @@
       "settle": 800
     },
     {
-      "name": "4.5-landing-dfs-idea",
+      "name": "landing-dfs-idea",
       "path": "/algorithm/dfs",
       "settle": 1200
     },
     {
-      "name": "4.5-landing-bellman-ford-idea",
+      "name": "landing-bellman-ford-idea",
       "path": "/algorithm/bellman-ford",
       "settle": 1200
     },
     {
-      "name": "4.5-landing-cycle-detection-idea",
+      "name": "landing-cycle-detection-idea",
       "path": "/algorithm/cycle-detection",
       "settle": 1200
     },
     {
-      "name": "4.5-landing-prims-spec",
+      "name": "landing-prims-spec",
       "path": "/algorithm/prims",
       "actions": [
         {
@@ -6538,7 +6538,7 @@
       "settle": 600
     },
     {
-      "name": "4.5-landing-dfs-pathfinding-spec",
+      "name": "landing-dfs-pathfinding-spec",
       "path": "/algorithm/dfs-pathfinding",
       "actions": [
         {
@@ -6551,7 +6551,7 @@
       "settle": 600
     },
     {
-      "name": "4.5-landing-bellman-ford-background",
+      "name": "landing-bellman-ford-background",
       "path": "/algorithm/bellman-ford",
       "actions": [
         {
@@ -6564,7 +6564,7 @@
       "settle": 500
     },
     {
-      "name": "4.5-landing-dfs-pathfinding-background",
+      "name": "landing-dfs-pathfinding-background",
       "path": "/algorithm/dfs-pathfinding",
       "actions": [
         {
@@ -6577,7 +6577,7 @@
       "settle": 500
     },
     {
-      "name": "4.5-landing-prims-background",
+      "name": "landing-prims-background",
       "path": "/algorithm/prims",
       "actions": [
         {
@@ -6590,7 +6590,7 @@
       "settle": 500
     },
     {
-      "name": "4.5-landing-dfs-background",
+      "name": "landing-dfs-background",
       "path": "/algorithm/dfs",
       "actions": [
         {
@@ -6603,7 +6603,7 @@
       "settle": 500
     },
     {
-      "name": "4.5-landing-dfs-spec",
+      "name": "landing-dfs-spec",
       "path": "/algorithm/dfs",
       "actions": [
         {
@@ -6616,7 +6616,7 @@
       "settle": 600
     },
     {
-      "name": "4.5-landing-bfs-spec",
+      "name": "landing-bfs-spec",
       "path": "/algorithm/bfs",
       "actions": [
         {
@@ -6629,7 +6629,7 @@
       "settle": 600
     },
     {
-      "name": "4.5-landing-dfs-table",
+      "name": "landing-dfs-table",
       "path": "/algorithm/dfs",
       "actions": [
         {
@@ -6642,7 +6642,7 @@
       "settle": 500
     },
     {
-      "name": "4.5-landing-cycle-detection-background",
+      "name": "landing-cycle-detection-background",
       "path": "/algorithm/cycle-detection",
       "actions": [
         {
@@ -6655,7 +6655,7 @@
       "settle": 500
     },
     {
-      "name": "4.5-landing-cycle-detection-spec",
+      "name": "landing-cycle-detection-spec",
       "path": "/algorithm/cycle-detection",
       "actions": [
         {
@@ -6668,7 +6668,7 @@
       "settle": 600
     },
     {
-      "name": "4.5-landing-dfs-pathfinding-faq",
+      "name": "landing-dfs-pathfinding-faq",
       "path": "/algorithm/dfs-pathfinding",
       "actions": [
         {
@@ -6681,7 +6681,7 @@
       "settle": 500
     },
     {
-      "name": "4.6-view-menu-open",
+      "name": "view-menu-open",
       "path": "/",
       "renderMode": "3d",
       "devices": [
@@ -6701,7 +6701,7 @@
       "settle": 600
     },
     {
-      "name": "4.6-stored-3d-dijkstra-step",
+      "name": "stored-3d-dijkstra-step",
       "path": "/?algorithm=dijkstra&from=1&to=12&step=6",
       "renderMode": "3d",
       "actions": [
@@ -6712,7 +6712,7 @@
       "settle": 900
     },
     {
-      "name": "4.6-canvas-dijkstra-step",
+      "name": "canvas-dijkstra-step",
       "path": "/?algorithm=dijkstra&from=1&to=12&step=6",
       "renderMode": "canvas",
       "actions": [
@@ -6723,7 +6723,7 @@
       "settle": 900
     },
     {
-      "name": "4.6-export-menu-svg",
+      "name": "export-menu-svg",
       "path": "/?algorithm=dijkstra",
       "renderMode": "svg",
       "devices": [
@@ -6743,7 +6743,7 @@
       "settle": 600
     },
     {
-      "name": "4.7-kruskal-state-step15",
+      "name": "kruskal-state-step15",
       "path": "/?algorithm=kruskal&graph=300%2C0%2CMWMWA%3B274%2C122%2CMWMWB%3B201%2C223%2CMWMWC%3B93%2C285%2CMWMWD%3B-31%2C298%2CMWMWE%3B-150%2C260%2CMWMWF%3B-243%2C176%2CMWMWG%3B-293%2C62%2CMWMWH%3B-293%2C-62%2CMWMWI%3B-243%2C-176%2CMWMWJ%3B-150%2C-260%2CMWMWK%3B-31%2C-298%2CMWMWL%3B93%2C-285%2CMWMWM%3B201%2C-223%2CMWMWN%3B274%2C-122%2CMWMWO%7C0%2C1%2C1%2Cu%3B2%2C3%2C1%2Cu%3B4%2C5%2C1%2Cu%3B6%2C7%2C1%2Cu%3B8%2C9%2C1%2Cu%3B10%2C11%2C1%2Cu%3B12%2C13%2C1%2Cu%3B1%2C2%2C2%2Cu%3B3%2C4%2C2%2Cu%3B5%2C6%2C2%2Cu%3B7%2C8%2C2%2Cu%3B9%2C10%2C2%2Cu%3B11%2C12%2C2%2Cu%3B13%2C14%2C2%2Cu%3B0%2C3%2C3%2Cu%3B3%2C6%2C3%2Cu%3B6%2C9%2C3%2Cu%3B9%2C12%2C3%2Cu&from=MWMWA&step=15",
       "devices": [
         "desktop",
@@ -6764,7 +6764,7 @@
       ]
     },
     {
-      "name": "4.7-bf-refusal-loop",
+      "name": "bf-refusal-loop-v2",
       "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B58%2C-66%2CC%3B-58%2C66%2CD%3B58%2C66%2CE%3B160%2C66%2CF%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B0%2C3%2C-1%2Cd%3B3%2C4%2C-1%2Cd%3B4%2C5%2C-1%2Cd%3B5%2C3%2C1%2Cd&from=A&to=C&step=1",
       "actions": [
         {
@@ -6774,7 +6774,7 @@
       "settle": 800
     },
     {
-      "name": "4.7-bf-refusal-loop-canvas",
+      "name": "bf-refusal-loop-canvas",
       "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B58%2C-66%2CC%3B-58%2C66%2CD%3B58%2C66%2CE%3B160%2C66%2CF%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B0%2C3%2C-1%2Cd%3B3%2C4%2C-1%2Cd%3B4%2C5%2C-1%2Cd%3B5%2C3%2C1%2Cd&from=A&to=C&step=1",
       "renderMode": "canvas",
       "actions": [
@@ -6785,7 +6785,7 @@
       "settle": 800
     },
     {
-      "name": "4.7-bf-refusal-two-way",
+      "name": "bf-refusal-two-way-v2",
       "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B58%2C-66%2CB%7C0%2C1%2C-3%2Cu&from=A&to=B&step=1",
       "actions": [
         {
@@ -6795,7 +6795,7 @@
       "settle": 800
     },
     {
-      "name": "4.7-prims-15-answer",
+      "name": "prims-15-answer",
       "path": "/?algorithm=prims&graph=-340%2C-170%2CCty10%3B-170%2C-170%2CCty11%3B0%2C-170%2CCty12%3B170%2C-170%2CCty13%3B340%2C-170%2CCty14%3B-340%2C0%2CCty15%3B-170%2C0%2CCty16%3B0%2C0%2CCty17%3B170%2C0%2CCty18%3B340%2C0%2CCty19%3B-340%2C170%2CCty20%3B-170%2C170%2CCty21%3B0%2C170%2CCty22%3B170%2C170%2CCty23%3B340%2C170%2CCty24%7C0%2C1%2C2%2Cu%3B0%2C5%2C9%2Cu%3B1%2C2%2C8%2Cu%3B1%2C6%2C7%2Cu%3B2%2C3%2C6%2Cu%3B2%2C7%2C5%2Cu%3B3%2C4%2C4%2Cu%3B3%2C8%2C3%2Cu%3B4%2C9%2C2%2Cu%3B5%2C6%2C9%2Cu%3B5%2C10%2C8%2Cu%3B6%2C7%2C7%2Cu%3B6%2C11%2C6%2Cu%3B7%2C8%2C5%2Cu%3B7%2C12%2C4%2Cu%3B8%2C9%2C3%2Cu%3B8%2C13%2C2%2Cu%3B9%2C14%2C9%2Cu%3B10%2C11%2C8%2Cu%3B11%2C12%2C7%2Cu%3B12%2C13%2C6%2Cu%3B13%2C14%2C5%2Cu&from=Cty10&step=99",
       "actions": [
         {
@@ -6804,7 +6804,7 @@
       ]
     },
     {
-      "name": "5.0-pick-topo",
+      "name": "pick-topo",
       "path": "/?algorithm=bfs&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B0%2C3%2C1%2Cd%3B3%2C2%2C1%2Cd",
       "actions": [
         {
@@ -6825,7 +6825,7 @@
       ]
     },
     {
-      "name": "5.0-pick-refusal",
+      "name": "pick-refusal",
       "path": "/?algorithm=bfs&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B2%2C3%2C1%2Cd%3B3%2C1%2C1%2Cd",
       "actions": [
         {
@@ -6846,7 +6846,7 @@
       ]
     },
     {
-      "name": "5.0-topo-watch",
+      "name": "topo-watch",
       "path": "/?algorithm=topological-sort&step=6",
       "actions": [
         {
@@ -6866,7 +6866,7 @@
       ]
     },
     {
-      "name": "5.0-topo-runit",
+      "name": "topo-runit",
       "path": "/?algorithm=topological-sort&step=1",
       "actions": [
         {
@@ -6891,7 +6891,7 @@
       ]
     },
     {
-      "name": "5.0-bf-marks",
+      "name": "bf-marks",
       "path": "/?algorithm=bellman-ford&graph=240%2C0%2C10%3B194%2C100%2C9%3B74%2C162%2C8%3B-74%2C162%2C7%3B-194%2C100%2C6%3B-240%2C0%2C5%3B-194%2C-100%2C4%3B-74%2C-162%2C3%3B74%2C-162%2C2%3B194%2C-100%2C1%7C1%2C0%2C-5%2Cd%3B3%2C2%2C-2%2Cd%3B4%2C2%2C-2%2Cd%3B5%2C3%2C-6%2Cd%3B6%2C5%2C-4%2Cd%3B6%2C3%2C1%2Cd%3B6%2C1%2C-1%2Cd%3B6%2C0%2C-5%2Cd%3B7%2C6%2C7%2Cd%3B7%2C5%2C-1%2Cd%3B7%2C2%2C0%2Cd%3B8%2C5%2C7%2Cd%3B8%2C2%2C6%2Cd%3B9%2C6%2C-5%2Cd%3B9%2C5%2C-6%2Cd%3B9%2C4%2C0%2Cd%3B9%2C0%2C-6%2Cd&from=1&to=10&step=16",
       "actions": [
         {
@@ -6905,7 +6905,7 @@
       ]
     },
     {
-      "name": "5.0-edge-list",
+      "name": "edge-list",
       "path": "/?algorithm=bfs",
       "actions": [
         {
@@ -6923,7 +6923,7 @@
       ]
     },
     {
-      "name": "5.0-toolbar",
+      "name": "toolbar",
       "path": "/",
       "actions": [
         {
@@ -6937,7 +6937,7 @@
       ]
     },
     {
-      "name": "5.0-topo-runit-second-turn",
+      "name": "topo-runit-second-turn",
       "path": "/?algorithm=topological-sort&step=1",
       "actions": [
         {
@@ -6971,7 +6971,7 @@
       ]
     },
     {
-      "name": "5.0-topo-runit-clue",
+      "name": "topo-runit-clue-v2",
       "path": "/?algorithm=topological-sort&step=1",
       "actions": [
         {
@@ -7007,7 +7007,7 @@
       ]
     },
     {
-      "name": "5.1-dijkstra-peek",
+      "name": "dijkstra-peek",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "actions": [
         {
@@ -7019,7 +7019,7 @@
       ]
     },
     {
-      "name": "5.1-dijkstra-half-state",
+      "name": "dijkstra-half-state",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "actions": [
         {
@@ -7043,7 +7043,7 @@
       ]
     },
     {
-      "name": "5.1-kruskal-peek",
+      "name": "kruskal-peek",
       "path": "/?algorithm=kruskal&from=A&step=7",
       "actions": [
         {
@@ -7055,7 +7055,7 @@
       ]
     },
     {
-      "name": "5.1-kruskal-half-state",
+      "name": "kruskal-half-state",
       "path": "/?algorithm=kruskal&from=A&step=7",
       "actions": [
         {
@@ -7079,7 +7079,7 @@
       ]
     },
     {
-      "name": "5.1-topo-peek",
+      "name": "topo-peek",
       "path": "/?algorithm=topological-sort&from=A&step=8",
       "actions": [
         {
@@ -7091,7 +7091,7 @@
       ]
     },
     {
-      "name": "5.1-topo-half-state",
+      "name": "topo-half-state",
       "path": "/?algorithm=topological-sort&from=A&step=8",
       "actions": [
         {
@@ -7115,7 +7115,7 @@
       ]
     },
     {
-      "name": "5.1-dijkstra-half-code",
+      "name": "dijkstra-half-code",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "actions": [
         {
@@ -7139,7 +7139,7 @@
       ]
     },
     {
-      "name": "5.1-15-nodes-peek",
+      "name": "15-nodes-peek",
       "path": "/?algorithm=dijkstra&graph=-315%2C-213%2CA%3B-146%2C-242%2CB%3B-7%2C-192%2CC%3B158%2C-220%2CD%3B310%2C-213%2CE%3B-326%2C8%2CF%3B-180%2C28%2CG%3B23%2C0%2CH%3B136%2C5%2CI%3B284%2C-18%2CJ%3B-285%2C220%2CK%3B-146%2C243%2CL%3B5%2C220%2CM%3B145%2C230%2CN%3B325%2C199%2CO%7C0%2C1%2C4%2Cu%3B0%2C5%2C3%2Cu%3B1%2C2%2C9%2Cu%3B1%2C6%2C7%2Cu%3B2%2C3%2C1%2Cu%3B2%2C7%2C2%2Cu%3B3%2C4%2C3%2Cu%3B3%2C8%2C1%2Cu%3B4%2C9%2C5%2Cu%3B5%2C6%2C1%2Cu%3B5%2C10%2C5%2Cu%3B6%2C7%2C8%2Cu%3B6%2C11%2C7%2Cu%3B7%2C8%2C7%2Cu%3B7%2C12%2C7%2Cu%3B8%2C9%2C8%2Cu%3B8%2C13%2C3%2Cu%3B9%2C14%2C6%2Cu%3B10%2C11%2C2%2Cu%3B11%2C12%2C1%2Cu%3B12%2C13%2C3%2Cu%3B13%2C14%2C8%2Cu&from=A&to=O&step=5",
       "actions": [
         {
@@ -7154,7 +7154,7 @@
       ]
     },
     {
-      "name": "5.1-15-nodes-half",
+      "name": "15-nodes-half",
       "path": "/?algorithm=dijkstra&graph=-315%2C-213%2CA%3B-146%2C-242%2CB%3B-7%2C-192%2CC%3B158%2C-220%2CD%3B310%2C-213%2CE%3B-326%2C8%2CF%3B-180%2C28%2CG%3B23%2C0%2CH%3B136%2C5%2CI%3B284%2C-18%2CJ%3B-285%2C220%2CK%3B-146%2C243%2CL%3B5%2C220%2CM%3B145%2C230%2CN%3B325%2C199%2CO%7C0%2C1%2C4%2Cu%3B0%2C5%2C3%2Cu%3B1%2C2%2C9%2Cu%3B1%2C6%2C7%2Cu%3B2%2C3%2C1%2Cu%3B2%2C7%2C2%2Cu%3B3%2C4%2C3%2Cu%3B3%2C8%2C1%2Cu%3B4%2C9%2C5%2Cu%3B5%2C6%2C1%2Cu%3B5%2C10%2C5%2Cu%3B6%2C7%2C8%2Cu%3B6%2C11%2C7%2Cu%3B7%2C8%2C7%2Cu%3B7%2C12%2C7%2Cu%3B8%2C9%2C8%2Cu%3B8%2C13%2C3%2Cu%3B9%2C14%2C6%2Cu%3B10%2C11%2C2%2Cu%3B11%2C12%2C1%2Cu%3B12%2C13%2C3%2Cu%3B13%2C14%2C8%2Cu&from=A&to=O&step=5",
       "actions": [
         {
@@ -7175,7 +7175,7 @@
       ]
     },
     {
-      "name": "5.1-bigger-screens-unchanged",
+      "name": "bigger-screens-unchanged",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "actions": [
         {
@@ -7191,7 +7191,7 @@
       ]
     },
     {
-      "name": "5.1-landing-phone",
+      "name": "landing-phone",
       "path": "/algorithm/dijkstra",
       "actions": [
         {
@@ -7206,7 +7206,7 @@
       ]
     },
     {
-      "name": "5.1-dijkstra-side-panel-state",
+      "name": "dijkstra-side-panel-state",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "actions": [
         {
@@ -7224,7 +7224,7 @@
       ]
     },
     {
-      "name": "5.1-kruskal-side-panel-state",
+      "name": "kruskal-side-panel-state",
       "path": "/?algorithm=kruskal&from=A&step=7",
       "actions": [
         {
@@ -7242,7 +7242,7 @@
       ]
     },
     {
-      "name": "5.1-topo-side-panel-state",
+      "name": "topo-side-panel-state",
       "path": "/?algorithm=topological-sort&from=A&step=8",
       "actions": [
         {
@@ -7260,7 +7260,7 @@
       ]
     },
     {
-      "name": "5.1-15-nodes-side-panel",
+      "name": "15-nodes-side-panel",
       "path": "/?algorithm=dijkstra&graph=-315%2C-213%2CA%3B-146%2C-242%2CB%3B-7%2C-192%2CC%3B158%2C-220%2CD%3B310%2C-213%2CE%3B-326%2C8%2CF%3B-180%2C28%2CG%3B23%2C0%2CH%3B136%2C5%2CI%3B284%2C-18%2CJ%3B-285%2C220%2CK%3B-146%2C243%2CL%3B5%2C220%2CM%3B145%2C230%2CN%3B325%2C199%2CO%7C0%2C1%2C4%2Cu%3B0%2C5%2C3%2Cu%3B1%2C2%2C9%2Cu%3B1%2C6%2C7%2Cu%3B2%2C3%2C1%2Cu%3B2%2C7%2C2%2Cu%3B3%2C4%2C3%2Cu%3B3%2C8%2C1%2Cu%3B4%2C9%2C5%2Cu%3B5%2C6%2C1%2Cu%3B5%2C10%2C5%2Cu%3B6%2C7%2C8%2Cu%3B6%2C11%2C7%2Cu%3B7%2C8%2C7%2Cu%3B7%2C12%2C7%2Cu%3B8%2C9%2C8%2Cu%3B8%2C13%2C3%2Cu%3B9%2C14%2C6%2Cu%3B10%2C11%2C2%2Cu%3B11%2C12%2C1%2Cu%3B12%2C13%2C3%2Cu%3B13%2C14%2C8%2Cu&from=A&to=O&step=5",
       "actions": [
         {
@@ -7275,7 +7275,7 @@
       ]
     },
     {
-      "name": "5.3-kruskal-skip-svg",
+      "name": "kruskal-skip-svg",
       "path": "/?algorithm=kruskal&from=A&step=7",
       "devices": [
         "desktop",
@@ -7288,7 +7288,7 @@
       ]
     },
     {
-      "name": "5.3-kruskal-skip-canvas",
+      "name": "kruskal-skip-canvas",
       "path": "/?algorithm=kruskal&from=A&step=7",
       "devices": [
         "desktop",
@@ -7302,7 +7302,7 @@
       "renderMode": "canvas"
     },
     {
-      "name": "5.3-kruskal-add-svg",
+      "name": "kruskal-add-svg",
       "path": "/?algorithm=kruskal&from=A&step=6",
       "devices": [
         "desktop",
@@ -7315,7 +7315,7 @@
       ]
     },
     {
-      "name": "5.3-kruskal-add-canvas",
+      "name": "kruskal-add-canvas",
       "path": "/?algorithm=kruskal&from=A&step=6",
       "devices": [
         "desktop",
@@ -7333,7 +7333,7 @@
       "devices": [
         "desktop"
       ],
-      "name": "5.3-kruskal-runit-turn-svg",
+      "name": "kruskal-runit-turn-svg",
       "actions": [
         {
           "wait": 400
@@ -7390,7 +7390,7 @@
       "devices": [
         "desktop"
       ],
-      "name": "5.3-kruskal-runit-loop-miss-svg",
+      "name": "kruskal-runit-loop-miss-svg",
       "actions": [
         {
           "wait": 400
@@ -7485,7 +7485,7 @@
       "settle": 600
     },
     {
-      "name": "5.5-generate-844x390-custom-weighted",
+      "name": "generate-844x390-custom-weighted",
       "path": "/",
       "devices": [
         "landscape"
@@ -7517,7 +7517,7 @@
       "settle": 500
     },
     {
-      "name": "5.5-generate-667x375-custom-weighted",
+      "name": "generate-667x375-custom-weighted",
       "path": "/",
       "devices": [
         "landscape"
@@ -7555,7 +7555,7 @@
       "settle": 500
     },
     {
-      "name": "5.5-generate-desktop-custom-weighted",
+      "name": "generate-desktop-custom-weighted",
       "path": "/",
       "devices": [
         "desktop"
@@ -7727,7 +7727,7 @@
       ]
     },
     {
-      "name": "d105-custom-landscape",
+      "name": "generate-pinned-landscape",
       "path": "/",
       "devices": [
         "landscape"
@@ -7751,7 +7751,7 @@
       ]
     },
     {
-      "name": "d105-custom-640x360",
+      "name": "generate-pinned-640x360",
       "path": "/",
       "devices": [
         "landscape"
@@ -7781,7 +7781,7 @@
       ]
     },
     {
-      "name": "d105-custom-weighted-640x360",
+      "name": "generate-pinned-weighted-640x360",
       "path": "/",
       "devices": [
         "landscape"
@@ -7817,7 +7817,7 @@
       ]
     },
     {
-      "name": "d105-custom-upright",
+      "name": "generate-pinned-upright",
       "path": "/",
       "devices": [
         "phone",
@@ -7842,7 +7842,7 @@
       ]
     },
     {
-      "name": "d106-hint-tree-landscape",
+      "name": "hint-fit-tree-landscape",
       "path": "/",
       "devices": [
         "landscape"
@@ -7878,7 +7878,7 @@
       ]
     },
     {
-      "name": "d106-hint-grid-667x375",
+      "name": "hint-fit-grid-667x375",
       "path": "/",
       "devices": [
         "landscape"
@@ -7920,7 +7920,7 @@
       ]
     },
     {
-      "name": "d106-hint-tree-upright",
+      "name": "hint-fit-tree-upright",
       "path": "/",
       "devices": [
         "phone"
@@ -7956,7 +7956,7 @@
       ]
     },
     {
-      "name": "d108-big-link-run",
+      "name": "big-link-whole-run",
       "path": "/?algorithm=kruskal&graph=-133%2C-59%2CA%3B-37%2C-7%2CB%3B-120%2C63%2CC%3B-27%2C133%2CD%3B69%2C-147%2CE%3B-38%2C-127%2CF%3B51%2C57%2CG%3B158%2C-82%2CH%3B156%2C28%2CI%3B-630%2C-420%2CJ%3B630%2C420%2CK%7C0%2C1%2C4%2Cu%3B0%2C9%2C6%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B2%2C6%2C3%2Cu%3B7%2C8%2C1%2Cu%3B8%2C10%2C2%2Cu%3B4%2C8%2C5%2Cu&step=1",
       "devices": [
         "phone"
@@ -7968,7 +7968,7 @@
       ]
     },
     {
-      "name": "d108-big-link-done",
+      "name": "big-link-whole-done",
       "path": "/?algorithm=kruskal&graph=-133%2C-59%2CA%3B-37%2C-7%2CB%3B-120%2C63%2CC%3B-27%2C133%2CD%3B69%2C-147%2CE%3B-38%2C-127%2CF%3B51%2C57%2CG%3B158%2C-82%2CH%3B156%2C28%2CI%3B-630%2C-420%2CJ%3B630%2C420%2CK%7C0%2C1%2C4%2Cu%3B0%2C9%2C6%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B2%2C6%2C3%2Cu%3B7%2C8%2C1%2Cu%3B8%2C10%2C2%2Cu%3B4%2C8%2C5%2Cu&step=1",
       "devices": [
         "phone"
@@ -7986,12 +7986,12 @@
       ]
     },
     {
-      "name": "5.7-topological-sort-top",
+      "name": "topological-sort-top",
       "path": "/algorithm/topological-sort",
       "settle": 1000
     },
     {
-      "name": "5.7-topological-sort-idea-mid",
+      "name": "topological-sort-idea-mid",
       "path": "/algorithm/topological-sort",
       "actions": [
         {
@@ -8008,7 +8008,7 @@
       "settle": 800
     },
     {
-      "name": "5.7-topological-sort-machine-mid",
+      "name": "topological-sort-machine-mid",
       "path": "/algorithm/topological-sort",
       "actions": [
         {
@@ -8028,7 +8028,7 @@
       "settle": 800
     },
     {
-      "name": "5.7-topological-sort-spec",
+      "name": "topological-sort-spec",
       "path": "/algorithm/topological-sort",
       "actions": [
         {
@@ -8041,7 +8041,7 @@
       "settle": 800
     },
     {
-      "name": "5.7-topological-sort-experiment",
+      "name": "topological-sort-experiment",
       "path": "/algorithm/topological-sort",
       "actions": [
         {
@@ -8060,7 +8060,7 @@
       "settle": 500
     },
     {
-      "name": "5.7-topological-sort-faq",
+      "name": "topological-sort-faq",
       "path": "/algorithm/topological-sort",
       "actions": [
         {
@@ -8073,7 +8073,7 @@
       "settle": 600
     },
     {
-      "name": "5.7-topological-sort-more",
+      "name": "topological-sort-more",
       "path": "/algorithm/topological-sort",
       "actions": [
         {
@@ -8086,12 +8086,12 @@
       "settle": 600
     },
     {
-      "name": "5.7-kruskal-top",
+      "name": "kruskal-top",
       "path": "/algorithm/kruskal",
       "settle": 1000
     },
     {
-      "name": "5.7-kruskal-idea-mid",
+      "name": "kruskal-idea-mid",
       "path": "/algorithm/kruskal",
       "actions": [
         {
@@ -8108,7 +8108,7 @@
       "settle": 800
     },
     {
-      "name": "5.7-kruskal-machine-mid",
+      "name": "kruskal-machine-mid",
       "path": "/algorithm/kruskal",
       "actions": [
         {
@@ -8128,7 +8128,7 @@
       "settle": 800
     },
     {
-      "name": "5.7-kruskal-spec",
+      "name": "kruskal-spec",
       "path": "/algorithm/kruskal",
       "actions": [
         {
@@ -8141,7 +8141,7 @@
       "settle": 800
     },
     {
-      "name": "5.7-kruskal-experiment",
+      "name": "kruskal-experiment",
       "path": "/algorithm/kruskal",
       "actions": [
         {
@@ -8160,7 +8160,7 @@
       "settle": 500
     },
     {
-      "name": "5.7-kruskal-faq",
+      "name": "kruskal-faq",
       "path": "/algorithm/kruskal",
       "actions": [
         {
@@ -8173,7 +8173,7 @@
       "settle": 600
     },
     {
-      "name": "5.7-kruskal-more",
+      "name": "kruskal-more",
       "path": "/algorithm/kruskal",
       "actions": [
         {
@@ -8186,12 +8186,12 @@
       "settle": 600
     },
     {
-      "name": "5.7-astar-top",
+      "name": "astar-top",
       "path": "/algorithm/astar",
       "settle": 1000
     },
     {
-      "name": "5.7-astar-idea-mid",
+      "name": "astar-idea-mid",
       "path": "/algorithm/astar",
       "actions": [
         {
@@ -8208,7 +8208,7 @@
       "settle": 800
     },
     {
-      "name": "5.7-astar-machine-mid",
+      "name": "astar-machine-mid",
       "path": "/algorithm/astar",
       "actions": [
         {
@@ -8228,7 +8228,7 @@
       "settle": 800
     },
     {
-      "name": "5.7-astar-spec",
+      "name": "astar-spec",
       "path": "/algorithm/astar",
       "actions": [
         {
@@ -8241,7 +8241,7 @@
       "settle": 800
     },
     {
-      "name": "5.7-astar-experiment",
+      "name": "astar-experiment",
       "path": "/algorithm/astar",
       "actions": [
         {
@@ -8260,7 +8260,7 @@
       "settle": 500
     },
     {
-      "name": "5.7-astar-faq",
+      "name": "astar-faq",
       "path": "/algorithm/astar",
       "actions": [
         {
@@ -8273,7 +8273,7 @@
       "settle": 600
     },
     {
-      "name": "5.7-astar-more",
+      "name": "astar-more",
       "path": "/algorithm/astar",
       "actions": [
         {
@@ -8286,7 +8286,7 @@
       "settle": 600
     },
     {
-      "name": "5.7-kruskal-experiment-skip",
+      "name": "kruskal-experiment-skip",
       "path": "/algorithm/kruskal",
       "actions": [
         {
@@ -8314,7 +8314,7 @@
       "settle": 500
     },
     {
-      "name": "5.7-topological-sort-experiment-stuck",
+      "name": "topological-sort-experiment-stuck",
       "path": "/algorithm/topological-sort",
       "actions": [
         {
@@ -8357,7 +8357,7 @@
       "settle": 500
     },
     {
-      "name": "5.7-astar-experiment-end",
+      "name": "astar-experiment-end",
       "path": "/algorithm/astar",
       "actions": [
         {
@@ -8412,7 +8412,7 @@
       "settle": 500
     },
     {
-      "name": "5.8-astar-open",
+      "name": "astar-open",
       "path": "/algorithm/astar",
       "devices": [
         "phone",
@@ -8430,7 +8430,7 @@
       "settle": 600
     },
     {
-      "name": "5.8-astar-open-end",
+      "name": "astar-open-end",
       "path": "/algorithm/astar",
       "devices": [
         "phone",
@@ -8453,7 +8453,7 @@
       "settle": 600
     },
     {
-      "name": "5.8-astar-open-done",
+      "name": "astar-open-done",
       "path": "/algorithm/astar",
       "devices": [
         "phone"
@@ -8478,7 +8478,7 @@
       "settle": 600
     },
     {
-      "name": "5.8-dijkstra-open",
+      "name": "dijkstra-open",
       "path": "/algorithm/dijkstra",
       "devices": [
         "phone",
@@ -8496,7 +8496,7 @@
       "settle": 600
     },
     {
-      "name": "5.8-dijkstra-open-end",
+      "name": "dijkstra-open-end",
       "path": "/algorithm/dijkstra",
       "devices": [
         "phone",
@@ -8519,7 +8519,7 @@
       "settle": 600
     },
     {
-      "name": "5.8-bfs-open",
+      "name": "bfs-open",
       "path": "/algorithm/bfs",
       "devices": [
         "phone"
@@ -8535,7 +8535,7 @@
       "settle": 600
     },
     {
-      "name": "5.8-prims-open",
+      "name": "prims-open",
       "path": "/algorithm/prims",
       "devices": [
         "phone"

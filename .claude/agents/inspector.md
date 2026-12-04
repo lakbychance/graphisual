@@ -48,21 +48,21 @@ Bash is for running the verify scripts and read-only git commands only.
 
 ## Grade every finding
 
-- **(a) Common or visible:** most learners would hit it, or anyone would see it on a normal screen
-  (a wrong answer, a broken page, an overlap in the usual layout, an unmet criterion, a test outside
-  the budget). **Only (a) findings fail the task.**
-- **(b) Rare corner case:** needs an unusual graph, size or sequence to show. Listed for the owner,
-  does not fail the task. When the criteria define what counts as a rare corner case, use that
-  definition. Judge against the criteria as written: a corner case they don't state is (b) or (c),
-  not (a), unless most learners would hit it or anyone would see it on a normal screen.
-- **(c) Polish:** taste or tidiness that doesn't touch the principles. Listed briefly, never fails.
+- **Blocks** (common or visible): most learners would hit it, or anyone would see it on a normal
+  screen (a wrong answer, a broken page, an overlap in the usual layout, an unmet criterion, a test
+  outside the budget). **Only blocks findings fail the task.**
+- **Rare** (a rare corner case): needs an unusual graph, size or sequence to show. Listed for the
+  owner, does not fail the task. When the criteria define what counts as a rare corner case, use
+  that definition. Judge against the criteria as written: a corner case they don't state is rare or
+  polish, not blocks, unless most learners would hit it or anyone would see it on a normal screen.
+- **Polish:** taste or tidiness that doesn't touch the principles. Listed briefly, never fails.
 
 ## Verdict (your final message: about 40 lines at most)
 
 - `PASS` or `FAIL`.
 - **Criteria:** one line per criterion: met / not met, with one-line evidence.
-- **Findings:** numbered, each marked (a), (b) or (c), 1–3 lines each. Each (a) must be concrete and
-  fixable: what, where, why it matters, what would satisfy it.
+- **Findings:** numbered, each marked blocks, rare or polish, 1–3 lines each. Each blocks finding
+  must be concrete and fixable: what, where, why it matters, what would satisfy it.
 - **Decisions for the owner:** each with the question, both options as a learner would see them,
   your recommendation and an everyday analogy.
 

@@ -47,11 +47,11 @@ predicting, and running the algorithm yourself with feedback (TRAKLA2, OpenDSA, 
 - Mobile matters: phones are a first-class screen for learners.
 - **Small screens: limit, don't work around.** When a feature crowds or breaks on a phone, first
   propose limiting it there (show it only on roomy screens, cap the graph size, leave it out) rather
-  than building size-by-size layout workarounds (D69, D71; followed in D79, D82, D89). Repeated
-  inspection failures came from squeezing extras into small screens; a calm phone beats parity.
+  than building size-by-size layout workarounds. Repeated inspection failures came from squeezing
+  extras into small screens; a calm phone beats parity.
 - Copy: plain, short, no full stops in hints (existing convention in `inputStepHints`).
 
 ## What is deliberately out of scope
 
 Unless the owner reopens it: lecture slides inside the app (landing pages do that job), accounts/progress tracking, an AI chat,
-user-written code with tracers, a 3D view (dropped by the owner, D75).
+user-written code with tracers, a 3D view (dropped by the owner).

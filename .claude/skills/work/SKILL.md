@@ -13,19 +13,19 @@ them is plain language plus an everyday analogy. Proceeding is the default; ask 
 ## Places
 
 - **Starting checkout** (e.g. `graphisual/`): the owner's own copy on `main`, port 3000. Agents
-  never change it; the harness fast-forwards it when it is clean and behind `origin/main` (D130).
+  never change it; the harness fast-forwards it when it is clean and behind `origin/main`.
 - **Job worktree** `.claude/worktrees/<slug>/` inside the starting checkout (gitignored), branch
   `work/<slug>` from `origin/main`: all code and records of the job. Start every shell command with
   `cd <worktree> &&` (or use absolute paths) and tell agents to do the same. Scratch, logs and
-  screenshots go to the OS temp folder or the session scratchpad, never the worktree (D127).
+  screenshots go to the OS temp folder or the session scratchpad, never the worktree.
 - **Job records** `harness/work/<date>-<slug>/` (committed): `STATUS.md` (the resume card),
   `DECISIONS.md`, and `PLAN.md`. Large jobs always; small jobs only once they span sessions. A small
   job without records lists its decisions in the PR body; one that binds future work goes straight
-  into `STANDING.md` with the next D-number.
+  into `STANDING.md` as a dated line.
 - **Standing records** in `harness/`: `STANDING.md` (owner rules binding all work), `PRINCIPLES.md`,
-  `TESTING.md`, `BACKLOG.md` (a template; items only when the owner asks, D124).
+  `TESTING.md`, `BACKLOG.md` (a template; items only when the owner asks).
 - **Reference, on demand** in `harness/reference/`: `asking.md` (questions, checkpoints, PR body),
-  `git.md` (worktrees, commits, PRs, D-numbers), `verify.md`, `visual-review.md`, `guard.md`.
+  `git.md` (worktrees, commits, PRs, decision records), `verify.md`, `visual-review.md`, `guard.md`.
 
 ## Context rules
 
@@ -51,12 +51,12 @@ them is plain language plus an everyday analogy. Proceeding is the default; ask 
    only its own `harness/work/<date>-<slug>/STATUS.md` and `DECISIONS.md` and continue from "Next
    step" (if the owner answered an open question in chat, record it in `DECISIONS.md` first). A new
    job: `bash harness/new-work.sh <slug>`; it also tidies finished jobs and fast-forwards the
-   starting checkout if clean and behind (D130; with no "owner copy:" line it predates that: run
+   starting checkout if clean and behind (with no "owner copy:" line it predates that: run
    `node <worktree>/harness/end-work.mjs`). Read the read set **from the worktree**, follow its
    skill (fresh from `origin/main`); start `bash harness/verify/serve.sh` there in the background.
 2. Pass on once, in plain words, what `new-work.sh` flags: GitHub not signed in (signing in is the
    owner's one step), their copy not updated and why, or main's protection off. Keep working.
-3. **Size the job** (D120). If in doubt, ask the owner which (`harness/reference/asking.md`).
+3. **Size the job.** If in doubt, ask the owner which (`harness/reference/asking.md`).
    - **Small** (a bug fix, wording, removing a button): one builder, gate + full smoke, one fresh
      inspector, commit, pull request. Ask the owner only visual choices. No record files: criteria
      live in the briefs and the PR body. If the job will span sessions (e.g. it waits on the owner
@@ -84,17 +84,17 @@ them is plain language plus an everyday analogy. Proceeding is the default; ask 
    owner in plain words with a yes/no on how to proceed.
 3. **Inspect.** Spawn a **fresh** `inspector` with only: the task, the criteria, the worktree's
    absolute path (the change is its uncommitted diff) and its own scratch subfolder.
-4. **Grade.** Findings are (a) common or visible, which fails the task; (b) a rare corner case as
-   the criteria define it, listed for the owner; (c) polish, listed briefly (D102). On FAIL the
-   builder fixes the numbered (a) findings (fresh over resumed applies), then gate and a fresh
-   inspector again.
+4. **Grade.** Findings are graded **blocks** (common or visible, which fails the task), **rare** (a
+   rare corner case as the criteria define it, listed for the owner) or **polish** (listed briefly).
+   On FAIL the builder fixes the numbered blocks findings (fresh over resumed applies), then gate
+   and a fresh inspector again.
 5. **Inspection budget:** at most 3 inspections per task. After 2 FAILs on the same point, or 3
    FAILs in total, stop and ask the owner one yes/no: one last fix round, or ship with the remaining
    cases listed.
 6. **Commit and push** on PASS (exact commands in `harness/reference/git.md`): the first line says
    what a learner can now do, then why; push `work/<slug>` as its own command.
 7. **Record.** Update the resume card (log row, current task, next step); add decisions to the
-   job's `DECISIONS.md`; put (b) and (c) findings in the task's log-row note (for the PR body). A
+   job's `DECISIONS.md`; put rare and polish findings in the task's log-row note (for the PR body). A
    small job without records keeps these for the PR body instead.
 8. **Escalate** what the builder or inspector flagged as the owner's. Park only the task that
    depends on it; continue with the rest.
@@ -111,13 +111,13 @@ them is plain language plus an everyday analogy. Proceeding is the default; ask 
 
 **Decide yourself** naming, file layout, refactors, test mechanics, bug fixes and performance
 tactics; log one as *assumed* only if it would otherwise have been a question. An unanswered
-**non-visual** question: take your recommendation, log it *assumed*, keep it reversible (D4) and
+**non-visual** question: take your recommendation, log it *assumed*, keep it reversible and
 list it in the PR. **Visual questions always wait**; silence never approves anything visual, nor a
 merge. Ask with AskUserQuestion, at most 4 per call, batched (`harness/reference/asking.md`).
 
-**Logging:** each decision goes in the job's `DECISIONS.md`, continuing the global D-numbers (the
-next after the highest in `STANDING.md` and every job's `DECISIONS.md`; one grep in
-`harness/reference/git.md`), with its status: answered, assumed or pending.
+**Logging:** record each decision, unnumbered, as a dated one-line entry with a short title and its
+status (answered, assumed or pending) in the job's `DECISIONS.md`, and also in `STANDING.md` when it
+binds future work (format in `harness/reference/git.md`).
 
 ## 4. Large jobs: phase checkpoints
 
@@ -128,10 +128,10 @@ questions. Say the next phase can start in a fresh session.
 
 ## 5. Finishing: the pull request
 
-1. Gate green and the **full** smoke suite passing on the worktree's dev server (D121; re-run only
+1. Gate green and the **full** smoke suite passing on the worktree's dev server (re-run only
    page-load timeouts, and list them). Landing pages must work.
 2. **Promote and prune:** each job decision that outlives the job goes into `harness/STANDING.md`
-   as one line with its D-number; delete the lines it supersedes. The rest stay in the job folder.
+   as one dated line; delete the lines it supersedes. The rest stay in the job folder.
 3. Push, write the PR body to a scratch file, then `gh pr create --base main --head work/<slug>
    --title "<what a learner can now do>" --body-file <file>`.
 4. Send the owner the PR link and the preview link with the screens to try. **The owner merges it

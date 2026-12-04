@@ -13,9 +13,9 @@
 //    in `git worktree list`) of the session's project whatever its branch. No Edit/Write to its
 //    files; git there stays read-only (fetch and `worktree add` are fine, and
 //    `git merge --ff-only --no-overwrite-ignore origin/main` when the copy is on main, clean and
-//    strictly behind, D130; then `npx -y pnpm@10.18.1 install --frozen-lockfile` once it is clean
-//    and exactly at origin/main, D132); and
-//    obvious file-changing shell commands aimed at it are refused (D122): `>`/`>>` into a file,
+//    strictly behind; then `npx -y pnpm@10.18.1 install --frozen-lockfile` once it is clean
+//    and exactly at origin/main); and
+//    obvious file-changing shell commands aimed at it are refused: `>`/`>>` into a file,
 //    rm/rmdir/mv/cp/touch/mkdir/ln, `sed -i`, `perl -i`, tee, `--fix`, `--write`, and test
 //    snapshot updates (`-u`/`--update`).
 //  - Work in progress: no force/delete/mirror/bulk pushes, `reset --hard`, `clean -f`, branch
@@ -234,7 +234,7 @@ function checkGit(args, cwd, env) {
   if (sub === "stash" && !["list", "show"].includes(rest[0])) {
     block("git stash is not allowed: every worktree shares one stash list with the owner's copy (commit to the job branch, or save a patch in your scratch folder)");
   }
-  // D130: the owner's copy may be fast-forwarded to origin/main, never over ignored files, and only
+  // The owner's copy may be fast-forwarded to origin/main, never over ignored files, and only
   // when it is on main, clean and behind. Exactly the command syncOwner runs, options in any order.
   if (sub === "merge" && onMain(dir) && rest.length === FAST_FORWARD.length - 1 && FAST_FORWARD.slice(1).every((w) => rest.includes(w))) {
     const why = notFastForwardable(dir);
@@ -273,7 +273,7 @@ function checkPackageManager(words, cwd) {
     if (w.startsWith("-")) continue;
     sub = w; subAt = i; break;
   }
-  // D132: after a fast-forward, exactly `npx -y pnpm@10.18.1 install --frozen-lockfile` (a --dir
+  // After a fast-forward, exactly `npx -y pnpm@10.18.1 install --frozen-lockfile` (a --dir
   // option is fine) in an owner's copy that is clean and exactly at origin/main.
   const between = words.slice(at + 1, subAt);
   if (sub === "install" && words[at] === "pnpm@10.18.1" && words.slice(subAt + 1).join(" ") === "--frozen-lockfile" &&

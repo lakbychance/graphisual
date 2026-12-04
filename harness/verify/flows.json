@@ -1178,7 +1178,7 @@
       ]
     },
     {
-      "name": "notebook: dijkstra's State page strikes through the old distance (phone: the sheet opened first, 5.1)",
+      "name": "notebook: dijkstra's State page strikes through the old distance (phone: the sheet opened first)",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "devices": [
         "phone"
@@ -1236,7 +1236,7 @@
       ]
     },
     {
-      "name": "notebook: the State page stays chosen while stepping (phone: the sheet opened first, 5.1)",
+      "name": "notebook: the State page stays chosen while stepping (phone: the sheet opened first)",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "devices": [
         "phone"
@@ -1319,7 +1319,7 @@
       ]
     },
     {
-      "name": "notebook: bfs's State page shows the queue (phone: the sheet opened first, 5.1)",
+      "name": "notebook: bfs's State page shows the queue (phone: the sheet opened first)",
       "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=5",
       "devices": [
         "phone"
@@ -1443,7 +1443,7 @@
       ]
     },
     {
-      "name": "timeline: dijkstra marks the destination found and the answer (phone: the sheet opened first, 5.1)",
+      "name": "timeline: dijkstra marks the destination found and the answer (phone: the sheet opened first)",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
       "devices": [
         "phone"
@@ -2262,7 +2262,7 @@
       ]
     },
     {
-      "name": "share: Copy link copies the step on screen and says so (phone: the sheet opened first, 5.1)",
+      "name": "share: Copy link copies the step on screen and says so (phone: the sheet opened first)",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=3",
       "devices": [
         "phone"
@@ -3146,7 +3146,7 @@
       ]
     },
     {
-      "name": "topological sort: a link with no start opens the run at once, and it plays to the full order (D80)",
+      "name": "topological sort: a link with no start opens the run at once, and it plays to the full order",
       "path": "/?algorithm=topological-sort",
       "devices": [
         "desktop",
@@ -3267,7 +3267,7 @@
       ]
     },
     {
-      "name": "run it: topological sort — a wrong pick names what still points into it, then a clue, which alone says to look for a count of 0 (5.5)",
+      "name": "run it: topological sort — a wrong pick names what still points into it, then a clue, which alone says to look for a count of 0",
       "path": "/?algorithm=topological-sort&from=A&step=1",
       "devices": [
         "desktop"
@@ -3342,7 +3342,7 @@
       ]
     },
     {
-      "name": "topological sort: Copy link copies the step on screen (phone: the sheet opened first, 5.1)",
+      "name": "topological sort: Copy link copies the step on screen (phone: the sheet opened first)",
       "path": "/?algorithm=topological-sort&from=A&step=5",
       "devices": [
         "phone"
@@ -3504,7 +3504,7 @@
       ]
     },
     {
-      "name": "kruskal: a link with no start opens the run at once, and it plays to the tree (D80)",
+      "name": "kruskal: a link with no start opens the run at once, and it plays to the tree",
       "path": "/?algorithm=kruskal",
       "devices": [
         "desktop",
@@ -3748,7 +3748,7 @@
       ]
     },
     {
-      "name": "kruskal with a stored 3D view (D75): the step link opens in the standard view without errors",
+      "name": "kruskal with a stored 3D view: the step link opens in the standard view without errors",
       "path": "/?algorithm=kruskal&from=A&step=7",
       "renderMode": "3d",
       "devices": [
@@ -3767,7 +3767,7 @@
       ]
     },
     {
-      "name": "small screens: kruskal's State tab shows only its key lines, Groups and the tree's total, and no edge table (D73)",
+      "name": "small screens: kruskal's State tab shows only its key lines, Groups and the tree's total, and no edge table",
       "path": "/?algorithm=kruskal&from=A&step=7",
       "devices": [
         "landscape"
@@ -3792,7 +3792,7 @@
       ]
     },
     {
-      "name": "small screens: kruskal's State tab shows only its key lines, Groups and the tree's total, and no edge table (D73) (phone: the sheet opened first, 5.1)",
+      "name": "small screens: kruskal's State tab shows only its key lines, Groups and the tree's total, and no edge table (phone: the sheet opened first)",
       "path": "/?algorithm=kruskal&from=A&step=7",
       "devices": [
         "phone"
@@ -3823,7 +3823,7 @@
       ]
     },
     {
-      "name": "small screens: topological sort's State tab shows only its key lines, Order and Ready, and no table (D73)",
+      "name": "small screens: topological sort's State tab shows only its key lines, Order and Ready, and no table",
       "path": "/?algorithm=topological-sort&from=A&step=8",
       "devices": [
         "landscape"
@@ -3849,7 +3849,7 @@
       ]
     },
     {
-      "name": "small screens: topological sort's State tab shows only its key lines, Order and Ready, and no table (D73) (phone: the sheet opened first, 5.1)",
+      "name": "small screens: topological sort's State tab shows only its key lines, Order and Ready, and no table (phone: the sheet opened first)",
       "path": "/?algorithm=topological-sort&from=A&step=8",
       "devices": [
         "phone"
@@ -3881,7 +3881,7 @@
       ]
     },
     {
-      "name": "roomy screens: kruskal's State tab keeps its key lines over the edge table, the lit edge's row showing (D73)",
+      "name": "roomy screens: kruskal's State tab keeps its key lines over the edge table, the lit edge's row showing",
       "path": "/?algorithm=kruskal&from=A&step=7",
       "devices": [
         "desktop",
@@ -4060,7 +4060,7 @@
       ]
     },
     {
-      "name": "small screens: astar's State tab shows only its key lines, the queue by f and the current node, and no table (D73)",
+      "name": "small screens: astar's State tab shows only its key lines, the queue by f and the current node, and no table",
       "path": "/?algorithm=astar&from=A&to=G&step=9",
       "devices": [
         "landscape"
@@ -4085,7 +4085,7 @@
       ]
     },
     {
-      "name": "small screens: astar's State tab shows only its key lines, the queue by f and the current node, and no table (D73) (phone: the sheet opened first, 5.1)",
+      "name": "small screens: astar's State tab shows only its key lines, the queue by f and the current node, and no table (phone: the sheet opened first)",
       "path": "/?algorithm=astar&from=A&to=G&step=9",
       "devices": [
         "phone"
@@ -4116,7 +4116,7 @@
       ]
     },
     {
-      "name": "roomy screens: astar's State tab keeps its key lines over the g, h, f table, the changed row showing (D73)",
+      "name": "roomy screens: astar's State tab keeps its key lines over the g, h, f table, the changed row showing",
       "path": "/?algorithm=astar&from=A&to=G&step=9",
       "devices": [
         "desktop",
@@ -4160,7 +4160,7 @@
       ]
     },
     {
-      "name": "astar with a stored 3D view (D75): a mid-run step opens in the standard view without errors",
+      "name": "astar with a stored 3D view: a mid-run step opens in the standard view without errors",
       "path": "/?algorithm=astar&from=A&to=G&step=9",
       "renderMode": "3d",
       "devices": [
@@ -4179,7 +4179,7 @@
       ]
     },
     {
-      "name": "a stored 3D view opens the standard view, and the view menu offers only Standard and Performance (D75)",
+      "name": "a stored 3D view opens the standard view, and the view menu offers only Standard and Performance",
       "path": "/",
       "renderMode": "3d",
       "devices": [
@@ -4203,7 +4203,7 @@
       ]
     },
     {
-      "name": "roomy screens: topological sort's State tab keeps Order and Ready over the table, the changed row showing (D73)",
+      "name": "roomy screens: topological sort's State tab keeps Order and Ready over the table, the changed row showing",
       "path": "/?algorithm=topological-sort&from=A&step=8",
       "devices": [
         "desktop",
@@ -4230,7 +4230,7 @@
       ]
     },
     {
-      "name": "app run: bellman-ford names a negative loop away from the route (4.5)",
+      "name": "app run: bellman-ford names a negative loop away from the route",
       "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B58%2C-66%2CC%3B-58%2C66%2CD%3B58%2C66%2CE%3B160%2C66%2CF%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B0%2C3%2C-1%2Cd%3B3%2C4%2C-1%2Cd%3B4%2C5%2C-1%2Cd%3B5%2C3%2C1%2Cd&from=A&to=C&step=1",
       "actions": [
         {
@@ -4247,7 +4247,7 @@
       ]
     },
     {
-      "name": "app run: bellman-ford says a two-way negative edge goes back and forth (4.5)",
+      "name": "app run: bellman-ford says a two-way negative edge goes back and forth",
       "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B58%2C-66%2CB%7C0%2C1%2C-3%2Cu&from=A&to=B&step=1",
       "actions": [
         {
@@ -4259,7 +4259,7 @@
       ]
     },
     {
-      "name": "app run: bellman-ford from a start that is the destination still finds a negative loop through it (4.5)",
+      "name": "app run: bellman-ford from a start that is the destination still finds a negative loop through it",
       "path": "/?algorithm=bellman-ford&graph=-160%2C0%2CA%3B58%2C-66%2CB%3B58%2C66%2CC%7C0%2C1%2C2%2Cd%3B1%2C2%2C-1%2Cd%3B2%2C0%2C-2%2Cd&from=A&to=A&step=1",
       "actions": [
         {
@@ -4271,7 +4271,7 @@
       ]
     },
     {
-      "name": "landing: dfs how it works matches its pseudocode (4.5)",
+      "name": "landing: dfs how it works matches its pseudocode",
       "path": "/algorithm/dfs",
       "expectText": [
         "Pop the top node from the stack and mark it as visited",
@@ -4279,7 +4279,7 @@
       ]
     },
     {
-      "name": "landing: bellman-ford how it works stops early and checks only after a changing round (4.5)",
+      "name": "landing: bellman-ford how it works stops early and checks only after a changing round",
       "path": "/algorithm/bellman-ford",
       "expectText": [
         "stopping early as soon as a round changes nothing",
@@ -4287,14 +4287,14 @@
       ]
     },
     {
-      "name": "landing: cycle detection explains the two-way walk back (4.5)",
+      "name": "landing: cycle detection explains the two-way walk back",
       "path": "/algorithm/cycle-detection",
       "expectText": [
         "walk back up the two-way edges it came in by"
       ]
     },
     {
-      "name": "landing: prim's spans the start's piece (4.5)",
+      "name": "landing: prim's spans the start's piece",
       "path": "/algorithm/prims",
       "expectText": [
         "spans the start's piece"
@@ -4309,21 +4309,21 @@
       ]
     },
     {
-      "name": "landing: dfs pathfinding says what its stack holds (4.5)",
+      "name": "landing: dfs pathfinding says what its stack holds",
       "path": "/algorithm/dfs-pathfinding",
       "expectText": [
         "Its stack holds only the neighbors waiting to be visited"
       ]
     },
     {
-      "name": "landing: the BFS and DFS table's memory column is true for both (4.5)",
+      "name": "landing: the BFS and DFS table's memory column is true for both",
       "path": "/algorithm/dfs",
       "expectText": [
         "Up to one entry per node: neighbors waiting their turn"
       ]
     },
     {
-      "name": "start on pick: topological sort picked from the menu starts its run at once, no node to tap (D80)",
+      "name": "start on pick: topological sort picked from the menu starts its run at once, no node to tap",
       "path": "/?algorithm=bfs&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B0%2C3%2C1%2Cd%3B3%2C2%2C1%2Cd",
       "devices": [
         "desktop",
@@ -4355,7 +4355,7 @@
       ]
     },
     {
-      "name": "start on pick: kruskal picked from the menu starts its run at once, no node to tap (D80)",
+      "name": "start on pick: kruskal picked from the menu starts its run at once, no node to tap",
       "path": "/?algorithm=bfs&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C3%2Cu%3B1%2C2%2C2%2Cu%3B2%2C3%2C4%2Cu%3B0%2C3%2C1%2Cu",
       "devices": [
         "desktop",
@@ -4387,7 +4387,7 @@
       ]
     },
     {
-      "name": "start on pick: after Generate, kruskal picked from the menu starts on the new graph (D80)",
+      "name": "start on pick: after Generate, kruskal picked from the menu starts on the new graph",
       "path": "/?algorithm=bfs",
       "devices": [
         "desktop"
@@ -4432,7 +4432,7 @@
       ]
     },
     {
-      "name": "start on pick: topological sort on a cycle refuses, names and lights it, and is put down (D80)",
+      "name": "start on pick: topological sort on a cycle refuses, names and lights it, and is put down",
       "path": "/?algorithm=bfs&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B2%2C3%2C1%2Cd%3B3%2C1%2C1%2Cd",
       "devices": [
         "desktop"
@@ -4463,7 +4463,7 @@
       ]
     },
     {
-      "name": "start on pick: kruskal on a one-way edge refuses, names and lights it (D80)",
+      "name": "start on pick: kruskal on a one-way edge refuses, names and lights it",
       "path": "/?algorithm=bfs&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C3%2Cu%3B1%2C2%2C2%2Cd%3B2%2C3%2C4%2Cu",
       "devices": [
         "desktop",
@@ -4494,7 +4494,7 @@
       ]
     },
     {
-      "name": "start on pick: on a phone, kruskal on a 16-node graph is refused for a bigger screen (D80, D71)",
+      "name": "start on pick: on a phone, kruskal on a 16-node graph is refused for a bigger screen",
       "path": "/?algorithm=bfs&graph=0%2C0%2CN1%3B120%2C0%2CN2%3B240%2C0%2CN3%3B360%2C0%2CN4%3B0%2C120%2CN5%3B120%2C120%2CN6%3B240%2C120%2CN7%3B360%2C120%2CN8%3B0%2C240%2CN9%3B120%2C240%2CN10%3B240%2C240%2CN11%3B360%2C240%2CN12%3B0%2C360%2CN13%3B120%2C360%2CN14%3B240%2C360%2CN15%3B360%2C360%2CN16%7C0%2C1%2C1%2Cu%3B1%2C2%2C2%2Cu%3B2%2C3%2C3%2Cu%3B3%2C4%2C4%2Cu%3B4%2C5%2C5%2Cu%3B5%2C6%2C1%2Cu%3B6%2C7%2C2%2Cu%3B7%2C8%2C3%2Cu%3B8%2C9%2C4%2Cu%3B9%2C10%2C5%2Cu%3B10%2C11%2C1%2Cu%3B11%2C12%2C2%2Cu%3B12%2C13%2C3%2Cu%3B13%2C14%2C4%2Cu%3B14%2C15%2C5%2Cu",
       "devices": [
         "phone"
@@ -4521,7 +4521,7 @@
       ]
     },
     {
-      "name": "start on pick: an older topological sort link with from= opens the same step, as does one without (D80)",
+      "name": "start on pick: an older topological sort link with from= opens the same step, as does one without",
       "path": "/?algorithm=topological-sort&from=C&step=8",
       "devices": [
         "desktop"
@@ -4537,7 +4537,7 @@
       ]
     },
     {
-      "name": "topological sort: Watch rings the ready nodes (D81)",
+      "name": "topological sort: Watch rings the ready nodes",
       "path": "/?algorithm=topological-sort&step=3",
       "devices": [
         "desktop"
@@ -4555,7 +4555,7 @@
       ]
     },
     {
-      "name": "run it: topological sort rings no ready node, and at the turn its sentence and State tab name no pick (D81)",
+      "name": "run it: topological sort rings no ready node, and at the turn its sentence and State tab name no pick",
       "path": "/?algorithm=topological-sort&step=1",
       "devices": [
         "desktop"
@@ -4589,7 +4589,7 @@
       ]
     },
     {
-      "name": "phones: the notebook has Code and State, no Storage tab (D79)",
+      "name": "phones: the notebook has Code and State, no Storage tab",
       "path": "/?algorithm=topological-sort&step=8",
       "devices": [
         "landscape"
@@ -4605,7 +4605,7 @@
       ]
     },
     {
-      "name": "phones: the notebook has Code and State, no Storage tab (D79) (phone: the sheet opened first, 5.1)",
+      "name": "phones: the notebook has Code and State, no Storage tab (phone: the sheet opened first)",
       "path": "/?algorithm=topological-sort&step=8",
       "devices": [
         "phone"
@@ -4627,7 +4627,7 @@
       ]
     },
     {
-      "name": "phones: Bellman-Ford's timeline keeps only the answer mark, no rounds or negative edge (D79)",
+      "name": "phones: Bellman-Ford's timeline keeps only the answer mark, no rounds or negative edge",
       "path": "/?algorithm=bellman-ford&graph=240%2C0%2C10%3B194%2C100%2C9%3B74%2C162%2C8%3B-74%2C162%2C7%3B-194%2C100%2C6%3B-240%2C0%2C5%3B-194%2C-100%2C4%3B-74%2C-162%2C3%3B74%2C-162%2C2%3B194%2C-100%2C1%7C1%2C0%2C-5%2Cd%3B3%2C2%2C-2%2Cd%3B4%2C2%2C-2%2Cd%3B5%2C3%2C-6%2Cd%3B6%2C5%2C-4%2Cd%3B6%2C3%2C1%2Cd%3B6%2C1%2C-1%2Cd%3B6%2C0%2C-5%2Cd%3B7%2C6%2C7%2Cd%3B7%2C5%2C-1%2Cd%3B7%2C2%2C0%2Cd%3B8%2C5%2C7%2Cd%3B8%2C2%2C6%2Cd%3B9%2C6%2C-5%2Cd%3B9%2C5%2C-6%2Cd%3B9%2C4%2C0%2Cd%3B9%2C0%2C-6%2Cd&from=1&to=10&step=16",
       "devices": [
         "landscape"
@@ -4643,7 +4643,7 @@
       ]
     },
     {
-      "name": "phones: Bellman-Ford's timeline keeps only the answer mark, no rounds or negative edge (D79) (phone: the sheet opened first, 5.1)",
+      "name": "phones: Bellman-Ford's timeline keeps only the answer mark, no rounds or negative edge (phone: the sheet opened first)",
       "path": "/?algorithm=bellman-ford&graph=240%2C0%2C10%3B194%2C100%2C9%3B74%2C162%2C8%3B-74%2C162%2C7%3B-194%2C100%2C6%3B-240%2C0%2C5%3B-194%2C-100%2C4%3B-74%2C-162%2C3%3B74%2C-162%2C2%3B194%2C-100%2C1%7C1%2C0%2C-5%2Cd%3B3%2C2%2C-2%2Cd%3B4%2C2%2C-2%2Cd%3B5%2C3%2C-6%2Cd%3B6%2C5%2C-4%2Cd%3B6%2C3%2C1%2Cd%3B6%2C1%2C-1%2Cd%3B6%2C0%2C-5%2Cd%3B7%2C6%2C7%2Cd%3B7%2C5%2C-1%2Cd%3B7%2C2%2C0%2Cd%3B8%2C5%2C7%2Cd%3B8%2C2%2C6%2Cd%3B9%2C6%2C-5%2Cd%3B9%2C5%2C-6%2Cd%3B9%2C4%2C0%2Cd%3B9%2C0%2C-6%2Cd&from=1&to=10&step=16",
       "devices": [
         "phone"
@@ -4665,7 +4665,7 @@
       ]
     },
     {
-      "name": "phones: cycle detection's timeline has no loop mark, only the answer (D79)",
+      "name": "phones: cycle detection's timeline has no loop mark, only the answer",
       "path": "/?algorithm=cycle-detection&from=1&step=1",
       "devices": [
         "phone"
@@ -4687,7 +4687,7 @@
       ]
     },
     {
-      "name": "phones: no speed control in the toolbar, Auto / Step stays (D79)",
+      "name": "phones: no speed control in the toolbar, Auto / Step stays",
       "path": "/",
       "devices": [
         "phone",
@@ -4704,7 +4704,7 @@
       ]
     },
     {
-      "name": "bigger screens keep the speed control (D79)",
+      "name": "bigger screens keep the speed control",
       "path": "/",
       "devices": [
         "desktop"
@@ -4719,7 +4719,7 @@
       ]
     },
     {
-      "name": "run it: topological sort — at a later turn the graph and table mark no change, so the counts tell (D81)",
+      "name": "run it: topological sort — at a later turn the graph and table mark no change, so the counts tell",
       "path": "/?algorithm=topological-sort&step=1",
       "devices": [
         "desktop"
@@ -4759,7 +4759,7 @@
       ]
     },
     {
-      "name": "topological sort: Watch marks the step's change on the graph and in the table (D81)",
+      "name": "topological sort: Watch marks the step's change on the graph and in the table",
       "path": "/?algorithm=topological-sort&step=8",
       "devices": [
         "desktop"
@@ -4782,7 +4782,7 @@
       ]
     },
     {
-      "name": "run it: topological sort — at the next turn the earlier yes is gone, so it names no pick (D81)",
+      "name": "run it: topological sort — at the next turn the earlier yes is gone, so it names no pick",
       "path": "/?algorithm=topological-sort&step=1",
       "devices": [
         "desktop"
@@ -4816,7 +4816,7 @@
       ]
     },
     {
-      "name": "run it: topological sort — at a turn the storage view lights no entry (D81)",
+      "name": "run it: topological sort — at a turn the storage view lights no entry",
       "path": "/?algorithm=topological-sort&step=1",
       "devices": [
         "desktop"
@@ -4853,7 +4853,7 @@
       ]
     },
     {
-      "name": "sheet (5.1): a phone run opens at peek, the sentence whole and the pages out of reach",
+      "name": "sheet: a phone run opens at peek, the sentence whole and the pages out of reach",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu",
       "devices": [
         "phone"
@@ -4888,7 +4888,7 @@
       ]
     },
     {
-      "name": "sheet (5.1): tapping the handle opens half with the State tab",
+      "name": "sheet: tapping the handle opens half with the State tab",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "devices": [
         "phone"
@@ -4920,7 +4920,7 @@
       ]
     },
     {
-      "name": "sheet (5.1): tapping the sentence opens the sheet",
+      "name": "sheet: tapping the sentence opens the sheet",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "devices": [
         "phone"
@@ -4942,7 +4942,7 @@
       ]
     },
     {
-      "name": "sheet (5.1): the handle's keys: down closes, Space opens, up opens, the left and right arrows still step",
+      "name": "sheet: the handle's keys: down closes, Space opens, up opens, the left and right arrows still step",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "devices": [
         "phone"
@@ -4991,7 +4991,7 @@
       ]
     },
     {
-      "name": "sheet (5.1): closed with the down arrow, the pages are out of reach again",
+      "name": "sheet: closed with the down arrow, the pages are out of reach again",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "devices": [
         "phone"
@@ -5019,7 +5019,7 @@
       ]
     },
     {
-      "name": "sheet (5.1): at peek a tall graph shows whole above the sheet at 100%",
+      "name": "sheet: at peek a tall graph shows whole above the sheet at 100%",
       "path": "/?algorithm=dijkstra&graph=-110%2C-260%2CA%3B0%2C-260%2CB%3B-110%2C-130%2CC%3B0%2C-130%2CD%3B-110%2C0%2CE%3B0%2C0%2CF%3B-110%2C130%2CG%3B0%2C130%2CH%3B-110%2C260%2CI%7C0%2C1%2C2%2Cu%3B0%2C2%2C3%2Cu%3B1%2C3%2C7%2Cu%3B2%2C3%2C3%2Cu%3B2%2C4%2C4%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C4%2Cu%3B4%2C6%2C5%2Cu%3B5%2C7%2C2%2Cu%3B6%2C7%2C5%2Cu%3B6%2C8%2C6%2Cu&from=A&to=I&step=3",
       "devices": [
         "phone"
@@ -5035,7 +5035,7 @@
       ]
     },
     {
-      "name": "sheet (5.1): opening the sheet zooms the tall graph out to 62% to show whole above it",
+      "name": "sheet: opening the sheet zooms the tall graph out to 62% to show whole above it",
       "path": "/?algorithm=dijkstra&graph=-110%2C-260%2CA%3B0%2C-260%2CB%3B-110%2C-130%2CC%3B0%2C-130%2CD%3B-110%2C0%2CE%3B0%2C0%2CF%3B-110%2C130%2CG%3B0%2C130%2CH%3B-110%2C260%2CI%7C0%2C1%2C2%2Cu%3B0%2C2%2C3%2Cu%3B1%2C3%2C7%2Cu%3B2%2C3%2C3%2Cu%3B2%2C4%2C4%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C4%2Cu%3B4%2C6%2C5%2Cu%3B5%2C7%2C2%2Cu%3B6%2C7%2C5%2Cu%3B6%2C8%2C6%2Cu&from=A&to=I&step=3",
       "devices": [
         "phone"
@@ -5057,7 +5057,7 @@
       ]
     },
     {
-      "name": "sheet (5.1): closing the sheet gives the room back (the view returns to 100%)",
+      "name": "sheet: closing the sheet gives the room back (the view returns to 100%)",
       "path": "/?algorithm=dijkstra&graph=-110%2C-260%2CA%3B0%2C-260%2CB%3B-110%2C-130%2CC%3B0%2C-130%2CD%3B-110%2C0%2CE%3B0%2C0%2CF%3B-110%2C130%2CG%3B0%2C130%2CH%3B-110%2C260%2CI%7C0%2C1%2C2%2Cu%3B0%2C2%2C3%2Cu%3B1%2C3%2C7%2Cu%3B2%2C3%2C3%2Cu%3B2%2C4%2C4%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C4%2Cu%3B4%2C6%2C5%2Cu%3B5%2C7%2C2%2Cu%3B6%2C7%2C5%2Cu%3B6%2C8%2C6%2Cu&from=A&to=I&step=3",
       "devices": [
         "phone"
@@ -5085,7 +5085,7 @@
       ]
     },
     {
-      "name": "sheet (5.1): a phone on its side keeps the full-height side panel, its head with the name, Copy link and the step keys, and no grabber (D36)",
+      "name": "sheet: a phone on its side keeps the full-height side panel, its head with the name, Copy link and the step keys, and no grabber",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "devices": [
         "landscape"
@@ -5108,7 +5108,7 @@
       ]
     },
     {
-      "name": "sheet (5.1): turning the phone with the sheet open swaps it for the side panel and back, and the graph comes back to the same view (90%) clear above the sheet at peek",
+      "name": "sheet: turning the phone with the sheet open swaps it for the side panel and back, and the graph comes back to the same view (90%) clear above the sheet at peek",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "devices": [
         "phone"
@@ -5154,7 +5154,7 @@
       ]
     },
     {
-      "name": "sheet (5.1): turning the phone at peek swaps the sheet for the side panel and back, and the graph comes back to the same view (90%) clear above the sheet",
+      "name": "sheet: turning the phone at peek swaps the sheet for the side panel and back, and the graph comes back to the same view (90%) clear above the sheet",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "devices": [
         "phone"
@@ -5194,7 +5194,7 @@
       ]
     },
     {
-      "name": "sheet (5.1): bigger screens keep the side panel, with no grabber",
+      "name": "sheet: bigger screens keep the side panel, with no grabber",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
       "devices": [
         "desktop",
@@ -5211,7 +5211,7 @@
       ]
     },
     {
-      "name": "generate (5.4): on a phone the new grid fits whole on screen, the view zoomed out to 55%",
+      "name": "generate: on a phone the new grid fits whole on screen, the view zoomed out to 55%",
       "path": "/",
       "devices": [
         "phone"
@@ -5238,7 +5238,7 @@
       ]
     },
     {
-      "name": "generate (5.4): on a phone on its side the new 15-node tree fits whole on screen, at 49% (below the upright floor, D37)",
+      "name": "generate: on a phone on its side the new 15-node tree fits whole on screen, at 49% (below the upright floor)",
       "path": "/",
       "devices": [
         "landscape"
@@ -5265,7 +5265,7 @@
       ]
     },
     {
-      "name": "generate (5.4): where the graph already fits, the view stays at 100%, centred",
+      "name": "generate: where the graph already fits, the view stays at 100%, centred",
       "path": "/",
       "devices": [
         "desktop",
@@ -5293,7 +5293,7 @@
       ]
     },
     {
-      "name": "generate (5.4): on a small phone (360×640) the new DAG keeps clear of the settings key, the view zoomed out to 92%",
+      "name": "generate: on a small phone (360×640) the new DAG keeps clear of the settings key, the view zoomed out to 92%",
       "path": "/",
       "devices": [
         "phone"
@@ -5329,7 +5329,7 @@
       ]
     },
     {
-      "name": "generate (5.4): turning the phone after Generate fits the new tree again, whole and clear of the toolbar",
+      "name": "generate: turning the phone after Generate fits the new tree again, whole and clear of the toolbar",
       "path": "/",
       "devices": [
         "phone"
@@ -5365,7 +5365,7 @@
       ]
     },
     {
-      "name": "generate (5.4): turning the phone back upright fits the new tree as it was",
+      "name": "generate: turning the phone back upright fits the new tree as it was",
       "path": "/",
       "devices": [
         "phone"
@@ -5410,7 +5410,7 @@
       ]
     },
     {
-      "name": "generate (5.4): once the learner has zoomed, turning the phone keeps their view (80%)",
+      "name": "generate: once the learner has zoomed, turning the phone keeps their view (80%)",
       "path": "/",
       "devices": [
         "phone"
@@ -5452,7 +5452,7 @@
       ]
     },
     {
-      "name": "generate (5.4): a phone turned during a step run gets the new tree fitted sideways once the run is Done",
+      "name": "generate: a phone turned during a step run gets the new tree fitted sideways once the run is Done",
       "path": "/?algorithm=bfs",
       "devices": [
         "phone"
@@ -5512,7 +5512,7 @@
       ]
     },
     {
-      "name": "phones (D89): no edge list button, upright or sideways; the graph is edited on the canvas",
+      "name": "phones: no edge list button, upright or sideways; the graph is edited on the canvas",
       "path": "/",
       "devices": [
         "phone",
@@ -5530,7 +5530,7 @@
       ]
     },
     {
-      "name": "phones (D89): a window narrowed to a phone with the edge list open closes it and keeps what was typed",
+      "name": "phones: a window narrowed to a phone with the edge list open closes it and keeps what was typed",
       "path": "/",
       "devices": [
         "desktop"
@@ -5596,7 +5596,7 @@
       ]
     },
     {
-      "name": "phones (D89, 5.5): a window narrowed to a phone with the edge list open fits the typed graph on screen",
+      "name": "phones: a window narrowed to a phone with the edge list open fits the typed graph on screen",
       "path": "/",
       "devices": [
         "desktop"
@@ -5669,7 +5669,7 @@
       ]
     },
     {
-      "name": "tidy: a clumped graph spreads out (B to its tidied spot, -56,-110) (L.1)",
+      "name": "tidy: a clumped graph spreads out (B to its tidied spot, -56,-110)",
       "path": "/?algorithm=bfs&graph=0%2C0%2CA%3B9%2C-7%2CB%3B-9%2C2%2CC%3B0%2C0%2CD%3B16%2C5%2CE%3B0%2C-6%2CF%3B0%2C0%2CG%3B12%2C-16%2CH%3B12%2C-13%2CI%3B-315%2C-210%2CJ%3B315%2C210%2CK%7C0%2C1%2C4%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B7%2C8%2C1%2Cu%3B0%2C9%2C6%2Cu%3B8%2C10%2C2%2Cu%3B2%2C6%2C3%2Cu%3B4%2C8%2C5%2Cu",
       "devices": [
         "desktop"
@@ -5692,7 +5692,7 @@
       ]
     },
     {
-      "name": "tidy: a clumped graph spreads out on a phone (B to its tidied spot, -127,13) (L.1)",
+      "name": "tidy: a clumped graph spreads out on a phone (B to its tidied spot, -127,13)",
       "path": "/?algorithm=bfs&graph=0%2C0%2CA%3B9%2C-7%2CB%3B-9%2C2%2CC%3B0%2C0%2CD%3B16%2C5%2CE%3B0%2C-6%2CF%3B0%2C0%2CG%3B12%2C-16%2CH%3B12%2C-13%2CI%3B-315%2C-210%2CJ%3B315%2C210%2CK%7C0%2C1%2C4%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B7%2C8%2C1%2Cu%3B0%2C9%2C6%2Cu%3B8%2C10%2C2%2Cu%3B2%2C6%2C3%2Cu%3B4%2C8%2C5%2Cu",
       "devices": [
         "phone"
@@ -5715,7 +5715,7 @@
       ]
     },
     {
-      "name": "tidy: one undo puts every node back (B at 9,-7 again), redo tidies again (L.1)",
+      "name": "tidy: one undo puts every node back (B at 9,-7 again), redo tidies again",
       "path": "/?algorithm=bfs&graph=0%2C0%2CA%3B9%2C-7%2CB%3B-9%2C2%2CC%3B0%2C0%2CD%3B16%2C5%2CE%3B0%2C-6%2CF%3B0%2C0%2CG%3B12%2C-16%2CH%3B12%2C-13%2CI%3B-315%2C-210%2CJ%3B315%2C210%2CK%7C0%2C1%2C4%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B7%2C8%2C1%2Cu%3B0%2C9%2C6%2Cu%3B8%2C10%2C2%2Cu%3B2%2C6%2C3%2Cu%3B4%2C8%2C5%2Cu",
       "devices": [
         "desktop",
@@ -5744,7 +5744,7 @@
       ]
     },
     {
-      "name": "tidy: not available during a run (L.1)",
+      "name": "tidy: not available during a run",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu",
       "devices": [
         "desktop"
@@ -5783,7 +5783,7 @@
       ]
     },
     {
-      "name": "tidy: not available with fewer than two nodes (L.1)",
+      "name": "tidy: not available with fewer than two nodes",
       "path": "/",
       "devices": [
         "desktop",
@@ -5794,7 +5794,7 @@
       ]
     },
     {
-      "name": "tidy: Tidy a crowded graph, then Copy link (L.1, D90)",
+      "name": "tidy: Tidy a crowded graph, then Copy link",
       "path": "/?algorithm=dijkstra&graph=0%2C0%2CA%3B9%2C-7%2CB%3B-9%2C2%2CC%3B0%2C0%2CD%3B16%2C5%2CE%3B0%2C-6%2CF%3B0%2C0%2CG%3B12%2C-16%2CH%3B12%2C-13%2CI%3B-315%2C-210%2CJ%3B315%2C210%2CK%7C0%2C1%2C4%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B7%2C8%2C1%2Cu%3B0%2C9%2C6%2Cu%3B8%2C10%2C2%2Cu%3B2%2C6%2C3%2Cu%3B4%2C8%2C5%2Cu",
       "devices": [
         "desktop"
@@ -5836,7 +5836,7 @@
       ]
     },
     {
-      "name": "link: a graph tidied today keeps the spacing the sharer saw when its link opens (A at -133,-59, as tidied) (L.1, D90)",
+      "name": "link: a graph tidied today keeps the spacing the sharer saw when its link opens (A at -133,-59, as tidied)",
       "path": "/?algorithm=kruskal&graph=-133%2C-59%2CA%3B-37%2C-7%2CB%3B-120%2C63%2CC%3B-27%2C133%2CD%3B69%2C-147%2CE%3B-38%2C-127%2CF%3B51%2C57%2CG%3B158%2C-82%2CH%3B156%2C28%2CI%3B-630%2C-420%2CJ%3B630%2C420%2CK%7C0%2C1%2C4%2Cu%3B0%2C9%2C6%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B2%2C6%2C3%2Cu%3B7%2C8%2C1%2Cu%3B8%2C10%2C2%2Cu%3B4%2C8%2C5%2Cu&step=1",
       "devices": [
         "desktop",
@@ -5853,7 +5853,7 @@
       ]
     },
     {
-      "name": "link: a big tidied graph (1260 wide) opening into its run shows whole on an upright phone, at 28% (L.1, D99)",
+      "name": "link: a big tidied graph (1260 wide) opening into its run shows whole on an upright phone, at 28%",
       "path": "/?algorithm=kruskal&graph=-133%2C-59%2CA%3B-37%2C-7%2CB%3B-120%2C63%2CC%3B-27%2C133%2CD%3B69%2C-147%2CE%3B-38%2C-127%2CF%3B51%2C57%2CG%3B158%2C-82%2CH%3B156%2C28%2CI%3B-630%2C-420%2CJ%3B630%2C420%2CK%7C0%2C1%2C4%2Cu%3B0%2C9%2C6%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B2%2C6%2C3%2Cu%3B7%2C8%2C1%2Cu%3B8%2C10%2C2%2Cu%3B4%2C8%2C5%2Cu&step=1",
       "devices": [
         "phone"
@@ -5869,7 +5869,7 @@
       ]
     },
     {
-      "name": "link: a pile (ten nodes on one spot, edges between them) opens with no errors (L.1)",
+      "name": "link: a pile (ten nodes on one spot, edges between them) opens with no errors",
       "path": "/?algorithm=bfs&graph=0%2C0%2CA%3B0%2C0%2CB%3B0%2C0%2CC%3B0%2C0%2CD%3B0%2C0%2CE%3B0%2C0%2CF%3B0%2C0%2CG%3B0%2C0%2CH%3B0%2C0%2CI%3B0%2C0%2CJ%3B-83%2C87%2CK%7C0%2C10%2C3%2Cu%3B1%2C2%2C4%2Cu%3B3%2C4%2C2%2Cu",
       "devices": [
         "desktop",
@@ -5885,7 +5885,7 @@
       ]
     },
     {
-      "name": "link (canvas): a pile (ten nodes on one spot, edges between them) opens with no errors (L.1)",
+      "name": "link (canvas): a pile (ten nodes on one spot, edges between them) opens with no errors",
       "path": "/?algorithm=bfs&graph=0%2C0%2CA%3B0%2C0%2CB%3B0%2C0%2CC%3B0%2C0%2CD%3B0%2C0%2CE%3B0%2C0%2CF%3B0%2C0%2CG%3B0%2C0%2CH%3B0%2C0%2CI%3B0%2C0%2CJ%3B-83%2C87%2CK%7C0%2C10%2C3%2Cu%3B1%2C2%2C4%2Cu%3B3%2C4%2C2%2Cu",
       "renderMode": "canvas",
       "devices": [
@@ -5902,7 +5902,7 @@
       ]
     },
     {
-      "name": "tidy: a pile (ten nodes on one spot) comes apart: A at 48,-66 and J at -35,-110, no longer on one spot (L.1)",
+      "name": "tidy: a pile (ten nodes on one spot) comes apart: A at 48,-66 and J at -35,-110, no longer on one spot",
       "path": "/?algorithm=bfs&graph=0%2C0%2CA%3B0%2C0%2CB%3B0%2C0%2CC%3B0%2C0%2CD%3B0%2C0%2CE%3B0%2C0%2CF%3B0%2C0%2CG%3B0%2C0%2CH%3B0%2C0%2CI%3B0%2C0%2CJ%3B-83%2C87%2CK%7C0%2C10%2C3%2Cu%3B1%2C2%2C4%2Cu%3B3%2C4%2C2%2Cu",
       "devices": [
         "desktop",
@@ -5926,7 +5926,7 @@
       ]
     },
     {
-      "name": "generate (D105): on a phone on its side (844×390) the Custom tab's Generate graph button shows without scrolling: a tap where it rests makes the graph",
+      "name": "generate: on a phone on its side (844×390) the Custom tab's Generate graph button shows without scrolling: a tap where it rests makes the graph",
       "path": "/",
       "devices": [
         "landscape"
@@ -5963,7 +5963,7 @@
       ]
     },
     {
-      "name": "generate (D105): on a 667×375 phone on its side the Custom tab's Generate graph button shows without scrolling: a tap where it rests makes the graph",
+      "name": "generate: on a 667×375 phone on its side the Custom tab's Generate graph button shows without scrolling: a tap where it rests makes the graph",
       "path": "/",
       "devices": [
         "landscape"
@@ -6006,7 +6006,7 @@
       ]
     },
     {
-      "name": "generate (D105): on a 640×360 phone on its side the Custom tab's Generate graph button shows without scrolling: a tap where it rests makes the graph",
+      "name": "generate: on a 640×360 phone on its side the Custom tab's Generate graph button shows without scrolling: a tap where it rests makes the graph",
       "path": "/",
       "devices": [
         "landscape"
@@ -6049,7 +6049,7 @@
       ]
     },
     {
-      "name": "hint (D106): on a phone on its side, a new tree then BFS picked: the tree fits below \"Select a node\", at 38%",
+      "name": "hint: on a phone on its side, a new tree then BFS picked: the tree fits below \"Select a node\", at 38%",
       "path": "/",
       "devices": [
         "landscape"
@@ -6089,7 +6089,7 @@
       ]
     },
     {
-      "name": "hint (D106): on a phone on its side with BFS picked, a new grid fits below \"Select a node\", at 38%",
+      "name": "hint: on a phone on its side with BFS picked, a new grid fits below \"Select a node\", at 38%",
       "path": "/?algorithm=bfs",
       "devices": [
         "landscape"
@@ -6117,7 +6117,7 @@
       ]
     },
     {
-      "name": "hint (D106): on a 667×375 phone on its side, a new DAG then BFS picked: the DAG fits below \"Select a node\", at 38%",
+      "name": "hint: on a 667×375 phone on its side, a new DAG then BFS picked: the DAG fits below \"Select a node\", at 38%",
       "path": "/",
       "devices": [
         "landscape"
@@ -6163,7 +6163,7 @@
       ]
     },
     {
-      "name": "hint (D106): on an upright phone picking BFS after a new tree keeps the tree's view (69%)",
+      "name": "hint: on an upright phone picking BFS after a new tree keeps the tree's view (69%)",
       "path": "/",
       "devices": [
         "phone"
@@ -6203,7 +6203,7 @@
       ]
     },
     {
-      "name": "link (D108): a big tidied graph (1260 wide) opening into its run on an upright phone stays whole after Done, at 28%",
+      "name": "link: a big tidied graph (1260 wide) opening into its run on an upright phone stays whole after Done, at 28%",
       "path": "/?algorithm=kruskal&graph=-133%2C-59%2CA%3B-37%2C-7%2CB%3B-120%2C63%2CC%3B-27%2C133%2CD%3B69%2C-147%2CE%3B-38%2C-127%2CF%3B51%2C57%2CG%3B158%2C-82%2CH%3B156%2C28%2CI%3B-630%2C-420%2CJ%3B630%2C420%2CK%7C0%2C1%2C4%2Cu%3B0%2C9%2C6%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B2%2C6%2C3%2Cu%3B7%2C8%2C1%2Cu%3B8%2C10%2C2%2Cu%3B4%2C8%2C5%2Cu&step=1",
       "devices": [
         "phone"
@@ -6226,7 +6226,7 @@
       ]
     },
     {
-      "name": "hint (D106): a link to Dijkstra's own graph opened on a phone on its side, then narrowed to 667×375, fits it below \"Select a node\", at 38%",
+      "name": "hint: a link to Dijkstra's own graph opened on a phone on its side, then narrowed to 667×375, fits it below \"Select a node\", at 38%",
       "path": "/?algorithm=dijkstra",
       "devices": [
         "landscape"
@@ -6251,7 +6251,7 @@
       ]
     },
     {
-      "name": "hint (D106): a link to Dijkstra's own graph opened on a phone on its side (844×390) fits it below \"Select a node\", at 38%",
+      "name": "hint: a link to Dijkstra's own graph opened on a phone on its side (844×390) fits it below \"Select a node\", at 38%",
       "path": "/?algorithm=dijkstra",
       "devices": [
         "landscape"
@@ -6267,7 +6267,7 @@
       ]
     },
     {
-      "name": "hint (D106): a link to Dijkstra's own graph opens upright at 100%, and turned on its side fits below \"Select a node\", at 38%",
+      "name": "hint: a link to Dijkstra's own graph opens upright at 100%, and turned on its side fits below \"Select a node\", at 38%",
       "path": "/?algorithm=dijkstra",
       "devices": [
         "phone"
@@ -6292,7 +6292,7 @@
       ]
     },
     {
-      "name": "hint (D106): a BFS graph link opens upright at 100%, and turned on its side fits below \"Select a node\", at 87%",
+      "name": "hint: a BFS graph link opens upright at 100%, and turned on its side fits below \"Select a node\", at 87%",
       "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu",
       "devices": [
         "phone"
@@ -6317,7 +6317,7 @@
       ]
     },
     {
-      "name": "hint (D106): an upright phone's address bar coming and going keeps a link's graph at 100%",
+      "name": "hint: an upright phone's address bar coming and going keeps a link's graph at 100%",
       "path": "/?algorithm=dijkstra",
       "devices": [
         "phone"
@@ -6342,7 +6342,7 @@
       ]
     },
     {
-      "name": "link (D108): a big tidied graph opening into its run stays whole when an upright phone's address bar shows during the run, and after Done (28%)",
+      "name": "link: a big tidied graph opening into its run stays whole when an upright phone's address bar shows during the run, and after Done (28%)",
       "path": "/?algorithm=kruskal&graph=-133%2C-59%2CA%3B-37%2C-7%2CB%3B-120%2C63%2CC%3B-27%2C133%2CD%3B69%2C-147%2CE%3B-38%2C-127%2CF%3B51%2C57%2CG%3B158%2C-82%2CH%3B156%2C28%2CI%3B-630%2C-420%2CJ%3B630%2C420%2CK%7C0%2C1%2C4%2Cu%3B0%2C9%2C6%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B2%2C6%2C3%2Cu%3B7%2C8%2C1%2Cu%3B8%2C10%2C2%2Cu%3B4%2C8%2C5%2Cu&step=1",
       "devices": [
         "phone"
@@ -6373,7 +6373,7 @@
       ]
     },
     {
-      "name": "landing: topological-sort (5.7)",
+      "name": "landing: topological-sort",
       "path": "/algorithm/topological-sort",
       "devices": [
         "desktop",
@@ -6385,7 +6385,7 @@
       ]
     },
     {
-      "name": "landing: topological-sort code panel lights one pseudocode line (5.7)",
+      "name": "landing: topological-sort code panel lights one pseudocode line",
       "path": "/algorithm/topological-sort",
       "devices": [
         "desktop",
@@ -6412,7 +6412,7 @@
       ]
     },
     {
-      "name": "landing: kruskal (5.7)",
+      "name": "landing: kruskal",
       "path": "/algorithm/kruskal",
       "devices": [
         "desktop",
@@ -6424,7 +6424,7 @@
       ]
     },
     {
-      "name": "landing: kruskal code panel lights one pseudocode line (5.7)",
+      "name": "landing: kruskal code panel lights one pseudocode line",
       "path": "/algorithm/kruskal",
       "devices": [
         "desktop",
@@ -6451,7 +6451,7 @@
       ]
     },
     {
-      "name": "landing: astar (5.7)",
+      "name": "landing: astar",
       "path": "/algorithm/astar",
       "devices": [
         "desktop",
@@ -6463,7 +6463,7 @@
       ]
     },
     {
-      "name": "landing: astar code panel lights one pseudocode line (5.7)",
+      "name": "landing: astar code panel lights one pseudocode line",
       "path": "/algorithm/astar",
       "devices": [
         "desktop",
@@ -6490,7 +6490,7 @@
       ]
     },
     {
-      "name": "landing: topological-sort experiment plays to its verdict (5.7)",
+      "name": "landing: topological-sort experiment plays to its verdict",
       "path": "/algorithm/topological-sort",
       "devices": [
         "desktop",
@@ -6540,7 +6540,7 @@
       ]
     },
     {
-      "name": "landing: kruskal experiment plays to its verdict (5.7)",
+      "name": "landing: kruskal experiment plays to its verdict",
       "path": "/algorithm/kruskal",
       "devices": [
         "desktop",
@@ -6581,7 +6581,7 @@
       ]
     },
     {
-      "name": "landing: astar experiment plays to its verdict (5.7)",
+      "name": "landing: astar experiment plays to its verdict",
       "path": "/algorithm/astar",
       "devices": [
         "desktop",
@@ -6643,7 +6643,7 @@
       ]
     },
     {
-      "name": "landing: kruskal experiment draws the skipped edge dashed (5.7, D86)",
+      "name": "landing: kruskal experiment draws the skipped edge dashed",
       "path": "/algorithm/kruskal",
       "devices": [
         "desktop",
@@ -6678,7 +6678,7 @@
       ]
     },
     {
-      "name": "landing: topological-sort opens its graph in the app (5.7)",
+      "name": "landing: topological-sort opens its graph in the app",
       "path": "/algorithm/topological-sort",
       "devices": [
         "desktop",
@@ -6698,7 +6698,7 @@
       ]
     },
     {
-      "name": "landing: kruskal opens its graph in the app (5.7)",
+      "name": "landing: kruskal opens its graph in the app",
       "path": "/algorithm/kruskal",
       "devices": [
         "desktop",
@@ -6718,7 +6718,7 @@
       ]
     },
     {
-      "name": "landing (5.8, D113): A*'s Open the visualizer opens whole with the page's run started from A to G, its guesses as on the page",
+      "name": "landing: A*'s Open the visualizer opens whole with the page's run started from A to G, its guesses as on the page",
       "path": "/algorithm/astar",
       "devices": [
         "desktop",
@@ -6748,7 +6748,7 @@
       ]
     },
     {
-      "name": "app run: topological-sort on its landing page's graph runs as the page does (5.7)",
+      "name": "app run: topological-sort on its landing page's graph runs as the page does",
       "path": "/?algorithm=topological-sort&graph=-320%2C0%2CA%3B-116%2C-131%2CB%3B-116%2C131%2CC%3B116%2C-131%2CD%3B116%2C131%2CE%3B320%2C0%2CF%7C0%2C1%2C1%2Cd%3B2%2C0%2C1%2Cd%3B2%2C1%2C1%2Cd%3B1%2C3%2C1%2Cd%3B2%2C4%2C1%2Cd%3B4%2C3%2C1%2Cd%3B3%2C5%2C1%2Cd%3B4%2C5%2C1%2Cd&step=17",
       "devices": [
         "desktop",
@@ -6765,7 +6765,7 @@
       ]
     },
     {
-      "name": "app run: kruskal on its landing page's graph runs as the page does (5.7)",
+      "name": "app run: kruskal on its landing page's graph runs as the page does",
       "path": "/?algorithm=kruskal&graph=-320%2C0%2CA%3B-116%2C-131%2CB%3B-116%2C131%2CC%3B116%2C-131%2CD%3B116%2C131%2CE%3B320%2C0%2CF%7C0%2C1%2C5%2Cu%3B0%2C2%2C3%2Cu%3B2%2C1%2C2%2Cu%3B1%2C3%2C6%2Cu%3B2%2C4%2C10%2Cu%3B3%2C4%2C3%2Cu%3B3%2C5%2C4%2Cu%3B4%2C5%2C7%2Cu&step=7",
       "devices": [
         "desktop",
@@ -6782,7 +6782,7 @@
       ]
     },
     {
-      "name": "app run: astar on its landing page's graph runs as the page does (5.7)",
+      "name": "app run: astar on its landing page's graph runs as the page does, from its start",
       "path": "/?algorithm=astar&graph=-160%2C0%2CA%3B-320%2C-160%2CB%3B-320%2C160%2CC%3B0%2C-160%2CD%3B0%2C160%2CE%3B160%2C0%2CF%3B320%2C0%2CG%7C0%2C1%2C3%2Cu%3B0%2C2%2C3%2Cu%3B0%2C3%2C4%2Cu%3B0%2C4%2C4%2Cu%3B1%2C3%2C7%2Cu%3B2%2C4%2C7%2Cu%3B3%2C5%2C4%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C3%2Cu&from=A&to=G&step=2",
       "devices": [
         "desktop",
@@ -6799,7 +6799,7 @@
       ]
     },
     {
-      "name": "app run: astar on its landing page's graph runs as the page does (5.7)",
+      "name": "app run: astar on its landing page's graph runs as the page does, to its end",
       "path": "/?algorithm=astar&graph=-160%2C0%2CA%3B-320%2C-160%2CB%3B-320%2C160%2CC%3B0%2C-160%2CD%3B0%2C160%2CE%3B160%2C0%2CF%3B320%2C0%2CG%7C0%2C1%2C3%2Cu%3B0%2C2%2C3%2Cu%3B0%2C3%2C4%2Cu%3B0%2C4%2C4%2Cu%3B1%2C3%2C7%2Cu%3B2%2C4%2C7%2Cu%3B3%2C5%2C4%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C3%2Cu&from=A&to=G&step=15",
       "devices": [
         "desktop",
@@ -6815,7 +6815,7 @@
       ]
     },
     {
-      "name": "picker: topological sort and Kruskal's link to their pages (5.7)",
+      "name": "picker: topological sort and Kruskal's link to their pages",
       "path": "/?algorithm=bfs&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B0%2C3%2C1%2Cd%3B3%2C2%2C1%2Cd",
       "devices": [
         "desktop",
@@ -6838,7 +6838,7 @@
       ]
     },
     {
-      "name": "picker: A* links to its page (5.7)",
+      "name": "picker: A* links to its page",
       "path": "/?algorithm=bfs&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B0%2C3%2C1%2Cd%3B3%2C2%2C1%2Cd",
       "devices": [
         "desktop",
@@ -6866,7 +6866,7 @@
       ]
     },
     {
-      "name": "landing (5.8, D113): A*'s Open the visualizer run ends on the page's numbers, still whole",
+      "name": "landing: A*'s Open the visualizer run ends on the page's numbers, still whole",
       "path": "/algorithm/astar",
       "devices": [
         "desktop",
@@ -6896,7 +6896,7 @@
       ]
     },
     {
-      "name": "landing (5.8, D113): Dijkstra's Open the visualizer opens whole with the page's run started from A to F",
+      "name": "landing: Dijkstra's Open the visualizer opens whole with the page's run started from A to F",
       "path": "/algorithm/dijkstra",
       "devices": [
         "desktop",
@@ -6920,7 +6920,7 @@
       ]
     },
     {
-      "name": "landing (5.8, D113): Dijkstra's Open the visualizer run ends on the page's route, still whole",
+      "name": "landing: Dijkstra's Open the visualizer run ends on the page's route, still whole",
       "path": "/algorithm/dijkstra",
       "devices": [
         "desktop",
@@ -6950,7 +6950,7 @@
       ]
     },
     {
-      "name": "landing (5.8, D113): after Done, A*'s graph opened on an upright phone stays whole, at 52%",
+      "name": "landing: after Done, A*'s graph opened on an upright phone stays whole, at 52%",
       "path": "/algorithm/astar",
       "devices": [
         "phone"
@@ -6974,7 +6974,7 @@
       ]
     },
     {
-      "name": "landing (5.8, D113): Bellman-Ford's Open the visualizer opens whole on a phone with the run started",
+      "name": "landing: Bellman-Ford's Open the visualizer opens whole on a phone with the run started",
       "path": "/algorithm/bellman-ford",
       "devices": [
         "phone"
@@ -6996,7 +6996,7 @@
       ]
     },
     {
-      "name": "landing (5.8, D113): bfs-pathfinding's Open the visualizer opens whole on a phone with the run started",
+      "name": "landing: bfs-pathfinding's Open the visualizer opens whole on a phone with the run started",
       "path": "/algorithm/bfs-pathfinding",
       "devices": [
         "phone"
@@ -7018,7 +7018,7 @@
       ]
     },
     {
-      "name": "landing (5.8, D113): dfs-pathfinding's Open the visualizer opens whole on a phone with the run started",
+      "name": "landing: dfs-pathfinding's Open the visualizer opens whole on a phone with the run started",
       "path": "/algorithm/dfs-pathfinding",
       "devices": [
         "phone"
@@ -7040,7 +7040,7 @@
       ]
     },
     {
-      "name": "landing (5.8): bfs's Open the visualizer opens its graph whole on an upright phone, at 52%, waiting for a tap",
+      "name": "landing: bfs's Open the visualizer opens its graph whole on an upright phone, at 52%, waiting for a tap",
       "path": "/algorithm/bfs",
       "devices": [
         "phone"
@@ -7061,7 +7061,7 @@
       ]
     },
     {
-      "name": "landing (5.8): dfs's Open the visualizer opens its graph whole on an upright phone, at 52%, waiting for a tap",
+      "name": "landing: dfs's Open the visualizer opens its graph whole on an upright phone, at 52%, waiting for a tap",
       "path": "/algorithm/dfs",
       "devices": [
         "phone"
@@ -7082,7 +7082,7 @@
       ]
     },
     {
-      "name": "landing (5.8): prims's Open the visualizer opens its graph whole on an upright phone, at 52%, waiting for a tap",
+      "name": "landing: prims's Open the visualizer opens its graph whole on an upright phone, at 52%, waiting for a tap",
       "path": "/algorithm/prims",
       "devices": [
         "phone"
@@ -7103,7 +7103,7 @@
       ]
     },
     {
-      "name": "landing (5.8): cycle-detection's Open the visualizer opens its graph whole on an upright phone, at 52%, waiting for a tap",
+      "name": "landing: cycle-detection's Open the visualizer opens its graph whole on an upright phone, at 52%, waiting for a tap",
       "path": "/algorithm/cycle-detection",
       "devices": [
         "phone"

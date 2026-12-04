@@ -2,8 +2,8 @@
 // Tidies finished jobs: removes a job's worktree (.claude/worktrees/<slug>) and its local branch
 // work/<slug>, only when the worktree is clean, its dev server is stopped and the job is merged into
 // origin/main. Then it brings the owner's copy up to date, but only by a fast-forward of a clean
-// copy on main that is behind origin/main, never over ignored local files (D130), and reinstalls
-// its packages if the lockfile changed (D132). The guard allows the same commands typed by hand in
+// copy on main that is behind origin/main, never over ignored local files, and reinstalls
+// its packages if the lockfile changed. The guard allows the same commands typed by hand in
 // exactly those cases, using the checks below.
 // Usage: node harness/end-work.mjs [slug]   (no slug: every finished job; new-work.sh runs this)
 import { execFileSync } from "node:child_process";
@@ -59,7 +59,7 @@ export function unfinishedWorktree(dir, all = worktrees(dir)) {
 }
 
 /**
- * Why the owner's copy at `dir` can't be fast-forwarded to origin/main, or null when it can (D130):
+ * Why the owner's copy at `dir` can't be fast-forwarded to origin/main, or null when it can:
  * it is on main, has no local changes (staged, unstaged or untracked; ignored files don't count),
  * and its HEAD is strictly behind origin/main. Plain words, for the owner.
  */
@@ -78,7 +78,7 @@ export function notFastForwardable(dir) {
   return "it and GitHub's main have both changed since they last matched";
 }
 
-/** Why packages may not be installed in the owner's copy at `dir`, or null: on main, clean, at origin/main (D132). */
+/** Why packages may not be installed in the owner's copy at `dir`, or null: on main, clean, at origin/main. */
 export function notInstallable(dir) {
   const branch = tryRun("git", ["symbolic-ref", "--short", "-q", "HEAD"], dir);
   if (branch !== "main") return "it is not on main";
@@ -92,7 +92,7 @@ export const FAST_FORWARD = ["merge", "--ff-only", "--no-overwrite-ignore", "ori
 
 /**
  * Fast-forwards the owner's copy (the main checkout) when notFastForwardable allows, then reinstalls
- * its packages if the lockfile or package.json changed (D132). One line per outcome.
+ * its packages if the lockfile or package.json changed. One line per outcome.
  */
 export function syncOwner(dir) {
   const owner = worktrees(dir)[0]?.path;

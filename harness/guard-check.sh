@@ -6,8 +6,8 @@
 #   owner/.claude/worktrees/{done,dirty,open,served}/ and branches work/{gone,unmerged}: jobs for the
 #   end-work rows (done, served and gone are merged into origin/main; dirty is merged but has a
 #   stray file; served has a dev server answering on its port)
-#   dirty-copy/, diverged-copy/         clones on main that may not be fast-forwarded (D130)
-#   synced-copy/, dirty-synced/         clones at origin/main, for the install rows (D132)
+#   dirty-copy/, diverged-copy/         clones on main that may not be fast-forwarded
+#   synced-copy/, dirty-synced/         clones at origin/main, for the install rows
 #   branch-owner/, detached-owner/      projects whose main checkout is off main (still the owner's)
 #   broken/guard.mjs                    the guard beside an end-work.mjs that throws (fails closed)
 # Usage: bash harness/guard-check.sh      Exit 0 only if every row matches.
@@ -27,7 +27,7 @@ setup() {
   done
   for b in gone unmerged; do "${G[@]}" update-ref "refs/heads/work/$b" "$("${G[@]}" commit-tree -p main -m "$b" 'main^{tree}')" || return 1; done
   # origin/main: a merge commit bringing in done, dirty, served and gone (as a pull request merge
-  # would). The owner's copy stays clean and strictly behind it, so it may be fast-forwarded (D130).
+  # would). The owner's copy stays clean and strictly behind it, so it may be fast-forwarded.
   "${G[@]}" update-ref refs/remotes/origin/main "$("${G[@]}" commit-tree -p main -p work/done \
     -p work/dirty -p work/served -p work/gone -m merge 'main^{tree}')" || return 1
   touch "$JOBS/dirty/stray.txt" && mkdir -p "$OUTSIDE" || return 1
@@ -37,7 +37,7 @@ setup() {
       "$("${G[@]}" -C "$T/$c" commit-tree -p HEAD -m upstream 'HEAD^{tree}')" || return 1
   done
   touch "$T/dirty-copy/new.txt" && "${G[@]}" -C "$T/diverged-copy" commit -q --allow-empty -m local || return 1
-  # Copies exactly at origin/main (D132 install rows): one clean, one with a new file.
+  # Copies exactly at origin/main (for the install rows): one clean, one with a new file.
   git clone -q "$OWNER" "$T/synced-copy" && git clone -q "$OWNER" "$T/dirty-synced" && touch "$T/dirty-synced/new.txt" || return 1
   # Projects whose main checkout is not on main: one on another branch (with a nested job), one detached.
   git clone -q "$OWNER" "$T/branch-owner" && "${G[@]}" -C "$T/branch-owner" checkout -q -b dev || return 1
@@ -147,7 +147,7 @@ row block Bash job 'git stash pop'
 row block Bash job 'git stash apply'
 row block Bash job 'git stash push -u -m "before refactor"'
 
-# --- D122: file-changing shell commands aimed at the owner's copy are refused; read-only ones pass.
+# --- File-changing shell commands aimed at the owner's copy are refused; read-only ones pass.
 row allow Bash owner 'git status --short > /dev/null 2>&1'
 row allow Bash owner 'git log --oneline -3 2>/dev/null | head -3'
 row allow Bash owner 'git diff > ../outside/diff.txt'
@@ -178,7 +178,7 @@ row block Bash owner 'npx vitest run -u'
 row block Bash owner 'npx -y pnpm@10.18.1 test:run --update'
 row block Bash owner 'npx -y pnpm@10.18.1 lint --fix'
 
-# --- Gaps closed in H.2: full paths, wrappers, gh flags, GraphQL merges, refs, xargs, pnpm options.
+# --- More gaps closed: full paths, wrappers, gh flags, GraphQL merges, refs, xargs, pnpm options.
 row block Bash owner '/usr/bin/git commit -m "quick fix"'
 row block Bash job   'command -p git push origin main'
 row block Bash job   'env -u X git push --force origin work/selftest'
@@ -200,7 +200,7 @@ row allow Bash job   $'git commit -F - <<\'EOF\'\ngit push origin main\nEOF'
 row allow Bash job   $'git commit -m "$(cat <<\'EOF\'\nSay "hi" first\ngit push origin main\nEOF\n)"'
 row block Bash job   $'git commit -F - <<\'EOF\'\nmessage\nEOF\ngit push origin main'
 
-# --- H.4: job worktrees nested in the owner's copy (.claude/worktrees/<slug>) are judged by their own
+# --- Job worktrees nested in the owner's copy (.claude/worktrees/<slug>) are judged by their own
 # branch; a finished job (clean, merged) may be removed by hand, nothing else.
 row allow Bash owner 'echo hi > .claude/worktrees/selftest/notes.txt'
 row allow Edit owner '.claude/worktrees/selftest/src/app.ts'
@@ -226,7 +226,7 @@ row block Bash owner 'npx -y pnpm@10.18.1 --dir . lint --fix'
 row block Bash job   'rm -rf ../done'
 row block Bash owner 'git worktree remove .claude/worktrees/served'
 
-# --- H.5 / D130: the owner's copy may be fast-forwarded to origin/main, only when clean and behind.
+# --- The owner's copy may be fast-forwarded to origin/main, only when clean and behind.
 row allow Bash owner 'git merge --ff-only --no-overwrite-ignore origin/main'
 row allow Bash job   'git -C ../../.. merge --no-overwrite-ignore --ff-only origin/main'
 row block Bash outside 'git -C ../dirty-copy merge --ff-only --no-overwrite-ignore origin/main'
@@ -239,7 +239,7 @@ row block Bash owner 'git pull --ff-only'
 row block Bash owner 'git reset origin/main'
 row block Bash owner 'git reset --hard origin/main'
 
-# --- D132: after the fast-forward, one frozen-lockfile install in a clean copy exactly at origin/main.
+# --- After the fast-forward, one frozen-lockfile install in a clean copy exactly at origin/main.
 row allow Bash synced-copy 'npx -y pnpm@10.18.1 install --frozen-lockfile'
 row allow Bash outside 'npx -y pnpm@10.18.1 --dir ../synced-copy install --frozen-lockfile'
 row block Bash dirty-synced 'npx -y pnpm@10.18.1 install --frozen-lockfile'
@@ -249,7 +249,7 @@ row block Bash synced-copy 'npx -y pnpm@10.18.1 install --frozen-lockfile --forc
 row block Bash synced-copy 'npx -y pnpm@10.18.1 add lodash'
 row block Bash synced-copy 'npm install --frozen-lockfile'
 
-# --- H.5: the project's main checkout is the owner's copy even on another branch or detached.
+# --- The project's main checkout is the owner's copy even on another branch or detached.
 ROW_PROJECT=branch-owner row block Edit branch-owner 'src/app.ts'
 ROW_PROJECT=branch-owner row block Bash branch-owner 'git commit -am "quick fix"'
 ROW_PROJECT=branch-owner row block Bash branch-owner 'echo hi > notes.txt'
@@ -259,7 +259,7 @@ ROW_PROJECT=branch-owner row allow Bash branch-owner 'cd .claude/worktrees/j && 
 ROW_PROJECT=detached-owner row block Write detached-owner 'README.md'
 ROW_PROJECT=detached-owner row block Bash detached-owner 'npx -y pnpm@10.18.1 install'
 
-# --- H.5: a broken guard fails closed: with an end-work.mjs that throws, even harmless calls block.
+# --- A broken guard fails closed: with an end-work.mjs that throws, even harmless calls block.
 ROW_GUARD="$T/broken/guard.mjs" row block Bash job 'git status'
 ROW_GUARD="$T/broken/guard.mjs" row block Edit job 'src/app.ts'
 
