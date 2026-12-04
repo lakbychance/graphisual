@@ -18,9 +18,13 @@ SERVER=""
 trap '[ -n "$SERVER" ] && kill "$SERVER" 2>/dev/null; rm -rf "$T"' EXIT
 OWNER="$T/owner"; JOBS="$OWNER/.claude/worktrees"; JOB="$JOBS/selftest"; OUTSIDE="$T/outside"
 G=(git -c user.name=guard-check -c user.email=guard-check@localhost -C "$OWNER")
+# The pnpm this repo pins (package.json's packageManager); the test checkouts pin the same one.
+SPEC=$(node "$(dirname "$GUARD")/pnpm.mjs") || { echo "guard-check: this repo's package.json pins no pnpm"; exit 1; }
+PNPM="npx -y $SPEC"
 setup() {
   git init -q "$OWNER" && "${G[@]}" symbolic-ref HEAD refs/heads/main || return 1
-  echo ".claude/worktrees/" > "$OWNER/.gitignore" && "${G[@]}" add .gitignore && "${G[@]}" commit -q -m init || return 1
+  echo ".claude/worktrees/" > "$OWNER/.gitignore" && printf '{ "packageManager": "%s" }\n' "$SPEC" > "$OWNER/package.json" || return 1
+  "${G[@]}" add .gitignore package.json && "${G[@]}" commit -q -m init || return 1
   "${G[@]}" worktree add -q -b work/selftest "$JOB" 2>/dev/null || return 1
   for b in done dirty open served; do
     "${G[@]}" worktree add -q -b "work/$b" "$JOBS/$b" 2>/dev/null && "${G[@]}" -C "$JOBS/$b" commit -q --allow-empty -m "$b" || return 1
@@ -83,12 +87,11 @@ row allow Bash job   'git commit -m "Learners can now tidy a graph"'
 row allow Bash job   'git push origin work/selftest'
 row allow Bash job   'git push -u origin work/selftest 2>&1 | tail -3'
 row allow Bash owner 'git -C .claude/worktrees/selftest push origin work/selftest'
-row allow Bash job   'git push origin rework'
 row allow Bash job   'git merge origin/main'
 row allow Bash job   'git checkout -b work/other'
 row allow Bash job   'git stash list'
 row allow Bash job   'git branch --show-current'
-row allow Bash job   'npx -y pnpm@10.18.1 add -D playwright-core@1.57.0'
+row allow Bash job   "$PNPM add -D some-package"
 row allow Bash job   'bash harness/verify/gate.sh'
 row allow Bash owner 'git status'
 row allow Bash owner 'git fetch origin main'
@@ -107,7 +110,7 @@ row block Bash job   'cd ../../.. && git commit -am "quick fix"'
 row block Bash job   'git -C ../../.. add .'
 row block Bash owner 'git pull'
 row block Bash owner 'git checkout -b work/y'
-row block Bash owner 'npx -y pnpm@10.18.1 install'
+row block Bash owner "$PNPM install"
 row block Bash owner 'git merge work/selftest'
 
 # --- Blocked: pushes other than the job's own branch.
@@ -127,6 +130,7 @@ row block Bash job 'git push origin :work/selftest'
 row block Bash job 'git push'
 row block Bash job 'git push upstream work/selftest'
 row block Bash job 'git push origin feature/x'
+row block Bash job 'git push origin hotfix'
 row block Bash job 'bash -c "git push origin main"'
 
 # --- Blocked: merging pull requests, switching to main, destroying work.
@@ -154,8 +158,8 @@ row allow Bash owner 'git diff > ../outside/diff.txt'
 row allow Bash owner 'cat package.json | grep version; ls -la; sed -n 1,5p README.md'
 row allow Bash owner 'git ls-files | xargs grep -l TODO'
 row allow Bash owner 'cp package.json ../outside/ && mkdir -p ../outside/scratch'
-row allow Bash owner 'npx -y pnpm@10.18.1 --filter app list'
-row allow Bash owner 'npx -y pnpm@10.18.1 --dir=.claude/worktrees/selftest install'
+row allow Bash owner "$PNPM --filter app list"
+row allow Bash owner "$PNPM --dir=.claude/worktrees/selftest install"
 row allow Bash job   'echo hi > notes.txt && rm -rf harness/scratch/x'
 row allow Bash job   "sed -i '' s/a/b/ src/app.ts && npx eslint --fix . && npx vitest run -u"
 row block Bash owner 'echo hi > notes.txt'
@@ -175,8 +179,8 @@ row block Bash owner 'git diff | tee changes.patch'
 row block Bash owner 'npx eslint --fix .'
 row block Bash owner 'npx prettier --write src'
 row block Bash owner 'npx vitest run -u'
-row block Bash owner 'npx -y pnpm@10.18.1 test:run --update'
-row block Bash owner 'npx -y pnpm@10.18.1 lint --fix'
+row block Bash owner "$PNPM test:run --update"
+row block Bash owner "$PNPM lint --fix"
 
 # --- More gaps closed: full paths, wrappers, gh flags, GraphQL merges, refs, xargs, pnpm options.
 row block Bash owner '/usr/bin/git commit -m "quick fix"'
@@ -190,8 +194,8 @@ row block Bash job   'git --work-tree=../../.. checkout -- .'
 row block Bash job   'git --git-dir=../../../.git commit -m "quick fix"'
 row block Bash job   'GIT_DIR=../../../.git git reset --soft HEAD'
 row block Bash job   'echo work/selftest | xargs git push origin'
-row block Bash owner 'npx -y pnpm@10.18.1 --filter app add lodash'
-row block Bash job   'npx -y pnpm@10.18.1 --dir=../../.. install'
+row block Bash owner "$PNPM --filter app add lodash"
+row block Bash job   "$PNPM --dir=../../.. install"
 row allow Bash job   'git update-ref refs/heads/work/selftest HEAD'
 row allow Bash job   'gh --repo o/r pr view 12'
 
@@ -221,8 +225,8 @@ row block Bash owner 'git branch -D --force work/gone'
 row block Bash owner 'git branch -D main'
 row block Bash owner 'rm -rf .claude/worktrees/open'
 row block Bash owner 'mv .claude/worktrees/selftest ../outside/x'
-row allow Bash owner 'npx -y pnpm@10.18.1 --dir .claude/worktrees/selftest lint --fix'
-row block Bash owner 'npx -y pnpm@10.18.1 --dir . lint --fix'
+row allow Bash owner "$PNPM --dir .claude/worktrees/selftest lint --fix"
+row block Bash owner "$PNPM --dir . lint --fix"
 row block Bash job   'rm -rf ../done'
 row block Bash owner 'git worktree remove .claude/worktrees/served'
 
@@ -240,13 +244,14 @@ row block Bash owner 'git reset origin/main'
 row block Bash owner 'git reset --hard origin/main'
 
 # --- After the fast-forward, one frozen-lockfile install in a clean copy exactly at origin/main.
-row allow Bash synced-copy 'npx -y pnpm@10.18.1 install --frozen-lockfile'
-row allow Bash outside 'npx -y pnpm@10.18.1 --dir ../synced-copy install --frozen-lockfile'
-row block Bash dirty-synced 'npx -y pnpm@10.18.1 install --frozen-lockfile'
-row block Bash owner 'npx -y pnpm@10.18.1 install --frozen-lockfile'
-row block Bash synced-copy 'npx -y pnpm@10.18.1 install'
-row block Bash synced-copy 'npx -y pnpm@10.18.1 install --frozen-lockfile --force'
-row block Bash synced-copy 'npx -y pnpm@10.18.1 add lodash'
+row allow Bash synced-copy "$PNPM install --frozen-lockfile"
+row allow Bash outside "$PNPM --dir ../synced-copy install --frozen-lockfile"
+row block Bash dirty-synced "$PNPM install --frozen-lockfile"
+row block Bash owner "$PNPM install --frozen-lockfile"
+row block Bash synced-copy "$PNPM install"
+row block Bash synced-copy "$PNPM install --frozen-lockfile --force"
+row block Bash synced-copy 'npx -y pnpm@other install --frozen-lockfile'
+row block Bash synced-copy "$PNPM add lodash"
 row block Bash synced-copy 'npm install --frozen-lockfile'
 
 # --- The project's main checkout is the owner's copy even on another branch or detached.
@@ -257,7 +262,7 @@ ROW_PROJECT=branch-owner row allow Bash branch-owner 'git status && git log --on
 ROW_PROJECT=branch-owner row allow Edit branch-owner '.claude/worktrees/j/src/app.ts'
 ROW_PROJECT=branch-owner row allow Bash branch-owner 'cd .claude/worktrees/j && git commit -am "Learners can now"'
 ROW_PROJECT=detached-owner row block Write detached-owner 'README.md'
-ROW_PROJECT=detached-owner row block Bash detached-owner 'npx -y pnpm@10.18.1 install'
+ROW_PROJECT=detached-owner row block Bash detached-owner "$PNPM install"
 
 # --- A broken guard fails closed: with an end-work.mjs that throws, even harmless calls block.
 ROW_GUARD="$T/broken/guard.mjs" row block Bash job 'git status'

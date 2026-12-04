@@ -8,7 +8,7 @@ Read on demand: when a task changes what a learner sees, or the owner must compa
   look at (route + step).
 - **Screenshots** are for you and the inspector, not the owner:
   `node <worktree>/harness/verify/shots.mjs <label> <moments.json>` writes 3 themes × desktop and
-  phone into `${TMPDIR:-/tmp}/graphisual-harness/<worktree-name>/shots/<label>/` and prints that path. Keep a small moments file per task in the agent's
+  phone into `<OS temp folder>/graphisual-harness/<worktree-name>/shots/<label>/` and prints that path. Keep a small moments file per task in the agent's
   scratch folder; look at every theme on both devices.
 - **Variants** to compare go in the app as a dev-only route, live and working, with real components
   and themes, shown on previews but not in production (the `/rework-lab` + `__REWORK_LAB__` pattern

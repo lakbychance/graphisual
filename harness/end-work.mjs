@@ -10,6 +10,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { pnpmSpec } from "./pnpm.mjs";
 
 const run = (cmd, args, cwd) =>
   execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 20000 }).trim();
@@ -116,11 +117,12 @@ export function syncOwner(dir) {
   }
   console.log(`owner copy: brought up to date with GitHub's main (${run("git", ["rev-parse", "--short", "HEAD"], owner)})`);
   if (!tryRun("git", ["diff", "--name-only", before, "HEAD", "--", "package.json", "pnpm-lock.yaml"], owner)) return;
+  const spec = pnpmSpec(owner) ?? "pnpm@<version in package.json>";
   try {
-    execFileSync("npx", ["-y", "pnpm@10.18.1", "install", "--frozen-lockfile"], { cwd: owner, stdio: "ignore", timeout: 600000 });
+    execFileSync("npx", ["-y", spec, "install", "--frozen-lockfile"], { cwd: owner, stdio: "ignore", timeout: 600000 });
     console.log("owner copy: its packages were reinstalled to match");
   } catch {
-    console.log("owner copy: its packages could not be reinstalled; running 'npx -y pnpm@10.18.1 install --frozen-lockfile' there fixes it");
+    console.log(`owner copy: its packages could not be reinstalled; running 'npx -y ${spec} install --frozen-lockfile' there fixes it`);
   }
 }
 

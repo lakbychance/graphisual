@@ -8,12 +8,13 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { builtinModules } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { pnpmSpec } from "../pnpm.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = execFileSync("git", ["-C", here, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
 const own = path.join(app, "node_modules");
 if (!existsSync(own) || !statSync(own).isDirectory()) {
-  console.log(`own-deps: ${app} has no node_modules of its own; run: npx -y pnpm@10.18.1 install --frozen-lockfile`);
+  console.log(`own-deps: ${app} has no node_modules of its own; run: npx -y ${pnpmSpec(app) ?? "pnpm@<version in package.json>"} install --frozen-lockfile`);
   process.exit(1);
 }
 

@@ -22,11 +22,11 @@ job; if something essential is missing, ask in your report rather than guess.
 - Checks: `harness/reference/verify.md` explains each script, if you need more than below.
 - **Never** touch the checkout the session started in, or any checkout on `main`: that is the
   owner's own copy and dev server. The guard refuses edits there.
-- Package commands: `npx -y pnpm@10.18.1 <cmd>`. The worktree's dev-server port is in
-  the worktree's git directory (`serve.sh` finds it); start it with
-  `bash <worktree>/harness/verify/serve.sh` in the background.
+- Package commands: `npx -y pnpm@<version> <cmd>`, with the pnpm version in `package.json`
+  (`packageManager`). The worktree's dev-server port is in the worktree's git directory
+  (`serve.sh` finds it); start it with `bash <worktree>/harness/verify/serve.sh` in the background.
 - Scratch files only in your own new subfolder of the session's scratchpad directory or the OS temp
-  folder (`${TMPDIR:-/tmp}/graphisual-harness/…`), never in the repo: it holds only files worth
+  folder (`<OS temp folder>/graphisual-harness/…`), never in the repo: it holds only files worth
   committing. Screenshots already land in the temp folder (`shots.mjs` prints where).
 
 ## How
@@ -55,7 +55,7 @@ job; if something essential is missing, ask in your report rather than guess.
 - On small screens, limit or hide a feature rather than build a layout workaround
   (`harness/PRINCIPLES.md`). Owner decisions in your brief are never changed silently.
 - If smoke fails only on page-load timeouts, re-run just those flows and list them in your report.
-- The full smoke run (about 13–17 minutes) is the one allowed long check: run it in the background
+- The full smoke run (many minutes) is the one allowed long check: run it in the background
   and read it when it finishes, or as two halves (`smoke.mjs --shard 1/2`, then `--shard 2/2`).
 
 ## Decisions you must not make alone

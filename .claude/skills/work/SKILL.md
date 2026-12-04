@@ -12,7 +12,7 @@ them is plain language plus an everyday analogy. Proceeding is the default; ask 
 
 ## Places
 
-- **Starting checkout** (e.g. `graphisual/`): the owner's own copy on `main`, port 3000. Agents
+- **Starting checkout**: the owner's own copy on `main`, with their own dev server. Agents
   never change it; the harness fast-forwards it when it is clean and behind `origin/main`.
 - **Job worktree** `.claude/worktrees/<slug>/` inside the starting checkout (gitignored), branch
   `work/<slug>` from `origin/main`: all code and records of the job. Start every shell command with

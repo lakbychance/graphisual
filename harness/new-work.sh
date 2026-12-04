@@ -31,18 +31,19 @@ git -C "$REPO" worktree add -q -b "$BRANCH" --no-track "$DEST" origin/main
 base=$(git -C "$DEST" rev-parse --short HEAD)
 
 echo "Installing dependencies…"
-(cd "$DEST" && npx -y pnpm@10.18.1 install --frozen-lockfile >/dev/null)
+spec=$(node "$REPO/harness/pnpm.mjs" "$DEST")   # the pnpm the new worktree's package.json pins
+(cd "$DEST" && npx -y "$spec" install --frozen-lockfile >/dev/null)
 
-# A free port: not the owner's (3000), not 5197/5198 (other tools), not 3100 (the default for a
-# worktree with no port file), not one another job worktree has claimed, and not answering right now.
-taken=" 3000 3100 5197 5198 "
+# A free port, chosen by the OS (so never one a server, the owner's or another tool's, is using),
+# that no other job worktree has claimed in its port file (its server may be stopped right now).
+taken=" "
 while IFS= read -r wt; do
   pf="$(git -C "$wt" rev-parse --absolute-git-dir 2>/dev/null)/harness-port"
   [ -f "$pf" ] && taken="$taken$(cat "$pf") "
 done < <(git -C "$REPO" worktree list --porcelain | awk '/^worktree /{print substr($0, 10)}')
-busy() { curl -s -o /dev/null --max-time 1 "http://localhost:$1/"; [ $? -ne 7 ]; }
-port=3101
-while [[ "$taken" == *" $port "* ]] || busy "$port"; do port=$((port + 1)); done
+free_port() { node -e 'const s=require("net").createServer().listen(0,()=>{console.log(s.address().port);s.close()})'; }
+port=$(free_port)
+while [[ "$taken" == *" $port "* ]]; do port=$(free_port); done
 echo "$port" > "$(git -C "$DEST" rev-parse --absolute-git-dir)/harness-port"
 
 github="signed in"

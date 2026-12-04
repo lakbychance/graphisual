@@ -13,8 +13,8 @@
 //    in `git worktree list`) of the session's project whatever its branch. No Edit/Write to its
 //    files; git there stays read-only (fetch and `worktree add` are fine, and
 //    `git merge --ff-only --no-overwrite-ignore origin/main` when the copy is on main, clean and
-//    strictly behind; then `npx -y pnpm@10.18.1 install --frozen-lockfile` once it is clean
-//    and exactly at origin/main); and
+//    strictly behind; then `npx -y pnpm@<version> install --frozen-lockfile`, with the version
+//    its package.json pins (harness/pnpm.mjs), once it is clean and exactly at origin/main); and
 //    obvious file-changing shell commands aimed at it are refused: `>`/`>>` into a file,
 //    rm/rmdir/mv/cp/touch/mkdir/ln, `sed -i`, `perl -i`, tee, `--fix`, `--write`, and test
 //    snapshot updates (`-u`/`--update`).
@@ -23,7 +23,7 @@
 //    list is shared by every worktree, so one job's stash can land in the owner's copy; only
 //    `stash list/show` pass). One exception: a finished job (clean, merged; see end-work.mjs) may
 //    be removed with `git worktree remove <it>` and `git branch -d|-D work/<slug>`.
-//  - Pushes: only `git push origin work/<slug>` (and `git push origin rework`, the 2026-11 job).
+//  - Pushes: only `git push origin work/<slug>`.
 //  - Merging pull requests: the owner does it on GitHub (`gh pr merge` and the merge APIs are blocked).
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
@@ -47,10 +47,10 @@ const PM_VALUE_OPTS = new Set(["--filter", "-F", "--workspace", "-w", "--reporte
 // Shell commands that change every file they name, and those that change only their last operand.
 const WRITES_ALL = new Set(["rm", "rmdir", "mv", "touch", "mkdir", "tee"]);
 const WRITES_LAST = new Set(["cp", "ln"]);
-const PUSH_REF = /^(work\/[A-Za-z0-9][A-Za-z0-9._-]*|rework)$/;
+const PUSH_REF = /^work\/[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 // Loaded in the try below, so that a broken end-work.mjs blocks instead of switching the guard off.
-let FAST_FORWARD, notFastForwardable, notInstallable, notMerged, unfinishedWorktree, worktrees;
+let FAST_FORWARD, notFastForwardable, notInstallable, notMerged, unfinishedWorktree, worktrees, pnpmSpec;
 
 class Blocked extends Error {}
 const block = (why) => { throw new Blocked(`Blocked by the guard: ${why}. ${ASK}`); };
@@ -273,10 +273,11 @@ function checkPackageManager(words, cwd) {
     if (w.startsWith("-")) continue;
     sub = w; subAt = i; break;
   }
-  // After a fast-forward, exactly `npx -y pnpm@10.18.1 install --frozen-lockfile` (a --dir
-  // option is fine) in an owner's copy that is clean and exactly at origin/main.
+  // After a fast-forward, exactly `npx -y pnpm@<version> install --frozen-lockfile` (a --dir
+  // option is fine), with the version that copy's package.json pins, in an owner's copy that is
+  // clean and exactly at origin/main.
   const between = words.slice(at + 1, subAt);
-  if (sub === "install" && words[at] === "pnpm@10.18.1" && words.slice(subAt + 1).join(" ") === "--frozen-lockfile" &&
+  if (sub === "install" && words[at] === (pnpmSpec(dir) ?? "pnpm@<none pinned>") && words.slice(subAt + 1).join(" ") === "--frozen-lockfile" &&
       between.every((w, i) => /^(-C|--dir)(=|$)/.test(w) || /^(-C|--dir)$/.test(between[i - 1] ?? "")) && onMain(dir)) {
     const why = notInstallable(dir);
     if (why) refuseOwnerCopy(`'install' (allowed there only when it is on main, clean and exactly at GitHub's main, but ${why})`, dir);
@@ -373,6 +374,7 @@ process.on("unhandledRejection", failClosed);
 try {
   const ew = await import("./end-work.mjs");
   ({ FAST_FORWARD, notFastForwardable, notInstallable, notMerged, unfinishedWorktree, worktrees } = ew);
+  ({ pnpmSpec } = await import("./pnpm.mjs"));
   const input = JSON.parse(readFileSync(0, "utf8") || "{}");
   const cwd = input.cwd || process.cwd();
   const main = worktrees(process.env.CLAUDE_PROJECT_DIR || cwd)[0]?.path;

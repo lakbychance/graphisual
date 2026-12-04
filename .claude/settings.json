@@ -1,7 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npx -y pnpm@10.18.1 *)",
+      "Bash(npx -y pnpm@* *)",
       "Bash(bash harness/*)",
       "Bash(node harness/*)",
       "Bash(bash .claude/worktrees/*/harness/*)",

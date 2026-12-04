@@ -5,8 +5,9 @@
 # Usage: bash harness/verify/gate.sh   (from a job worktree, or with the worktree's path to the script)
 set -uo pipefail
 APP="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)" || { echo "gate: not inside a git checkout"; exit 1; }
-PNPM="npx -y pnpm@10.18.1"
 cd "$APP"
+spec=$(node "$APP/harness/pnpm.mjs" "$APP") || exit 1   # package.json's packageManager
+PNPM="npx -y $spec"
 branch=$(git branch --show-current)
 case "$branch" in
   main|master) echo "gate: $APP is on '$branch' (the owner's own copy). Run the gate in a job worktree (harness/new-work.sh)."; exit 1 ;;

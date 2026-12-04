@@ -4,7 +4,7 @@ Read on demand: when the guard blocks something, or when changing `harness/guard
 
 `harness/guard.mjs` runs before every Bash command and file edit (hook in `.claude/settings.json`).
 It blocks pushes to `main`; force, delete and mirror pushes; any push other than
-`git push origin work/<slug>` (and `git push origin rework`, the 2026-11 job's branch); merging pull
+`git push origin work/<slug>`; merging pull
 requests; `reset --hard`, `clean -f`, branch delete/rename, worktree removal (also `rm`/`mv` of a
 whole worktree) and `git stash`, except that a finished job (`reference/git.md`, "Finished jobs")
 may be removed with `git worktree remove` and `git branch -d|-D work/<slug>` (clean, merged, and
@@ -18,8 +18,9 @@ reading files) pass. Two writes are allowed there, exactly as the harness runs t
 - `git merge --ff-only --no-overwrite-ignore origin/main` (options in any order) when the copy is
   on `main`, clean (no staged, unstaged or untracked files) and strictly behind `origin/main`;
   it never overwrites ignored local files: git refuses, and the copy stays as it was;
-- `npx -y pnpm@10.18.1 install --frozen-lockfile` (optionally with `--dir`) when the copy is on
-  `main`, clean and exactly at `origin/main`.
+- `npx -y pnpm@<version> install --frozen-lockfile` (optionally with `--dir`), with the pnpm
+  version in that copy's `package.json` (`packageManager`), when the copy is on `main`, clean and
+  exactly at `origin/main`.
 `git pull`, a plain `git merge`, `git reset`, other installs and the rest stay blocked.
 
 If the guard itself breaks (a crash, a failed import of `end-work.mjs`), it fails closed: it blocks

@@ -1,7 +1,7 @@
 // End-to-end smoke: every flow in flows.json loads with no console/page errors and shows its
 // expected elements (a flow may set "renderMode": "canvas" to load the canvas renderer).
 // Usage: node harness/verify/smoke.mjs [flows.json] [--shard k/n]   (dev server: harness/verify/serve.sh)
-// The full run takes about 13–17 minutes: run it in the background, or as shards (--shard 1/2 and
+// The full run takes many minutes: run it in the background, or as shards (--shard 1/2 and
 // --shard 2/2 run the first and second half of the flows; together they cover every flow once).
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";

@@ -25,7 +25,7 @@ function jobPort() {
 
 /**
  * Where per-run output (screenshots, logs) goes: outside the worktree, in the OS temp folder,
- * `${TMPDIR:-/tmp}/graphisual-harness/<worktree-name>/<parts…>`.
+ * `$TMPDIR/graphisual-harness/<worktree-name>/<parts…>`.
  */
 export function outDir(...parts) {
   return path.join(tmpdir(), "graphisual-harness", path.basename(git("rev-parse", "--show-toplevel")), ...parts);
@@ -34,9 +34,10 @@ export function outDir(...parts) {
 /**
  * The dev server to test: $BASE when set explicitly; else this worktree's own port (the port file),
  * which wins over a stray exported $PORT so a check never tests another job's server by accident;
- * else $PORT; else 3100 (the 2026-11 rework worktree, which has no port file).
+ * else $PORT; with none of these, null (assertServerUp says so).
  */
-export const BASE = process.env.BASE ?? `http://localhost:${jobPort() ?? process.env.PORT ?? "3100"}`;
+const port = jobPort() ?? process.env.PORT;
+export const BASE = process.env.BASE ?? (port ? `http://localhost:${port}` : null);
 
 export const DEVICES = {
   desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
@@ -50,6 +51,10 @@ export const DEVICES = {
 export const THEMES = ["light", "dark", "blueprint"];
 
 export async function assertServerUp() {
+  if (!BASE) {
+    console.error("No dev server known for this worktree (new-work.sh records a port per job). Set BASE or PORT to the one you started.");
+    process.exit(1);
+  }
   try {
     await fetch(BASE);
   } catch {
@@ -59,7 +64,7 @@ export async function assertServerUp() {
 }
 
 /**
- * Headless Google Chrome when it is installed; otherwise Playwright's own headless Chromium, which
+ * Headless Google Chrome when it is installed (Playwright looks in its usual place on each OS); otherwise Playwright's own headless Chromium, which
  * the first run downloads once into Playwright's cache in the user's home folder (not the repo).
  */
 export async function launch() {

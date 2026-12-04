@@ -1,6 +1,6 @@
 // Screenshots of named moments in every theme, desktop and phone.
 // Usage: node harness/verify/shots.mjs <label> [moments.json]
-//   → ${TMPDIR:-/tmp}/graphisual-harness/<worktree-name>/shots/<label>/<moment>-<theme>-<device>.png
+//   → $TMPDIR/graphisual-harness/<worktree-name>/shots/<label>/<moment>-<theme>-<device>.png
 //   (outside the worktree; the folder is printed at the start and the end).
 // A moment may set "renderMode": "canvas" to shoot that renderer instead of SVG.
 import { mkdir, readFile } from "node:fs/promises";

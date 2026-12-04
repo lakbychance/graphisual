@@ -26,9 +26,9 @@ safety guard doesn't load), and sign in to GitHub (`gh auth login`; Claude tells
 ## How it fits together
 
 ```
-graphisual/                             your checkout on main (dev server :3000): sessions start
-                                        here; agents only fast-forward it when clean and behind
-graphisual/.claude/worktrees/<slug>/    one git worktree per job (gitignored), branch work/<slug>, its own port
+<your checkout>/                          on main, with your own dev server: sessions start
+                                          here; agents only fast-forward it when clean and behind
+<your checkout>/.claude/worktrees/<slug>/ one git worktree per job (gitignored), branch work/<slug>, its own port
 ```
 
 - **`CLAUDE.md`** (repo root): the short brief every session reads.
@@ -54,11 +54,11 @@ graphisual/.claude/worktrees/<slug>/    one git worktree per job (gitignored), b
   alone and tell you why. `harness/job-records.sh` scaffolds a job's
   records. Details: `harness/reference/git.md`. Nothing the harness writes per run (screenshots,
   scratch, logs) lands in the repo: it goes to the OS temp folder,
-  `${TMPDIR:-/tmp}/graphisual-harness/<worktree-name>/`.
+  `<OS temp folder>/graphisual-harness/<worktree-name>/`.
 - **`harness/verify/`**: the checks, run from inside a job worktree: `gate.sh` (guard self-check
   when the harness changed, own dependencies, lint, unit tests, typecheck + build), `serve.sh` (dev
-  server), `smoke.mjs` (every flow in headless Chrome, 348 page loads, about 13–17 minutes;
-  **every job keeps all of it passing**), `shots.mjs` (screenshots in 3 themes × desktop and
+  server), `smoke.mjs` (every flow in headless Chrome, the full smoke suite, the slowest
+  check; **every job keeps all of it passing**), `shots.mjs` (screenshots in 3 themes × desktop and
   phone), `test-report.mjs` (tests added or removed) and
   `preview-url.sh` (the Vercel preview). Usage: `harness/reference/verify.md`.
 - **`harness/reference/`**: detail the skill reads only when needed: asking you questions and
@@ -85,9 +85,3 @@ graphisual/.claude/worktrees/<slug>/    one git worktree per job (gitignored), b
   approve, a checkpoint with a preview link after each phase, decisions logged as they come.
 
 If it's unclear which, Claude asks you.
-
-## Compatibility notes
-
-- The guard also allows `git push origin rework`, the branch of the 2026-11 rework, so that job can
-  finish from its own worktree (`graphisual-rework/`, dev server 3100, which is why 3100 is the
-  default port for a worktree without a port file).

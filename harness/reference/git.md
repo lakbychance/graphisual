@@ -22,8 +22,8 @@ come once the job is sized: `bash <worktree>/harness/job-records.sh <slug> <smal
 ## Committing and pushing (after a PASS)
 
 - `git -C <worktree> add -A`, then `git -C <worktree> commit` with a message whose first line says
-  what a learner can now do, then a blank line and why, ending with
-  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+  what a learner can now do, then a blank line and why, ending with the attribution lines the
+  session gives you (Claude Code supplies them; pull request bodies likewise).
 - Push with exactly `git push origin work/<slug>` (after `cd <worktree>`, or as
   `git -C <worktree> push origin work/<slug>`), as its own command, not chained with `&&`.
 - Never `git stash` (one stash list is shared by every worktree, the owner's included), never
@@ -32,7 +32,7 @@ come once the job is sized: `bash <worktree>/harness/job-records.sh <slug> <smal
 ## Job decisions
 
 Decisions carry no numbers. Record each as a dated one-line entry with a short title in the job's
-`DECISIONS.md` (e.g. `- 2026-12-04 · Ties accept either node: answered`), and, when it binds future
+`DECISIONS.md` (e.g. `- <date> · Ties accept either node: answered`), and, when it binds future
 work, as one dated line in `harness/STANDING.md` at the pull request.
 
 ## The pull request
@@ -58,5 +58,6 @@ when the fetch worked and the copy is on `main`, has no staged, unstaged or untr
 diverged, another branch, no network, or an ignored local file that GitHub's main now tracks) it
 leaves the copy untouched and prints one plain line saying why: pass that on to the owner once.
 If the fast-forward changed `package.json` or `pnpm-lock.yaml`, it then runs
-`npx -y pnpm@10.18.1 install --frozen-lockfile` there so the owner's dev server keeps working.
+`npx -y pnpm@<version> install --frozen-lockfile` there (the version its `package.json` pins) so
+the owner's dev server keeps working.
 The guard allows those two commands by hand in exactly those cases, nothing else.
