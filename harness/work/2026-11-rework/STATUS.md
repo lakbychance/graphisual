@@ -2,7 +2,7 @@
 
 > **Archived job (2026-11 learning rework, branch `rework`).** Kept as history. Paths in here such
 > as `verify/`, `plan/` and `shots/` refer to the old standalone harness folder; those pieces now
-> live in `harness/` (`plan/DECISIONS.md` → `harness/DECISIONS.md`, `verify/` → `harness/verify/`).
+> live in `harness/` (`plan/DECISIONS.md` → `harness/work/2026-11-rework/DECISIONS.md`, `verify/` → `harness/verify/`).
 
 The orchestrator updates this after every task, so any new session can resume from here alone.
 
@@ -399,4 +399,6 @@ Also: desktops under 700 tall (1280×600, 1366×650) get no facts under D69's ru
 
 The rework is merged into `main` (pull request #59, squash-merged as 73001a8). H.1 moved the harness
 into the repo. The open follow-ups (L.2 D103, L.3 D116, L.4 D117) and the corner cases listed for
-the owner now live in `harness/BACKLOG.md`. This file is history; new jobs keep their own STATUS.
+the owner remain in this archive (follow-ups in its decision log `DECISIONS.md`, corner cases in the
+log above); none is scheduled (D124).
+This file is history; new jobs keep their own STATUS.

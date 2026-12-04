@@ -2,7 +2,7 @@
 
 > **Archived job (2026-11 learning rework, branch `rework`).** Kept as history. Paths in here such
 > as `verify/`, `plan/` and `shots/` refer to the old standalone harness folder; those pieces now
-> live in `harness/` (`plan/DECISIONS.md` → `harness/DECISIONS.md`, `verify/` → `harness/verify/`).
+> live in `harness/` (`plan/DECISIONS.md` → `harness/work/2026-11-rework/DECISIONS.md`, `verify/` → `harness/verify/`).
 
 Why the plan looks the way it does. Condensed from a survey of the leading visualizers and the
 algorithm-visualization education literature.

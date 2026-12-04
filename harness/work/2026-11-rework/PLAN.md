@@ -2,7 +2,7 @@
 
 > **Archived job (2026-11 learning rework, branch `rework`).** Kept as history. Paths in here such
 > as `verify/`, `plan/` and `shots/` refer to the old standalone harness folder; those pieces now
-> live in `harness/` (`plan/DECISIONS.md` → `harness/DECISIONS.md`, `verify/` → `harness/verify/`).
+> live in `harness/` (`plan/DECISIONS.md` → `harness/work/2026-11-rework/DECISIONS.md`, `verify/` → `harness/verify/`).
 
 Each task has acceptance criteria written as things a learner (or the owner) can observe. A task is
 done only when the gate passes, the inspector passes it, and every criterion is met.

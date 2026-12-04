@@ -2,7 +2,7 @@
 // PreToolUse guard (wired in .claude/settings.json) for Bash, Edit, Write, MultiEdit and NotebookEdit.
 // Reads the hook's JSON on stdin. To block, it prints a plain-words reason on stderr and exits 2;
 // otherwise it exits 0. It is a seatbelt for agents, not a jail: it reads commands, it doesn't
-// sandbox them (see "Limits" in harness/README.md). Self-check: bash harness/guard-check.sh
+// sandbox them (see harness/reference/guard.md). Self-check: bash harness/guard-check.sh
 //
 // What it protects:
 //  - `main`: no pushes to it, no merges into it, no switching a worktree to it, no moving its ref.

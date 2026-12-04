@@ -1,17 +1,12 @@
-# Decisions
+# Decisions (archive)
 
-Every decision the owner made or that was assumed on their behalf, across all jobs. Later work must
-not quietly undo anything here (a builder once replaced D36's sideways layout without asking; the
-inspector caught it and it was put back). To change a decision, ask the owner again and add a new
-entry that supersedes it.
+> **Archive: never read at job start; search it with grep only when a question touches that area.**
+> The rules from here that still bind future work are distilled in `harness/STANDING.md` (D124–D127
+> live there too). Closed: new decisions go in each job's own `DECISIONS.md` (D126).
 
-Status values: **answered** (owner said), **assumed** (owner didn't answer a non-visual decision in
-time; the recommendation was taken and can be reversed), **pending**.
-
-How to add one: a new `### D<n> — <short title> (<status> <date>)` heading at the end, numbered on
-from the highest D-number already here, written in the job's worktree and committed with the job.
-Name the job in the entry. If two jobs both added the same number, the second to merge renumbers
-its own entries before its pull request.
+Every decision the owner made or that was assumed on their behalf, D1–D123. Later entries supersede
+earlier ones on the same point. Status values: **answered** (owner said), **assumed** (owner didn't
+answer a non-visual decision in time; the recommendation was taken and can be reversed), **pending**.
 
 D1–D121 come from the 2026-11 learning rework (branch `rework`, archived in
 `work/2026-11-rework/`); "the rework", "phases" and task ids in them refer to that job.
@@ -665,3 +660,26 @@ Easy to reverse.
 L.2 (D103), L.3 (D116), L.4 (D117) and the listed rare corner cases move from the archived rework
 status to a backlog file the /work skill reads, so new sessions see them. Each still starts only
 when the owner asks.
+
+### D124 — No backlog items for now (answered 2026-12-04)
+Owner: no backlog items in the harness for now, but keep a provision. → BACKLOG.md becomes an empty
+template that explains how to add an item; the rework follow-ups and corner cases are dropped from it
+(they remain in the archived decision log).
+
+### D125 — No mention of how the owner reviews (answered 2026-12-04)
+Owner: don't mention things like the owner using a phone. → Harness docs drop "reviews from a phone",
+Remote Control and "stand alone on a phone screen"; they keep "the owner doesn't read code: plain
+language plus an analogy". App-level phone testing (devices, layouts) stays.
+
+### D126 — Harness redesigned for lean context (answered 2026-12-04)
+Owner: avoid long bloated sessions and agents derailing from reading every past decision; reshape the
+harness from this experience. → Full decision log archived (searched only when needed); a short
+standing-rules digest is read instead; job-local decisions and a short resume card per job; capped
+agent reports; fresh agents after two fix rounds; an inspection budget with measurable criteria;
+phase-sized sessions with handoff; rarely needed detail moved to on-demand reference files.
+
+### D127 — The harness writes no temporary files into the repo (answered 2026-12-04)
+Owner: the repo holds only files that can be checked in, or gitignored ones that are truly
+essential. → Screenshots, scratch, logs and per-run output go outside the worktree (OS temp folder);
+per-worktree machine state (the job's port) lives in the worktree's git directory, not the working
+tree. Gitignore entries for harness temp paths are removed once nothing writes there.

@@ -44,13 +44,11 @@ predicting, and running the algorithm yourself with feedback (TRAKLA2, OpenDSA, 
   rounds. Their design is **not** up for change unless the owner asks. They must keep working
   (prerendered + hydrated via `plugins/vite-plugins/prerender.ts`); a broken landing page is a
   regression, always fixed before moving on.
-- Mobile matters: the owner reviews from a phone.
+- Mobile matters: phones are a first-class screen for learners.
 - **Small screens: limit, don't work around.** When a feature crowds or breaks on a phone, first
   propose limiting it there (show it only on roomy screens, cap the graph size, leave it out) rather
-  than building size-by-size layout workarounds. The owner said so twice (D69 extras only on roomy
-  screens; D71 phones hold up to 15 nodes: "We then don't need to think of such workarounds"), and
-  followed it in D79, D82 and D89. Repeated inspection failures came from squeezing extras into
-  small screens; a calm phone beats feature parity.
+  than building size-by-size layout workarounds (D69, D71; followed in D79, D82, D89). Repeated
+  inspection failures came from squeezing extras into small screens; a calm phone beats parity.
 - Copy: plain, short, no full stops in hints (existing convention in `inputStepHints`).
 
 ## What is deliberately out of scope

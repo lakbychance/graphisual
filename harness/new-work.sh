@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # Starts a job: a git worktree beside the repo on a new branch work/<slug> taken from origin/main,
-# with its own dependencies, its own dev-server port and the job's records folder.
+# with its own dependencies and its own dev-server port.
 #
 # Usage: bash harness/new-work.sh <slug> [small|large]
 #   slug  lowercase letters, digits and hyphens, e.g. fix-edge-label
-#   size  small (default): STATUS.md only.  large: STATUS.md + PLAN.md with phases.
+#   size  small (default): no record files (run harness/job-records.sh later only if the job will
+#         span sessions).  large: records via job-records.sh (STATUS.md, DECISIONS.md, PLAN.md).
 #
 # Creates (for a repo checked out at .../graphisual):
-#   .../graphisual-work-<slug>/                      the worktree, branch work/<slug>, not pushed
-#   .../graphisual-work-<slug>/harness/.port         its dev-server port (gitignored)
-#   .../graphisual-work-<slug>/harness/work/<date>-<slug>/STATUS.md (+ PLAN.md)
-# It never changes the checkout it is run from.
+#   .../graphisual-work-<slug>/                       the worktree, branch work/<slug>, not pushed
+#   <the worktree's own git directory>/harness-port   its dev-server port (outside the working tree)
+#   .../graphisual-work-<slug>/harness/work/<date>-<slug>/  large jobs only (committed records)
+# It never changes the checkout it is run from, and writes no temporary files into any working tree.
 set -euo pipefail
 slug=${1:-}; size=${2:-small}
 if ! [[ "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
@@ -38,53 +39,19 @@ echo "Installing dependencies…"
 (cd "$DEST" && $PNPM install --frozen-lockfile >/dev/null)
 
 # A free port: not the owner's (3000), not 5197/5198 (other tools), not 3100 (the default for a
-# worktree with no .port), not one another job worktree has claimed, and not answering right now.
+# worktree with no port file), not one another job worktree has claimed, and not answering right now.
 taken=" 3000 3100 5197 5198 "
 while IFS= read -r wt; do
-  [ -f "$wt/harness/.port" ] && taken="$taken$(cat "$wt/harness/.port") "
+  pf="$(git -C "$wt" rev-parse --absolute-git-dir 2>/dev/null)/harness-port"
+  [ -f "$pf" ] && taken="$taken$(cat "$pf") "
 done < <(git -C "$REPO" worktree list --porcelain | awk '/^worktree /{print substr($0, 10)}')
 busy() { curl -s -o /dev/null --max-time 1 "http://localhost:$1/"; [ $? -ne 7 ]; }
 port=3101
 while [[ "$taken" == *" $port "* ]] || busy "$port"; do port=$((port + 1)); done
-mkdir -p "$DEST/harness"
-echo "$port" > "$DEST/harness/.port"
+echo "$port" > "$(git -C "$DEST" rev-parse --absolute-git-dir)/harness-port"
 
-date=$(date +%Y-%m-%d)
-JOB="harness/work/$date-$slug"
-mkdir -p "$DEST/$JOB"
-cat > "$DEST/$JOB/STATUS.md" <<EOF
-# Status: $slug
-
-The orchestrator updates this after every task, so a new session can resume from here alone.
-
-**Job:** $slug ($size). Started $date from origin/main @ $base.
-**Branch:** \`$BRANCH\` in the worktree \`../$(basename "$DEST")\` (dev server port $port).
-**What the owner asked for:** (one or two plain sentences, in the owner's words where possible)
-**Next task:** (the next task, or "open the pull request")
-**Waiting on the owner:** nothing
-**Pull request:** (link, once opened)
-
-## Log
-
-| Date | Task | Result | Commit | Notes |
-|---|---|---|---|---|
-EOF
-if [ "$size" = large ]; then
-  cat > "$DEST/$JOB/PLAN.md" <<EOF
-# Plan: $slug
-
-What the owner asked for, in plain words, and what a learner will be able to do at the end.
-Changing this plan (adding, dropping or reordering tasks) is the owner's decision.
-
-## Phase 1: (name)
-
-- **1.1 (task name).** What to build, in a sentence or two.
-  - *Acceptance:* observable checks (what a learner sees or can do; which smoke flows or screenshots
-    prove it; which tests of the allowed kinds, if any).
-
-Checkpoint: what the owner tries on the preview link at the end of this phase.
-EOF
-fi
+records="none (small job: run 'bash $DEST/harness/job-records.sh $slug small' only if it will span sessions)"
+[ "$size" = large ] && records=$(bash "$DEST/harness/job-records.sh" "$slug" large | sed 's/^records *//')
 
 cat <<EOF
 
@@ -92,7 +59,7 @@ Job ready.
   worktree  $DEST
   branch    $BRANCH (from origin/main @ $base, not pushed yet)
   port      $port
-  records   $JOB/STATUS.md$([ "$size" = large ] && echo " and PLAN.md")
+  records   $records
 
 Next:
   - Dev server (in the background): bash $DEST/harness/verify/serve.sh

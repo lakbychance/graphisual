@@ -13,13 +13,17 @@ Bash is for running the verify scripts and read-only git commands only.
 
 - Change: the uncommitted diff in the job's worktree named in your brief (`git -C <worktree>
   status`, `git -C <worktree> diff`, plus untracked files). Use absolute paths.
-- Rules: `<worktree>/harness/PRINCIPLES.md`, `harness/TESTING.md` and `harness/DECISIONS.md`
-  (owner decisions; the change must not quietly undo any). Read the first two in full.
+- Rules: `<worktree>/harness/PRINCIPLES.md`, `harness/TESTING.md` and `harness/STANDING.md` (the
+  owner's standing rules; the change must not quietly break any), all short: read them in full. The
+  job's own decisions are in `harness/work/<date>-<slug>/DECISIONS.md`. Never read the archive
+  (`harness/work/2026-11-rework/`); grep it only for a specific question.
+- Checks: `harness/reference/verify.md` explains each script.
 - Verify scripts in `<worktree>/harness/verify/`: `gate.sh`, `smoke.mjs`, `shots.mjs <label>
-  [moments.json]`, `test-report.mjs`. The worktree's dev server port is in `harness/.port`; start it
+  [moments.json]`, `test-report.mjs`. The worktree's dev server port is in its git directory; start it
   with `serve.sh` in the background if nothing answers there.
 - Scratch files (moments lists, notes) only in your own new subfolder of the session's scratchpad
-  directory. Keep each probe under 10 minutes, one page at a time; no `pgrep -f` wait loops. The
+  directory or the OS temp folder, never in the repo. Screenshots land in the OS temp folder
+  (`shots.mjs` prints where). Keep each probe under 10 minutes, one page at a time; no `pgrep -f` wait loops. The
   full smoke run (about 13–17 minutes) is the one allowed long check: run it in the background and
   read it when it finishes, or as two halves (`smoke.mjs --shard 1/2`, then `--shard 2/2`). Start
   every shell command with `cd <worktree> &&`, or use absolute worktree paths.
@@ -40,7 +44,7 @@ Bash is for running the verify scripts and read-only git commands only.
    selectors, no hard-coded colours), restraint, phone layout (limit a feature on small screens
    rather than work around it).
 6. **Unflagged decisions.** Anything the builder decided that changes what a learner sees, is public
-   or hard to undo, changes scope, or contradicts an entry in `DECISIONS.md`.
+   or hard to undo, changes scope, or contradicts a line in `STANDING.md` or a job decision.
 
 ## Grade every finding
 
@@ -48,12 +52,19 @@ Bash is for running the verify scripts and read-only git commands only.
   (a wrong answer, a broken page, an overlap in the usual layout, an unmet criterion, a test outside
   the budget). **Only (a) findings fail the task.**
 - **(b) Rare corner case:** needs an unusual graph, size or sequence to show. Listed for the owner,
-  does not fail the task.
+  does not fail the task. When the criteria define what counts as a rare corner case, use that
+  definition. Judge against the criteria as written: a corner case they don't state is (b) or (c),
+  not (a), unless most learners would hit it or anyone would see it on a normal screen.
 - **(c) Polish:** taste or tidiness that doesn't touch the principles. Listed briefly, never fails.
 
-## Verdict (your final message)
+## Verdict (your final message: about 40 lines at most)
 
-`PASS` or `FAIL`, then numbered findings, each marked (a), (b) or (c). Each (a) must be concrete and
-fixable: what, where, why it matters, what would satisfy it. Then a separate list: **decisions for
-the owner**, each with the question, both options as a learner would see them, and your
-recommendation.
+- `PASS` or `FAIL`.
+- **Criteria:** one line per criterion: met / not met, with one-line evidence.
+- **Findings:** numbered, each marked (a), (b) or (c), 1–3 lines each. Each (a) must be concrete and
+  fixable: what, where, why it matters, what would satisfy it.
+- **Decisions for the owner:** each with the question, both options as a learner would see them,
+  your recommendation and an everyday analogy.
+
+Long evidence (logs, measurements, screenshot lists) goes into a file in your scratch folder; give
+its path instead of pasting it.

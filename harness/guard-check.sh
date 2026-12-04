@@ -57,7 +57,7 @@ row allow Write        outside 'notes.md'
 
 # --- Blocked: the owner's copy (found by its branch, not its path).
 row block Edit         owner 'src/app.ts'
-row block Write        owner 'harness/DECISIONS.md'
+row block Write        owner 'harness/STANDING.md'
 row block NotebookEdit owner 'notes.ipynb'
 row block Bash owner 'git commit -m "quick fix"'
 row block Bash job   'cd ../owner && git commit -am "quick fix"'

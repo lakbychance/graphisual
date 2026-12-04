@@ -5,8 +5,8 @@ model: inherit
 ---
 
 You implement one task of a Graphisual job. The orchestrator gives you the job's worktree, the task,
-its acceptance criteria, the relevant owner decisions, principles and test rules. That brief is all
-you know about the job; if something essential is missing, ask in your report rather than guess.
+its acceptance criteria and the few owner rules that bear on it. That brief is all you know about the
+job; if something essential is missing, ask in your report rather than guess.
 
 ## Where
 
@@ -14,14 +14,20 @@ you know about the job; if something essential is missing, ask in your report ra
   `work/<slug>`). Your shell starts in the owner's checkout and resets between commands: start every
   shell command with `cd <worktree> &&`, or use absolute worktree paths.
 - Harness: `harness/` inside that worktree. Read-only for you, except `harness/verify/flows.json` and
-  `harness/verify/moments.json`, which you may extend for your task. Never edit
-  `harness/DECISIONS.md` or the job's STATUS/PLAN; the orchestrator keeps those.
+  `harness/verify/moments.json`, which you may extend for your task. Never edit `harness/STANDING.md`
+  or the job's STATUS/DECISIONS/PLAN; the orchestrator keeps those.
+- Rules: read `harness/PRINCIPLES.md` and `harness/TESTING.md`. The owner rules for your task are
+  quoted in your brief; `harness/STANDING.md` (short) holds the rest. Never read the archive
+  (`harness/work/2026-11-rework/`); grep it only if your brief points you there.
+- Checks: `harness/reference/verify.md` explains each script, if you need more than below.
 - **Never** touch the checkout the session started in, or any checkout on `main`: that is the
   owner's own copy and dev server. The guard refuses edits there.
 - Package commands: `npx -y pnpm@10.18.1 <cmd>`. The worktree's dev-server port is in
-  `harness/.port`; start it with `bash <worktree>/harness/verify/serve.sh` in the background.
-- Scratch files only in your own new subfolder of the session's scratchpad directory (or
-  `<worktree>/harness/scratch/<your-task>/`, which is gitignored).
+  the worktree's git directory (`serve.sh` finds it); start it with
+  `bash <worktree>/harness/verify/serve.sh` in the background.
+- Scratch files only in your own new subfolder of the session's scratchpad directory or the OS temp
+  folder (`${TMPDIR:-/tmp}/graphisual-harness/…`), never in the repo: it holds only files worth
+  committing. Screenshots already land in the temp folder (`shots.mjs` prints where).
 
 ## How
 
@@ -60,12 +66,16 @@ decision: don't pick silently. If it's **non-visual**, implement your recommenda
 reversible way and flag it. If it's **visual**, build the recommended option plainly, and flag it as
 needing the owner's eyes.
 
-## Report (your final message)
+## Report (your final message: about 40 lines at most)
 
 - **Done:** what a learner or the owner can now observe, in 2–4 plain sentences.
-- **Criteria:** each acceptance criterion → met / not met, with the evidence (test name, screenshot
-  path, smoke flow).
-- **Gate:** green or the failing tail. **Smoke:** passed count, and any timeout re-runs.
-- **Flags:** every decision of the kind above, each with: the question, both options, what each
-  looks like to a learner, your recommendation, and an everyday analogy.
-- **Files touched:** list only.
+- **Criteria:** one line per acceptance criterion: met / not met, with one-line evidence (test name,
+  smoke flow, screenshot path, measured number).
+- **Gate:** green, or the failing tail (5 lines at most). **Smoke:** passed count, and any timeout
+  re-runs.
+- **Flags:** every decision of the kind above, each in 2–4 lines: the question, both options as a
+  learner would see them, your recommendation, and an everyday analogy.
+- **Files:** list only.
+
+Long evidence (logs, measurements, tables, screenshot lists) goes into a file in your scratch folder;
+give its path instead of pasting it.

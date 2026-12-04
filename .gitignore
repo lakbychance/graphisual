@@ -115,11 +115,6 @@ dist
 .claude/settings.local.json
 .mcp.json
 
-# Harness (see harness/README.md): screenshots, a job's dev-server port, scratch files
-harness/shots/
-harness/.port
-harness/scratch/
-
 # Agents
 .agents
 .interface-design

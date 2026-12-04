@@ -1,20 +1,39 @@
 // Shared headless-Chrome helpers for smoke.mjs and shots.mjs (uses the installed Google Chrome).
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 
-/** This worktree's job port (harness/.port, written by new-work.sh), or null when there is none. */
+const here = fileURLToPath(new URL(".", import.meta.url));
+const git = (...args) =>
+  execFileSync("git", ["-C", here, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+
+/**
+ * This worktree's job port, or null when there is none. new-work.sh writes it to `harness-port` in
+ * the worktree's own git directory, so nothing lands in the working tree.
+ */
 function jobPort() {
   try {
-    return readFileSync(new URL("../.port", import.meta.url), "utf8").trim() || null;
+    return readFileSync(path.join(git("rev-parse", "--absolute-git-dir"), "harness-port"), "utf8").trim() || null;
   } catch {
     return null;
   }
 }
 
 /**
- * The dev server to test: $BASE when set explicitly; else this worktree's own port (harness/.port),
+ * Where per-run output (screenshots, logs) goes: outside the worktree, in the OS temp folder,
+ * `${TMPDIR:-/tmp}/graphisual-harness/<worktree-name>/<parts…>`.
+ */
+export function outDir(...parts) {
+  return path.join(tmpdir(), "graphisual-harness", path.basename(git("rev-parse", "--show-toplevel")), ...parts);
+}
+
+/**
+ * The dev server to test: $BASE when set explicitly; else this worktree's own port (the port file),
  * which wins over a stray exported $PORT so a check never tests another job's server by accident;
- * else $PORT; else 3100 (the 2026-11 rework worktree, which has no .port).
+ * else $PORT; else 3100 (the 2026-11 rework worktree, which has no port file).
  */
 export const BASE = process.env.BASE ?? `http://localhost:${jobPort() ?? process.env.PORT ?? "3100"}`;
 

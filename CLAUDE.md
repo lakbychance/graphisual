@@ -11,24 +11,14 @@ Zustand, Tailwind v4, ui-sdk primitives (`src/components/ui-sdk/`), token-only t
 **For any feature, removal or code change, use the `/work` skill
 (`.claude/skills/work/SKILL.md`).** You are the site manager: each job gets its own git worktree
 and branch (`harness/new-work.sh`), each task goes to the `builder` agent, a fresh `inspector` agent
-checks it, and the job ends with a pull request that the owner merges on GitHub. How the pieces fit:
-`harness/README.md`. Owner decisions: `harness/DECISIONS.md`. Taste and test rules:
-`harness/PRINCIPLES.md`, `harness/TESTING.md`.
+checks it, and the job ends with a pull request that the owner merges on GitHub. Owner rules that
+bind all work: `harness/STANDING.md`. How the pieces fit: `harness/README.md`.
 
-The owner reviews from a phone and doesn't read code. Anything you surface to them is plain
-language with an everyday analogy: no code, file names or library names.
-
-## Running it
+The owner doesn't read code. Anything you surface to them is plain language with an everyday
+analogy: no code, file names or library names.
 
 Package commands are always `npx -y pnpm@10.18.1 <cmd>` (the global pnpm is the wrong major
-version). In a job worktree:
-
-- dev server: `bash harness/verify/serve.sh` (in the background; port from `harness/.port`)
-- gate (lint, unit tests, typecheck + build): `bash harness/verify/gate.sh`
-- browser smoke, all flows (needs the dev server): `node harness/verify/smoke.mjs`; the one
-  allowed long check (about 13–17 min): run it in the background, or in halves with `--shard 1/2`
-  and `--shard 2/2`
-- screenshots: `node harness/verify/shots.mjs <label> [moments.json]` → `harness/shots/<label>/`
+version). The checks are in `harness/verify/`, run in a job worktree (`harness/reference/verify.md`).
 
 ## Safety rules (enforced by `harness/guard.mjs`; self-check: `bash harness/guard-check.sh`)
 
