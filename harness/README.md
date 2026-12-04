@@ -17,16 +17,17 @@ this folder ships with the app.
 3. **Try the preview** link Claude sends (a Vercel preview of the job's branch) on the screens it
    names.
 4. **Merge the pull request** on GitHub when you're happy. Claude opens it and sends you the link;
-   it can't merge it. After merging, you can remove the job's folder:
-   `git worktree remove ../graphisual-work-<slug>` (agents aren't allowed to). Now and then, run
-   `git pull` in your own checkout: sessions read `CLAUDE.md` and the harness from it, and agents
-   never pull there.
+   it can't merge it. Claude tidies the job's folder away afterwards.
+
+That's all: there is nothing to install, copy or set up by hand. Two things only you can do, once
+per computer: say yes when Claude Code first asks whether you trust the folder (without it, the
+safety guard doesn't load), and sign in to GitHub (`gh auth login`; Claude tells you if it's needed).
 
 ## How it fits together
 
 ```
-graphisual/                    your checkout on main (dev server :3000): sessions start here, read only
-graphisual-work-<slug>/        one git worktree per job, branch work/<slug>, its own dev-server port
+graphisual/                             your checkout on main (dev server :3000): sessions start here, read only
+graphisual/.claude/worktrees/<slug>/    one git worktree per job (gitignored), branch work/<slug>, its own port
 ```
 
 - **`CLAUDE.md`** (repo root): the short brief every session reads.
@@ -42,10 +43,10 @@ graphisual-work-<slug>/        one git worktree per job, branch work/<slug>, its
   copy**: no edits, commits, installs or file-changing commands there (D122). Details, its limits
   and known rough edges: `harness/reference/guard.md`. `bash harness/guard-check.sh` proves it
   against a table of allowed and blocked calls.
-- **`harness/new-work.sh <slug> [small|large]`**: starts a job. Fetches `origin/main`, creates
-  `../graphisual-work-<slug>` on branch `work/<slug>`, installs dependencies, picks a free port (never
-  3000, 3100, 5197 or 5198; saved as `harness-port` in the worktree's own git directory, not in its
-  files) and, for large jobs, scaffolds the records with `harness/job-records.sh`. Nothing the
+- **`harness/new-work.sh <slug>`** starts a job: its worktree, branch, dependencies and port.
+  Sessions then follow the worktree's own copy of the skill, fresh from `origin/main`, even if your
+  checkout is older. **`harness/end-work.mjs`** removes a finished job (clean and merged).
+  `harness/job-records.sh` scaffolds a job's records. Details: `harness/reference/git.md`. Nothing the
   harness writes per run (screenshots, scratch, logs) lands in the repo: it goes to the OS temp
   folder, `${TMPDIR:-/tmp}/graphisual-harness/<worktree-name>/` (D127).
 - **`harness/verify/`**: the checks, run from inside a job worktree: `gate.sh` (lint, unit tests,
@@ -77,28 +78,6 @@ graphisual-work-<slug>/        one git worktree per job, branch work/<slug>, its
   approve, a checkpoint with a preview link after each phase, decisions logged as they come.
 
 If it's unclear which, Claude asks you.
-
-## One-time setup on a computer
-
-- Google Chrome installed (the browser checks drive it).
-- The first session in the repo asks you to trust the folder: accept it, or the permissions and the
-  guard are ignored.
-- Job folders sit beside the repo. So that sessions can open them without asking each time, copy
-  `harness/settings.local.example.json` to `.claude/settings.local.json` (gitignored) yourself (the
-  guard keeps Claude out of your own copy). It adds the repo's parent folder as a working
-  directory. To allow only specific jobs instead, list their folders there, or run
-  `/add-dir ../graphisual-work-<slug>` in the session when Claude asks.
-- **Recommended: protect `main` on GitHub** (Settings → Branches → a branch protection rule or
-  ruleset for `main`: require a pull request, block force pushes and deletion). The guard only
-  stops agents on this computer; branch protection is the real backstop, for everyone.
-- To switch the guard off on your own machine (not recommended), set `"disableAllHooks": true` in
-  `.claude/settings.local.json`.
-
-## Limits of the guard
-
-It is a seatbelt that reads each command before it runs, not a sandbox: it can't see inside
-scripts, aliases or commands built from variables. What it can't see, and its known rough edges,
-are listed in `harness/reference/guard.md`. Branch protection on GitHub (above) covers the rest.
 
 ## Compatibility notes
 

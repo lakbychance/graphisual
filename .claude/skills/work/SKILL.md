@@ -12,10 +12,11 @@ them is plain language plus an everyday analogy. Proceeding is the default; ask 
 
 ## Places
 
-- **Starting checkout** (e.g. `graphisual/`): the owner's own copy on `main`, port 3000. Read only.
-- **Job worktree** `../graphisual-work-<slug>/`, branch `work/<slug>`: all code and records of the
-  job. Start every shell command with `cd <worktree> &&` (or use absolute paths) and tell agents to
-  do the same. The repo holds only files worth committing: scratch, logs and screenshots go to the
+- **Starting checkout** (e.g. `graphisual/`): the owner's own copy on `main`, port 3000. Read only;
+  it may lag `origin/main` (only the owner updates it).
+- **Job worktree** `.claude/worktrees/<slug>/` inside the starting checkout (gitignored), branch
+  `work/<slug>` from `origin/main`: all code and records of the job. Start every shell command with
+  `cd <worktree> &&` (or use absolute paths) and tell agents to do the same. The repo holds only files worth committing: scratch, logs and screenshots go to the
   OS temp folder or the session scratchpad, never the worktree (D127).
 - **Job records** `harness/work/<date>-<slug>/` (committed): `STATUS.md` (the resume card),
   `DECISIONS.md`, and `PLAN.md`. Large jobs always; small jobs only once they span sessions. A small
@@ -48,25 +49,28 @@ them is plain language plus an everyday analogy. Proceeding is the default; ask 
 
 ## 1. Start of a job
 
-1. Read the read set. Once the job's worktree exists, read and run everything from there (it is
-   fresh from `origin/main`; the starting checkout may lag, and only the owner pulls it).
-2. **Resuming?** Run `git worktree list`. For each `work/<slug>` worktree, read only its own
-   `harness/work/<date>-<slug>/STATUS.md` and `DECISIONS.md`, and continue from "Next step". If the
-   owner answered an open question in chat, record it in the job's `DECISIONS.md` first.
+1. **The worktree first.** Resuming? Run `git worktree list`; for each `work/<slug>` worktree read
+   only its own `harness/work/<date>-<slug>/STATUS.md` and `DECISIONS.md` and continue from "Next
+   step" (if the owner answered an open question in chat, record it in `DECISIONS.md` first). A new
+   job: `bash harness/new-work.sh <slug>` (`harness/reference/git.md`); it also removes finished
+   jobs. Then read the read set **from the worktree** and follow its copy of this skill: it is
+   fresh from `origin/main`, the starting checkout may not be. Start its dev server in the
+   background: `bash <worktree>/harness/verify/serve.sh`.
+2. If `new-work.sh` says GitHub is not signed in, tell the owner once, in plain words: signing in
+   is their one step, needed before the pull request. Keep working meanwhile.
 3. **Size the job** (D120). If in doubt, ask the owner which (`harness/reference/asking.md`).
    - **Small** (a bug fix, wording, removing a button): one builder, gate + full smoke, one fresh
      inspector, commit, pull request. Ask the owner only visual choices. No record files: criteria
      live in the briefs and the PR body. If the job will span sessions (e.g. it waits on the owner
      at session end), run `bash <worktree>/harness/job-records.sh <slug> small` and fill the card.
    - **Large** (several tasks, or a new learner-facing feature): `PLAN.md` with phases, tasks and
-     criteria, and a checkpoint after each phase. The plan is the owner's decision: summarise it in
-     plain words and ask "Plan looks right?" before building.
-4. **Make the worktree:** `bash harness/new-work.sh <slug> [small|large]` (`harness/reference/git.md`),
-   then start its dev server in the background: `bash <worktree>/harness/verify/serve.sh`.
-5. **Tell the owner, in one short message:** what you understood (plain words), the size, and how
+     criteria, and a checkpoint after each phase (records: `bash <worktree>/harness/job-records.sh
+     <slug> large`). The plan is the owner's decision: summarise it in plain words and ask "Plan
+     looks right?" before building.
+4. **Tell the owner, in one short message:** what you understood (plain words), the size, and how
    it ends: "When it's ready I'll open a pull request and send you the link. You merge it on
    GitHub; I'm not able to merge it myself."
-6. **Write measurable criteria before building:** what a learner or the owner observes, with
+5. **Write measurable criteria before building:** what a learner or the owner observes, with
    numbers and conditions (graph sizes, screen sizes, counts, limits), the check that proves each,
    and what counts as a rare corner case (e.g. "needs 10+ nodes stacked within one node's width").
    Unmeasurable criteria are why one task once took 8 inspections.
@@ -76,6 +80,7 @@ them is plain language plus an everyday analogy. Proceeding is the default; ask 
 1. **Build.** Spawn one `builder` with: the worktree's absolute path, the task, its criteria
    verbatim, the standing rules and job decisions that bear on it (1–5, quoted), anything earlier
    tasks left for it, and its own scratch subfolder. Never invite tests outside the seven kinds.
+   (Agents carry their own working habits; don't repeat them in briefs.)
 2. **Gate.** The builder reports `harness/verify/gate.sh` green (for UI also smoke and screenshots).
    If not, send it back (a fix round). Three gate failures on one task: it is blocked; tell the
    owner in plain words with a yes/no on how to proceed.
@@ -134,18 +139,11 @@ questions. Say the next phase can start in a fresh session.
 4. Send the owner the PR link and the preview link with the screens to try. **The owner merges it
    on GitHub**; never look for a way around the guard's block on merging. Put the link in the
    resume card.
+5. **Tidy up** once the owner says it is merged: stop the job's dev server, then
+   `node harness/end-work.mjs <slug>` (`harness/reference/git.md`, "Finished jobs").
 
 ## 6. When things go wrong
 
 - The plan turns out wrong: propose the change to the owner as a decision; don't rewrite `PLAN.md`.
 - A landing page breaks: a regression, always fixed before moving on.
 - The guard blocks something: read its reason; ask the owner, never work around it (`reference/guard.md`).
-
-## 7. Habits to quote to agents (the relevant ones)
-
-- Probes under 10 minutes, one page at a time; no `pgrep -f` wait loops. The full smoke (13–17
-  min) is the one long check: in the background, or `--shard 1/2` then `--shard 2/2`.
-- Smoke failing only on page-load timeouts: re-run just those and list them; anything else is real.
-- Restart the dev server after adding a landing page. Never `git stash` (shared by every worktree).
-- Each agent has its own scratch subfolder in the session scratchpad or the OS temp folder, never in
-  the repo; screenshots land in the OS temp folder (`shots.mjs` prints where).

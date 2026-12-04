@@ -16,9 +16,10 @@ Read on demand: when running or changing a check. Run everything from inside a j
   `${TMPDIR:-/tmp}/graphisual-harness/<worktree-name>/shots/<label>/` (printed at start and end).
 - `test-report.mjs`: every test added or removed since the branch left `origin/main`, for the
   inspector to judge against `TESTING.md`.
-- `preview-url.sh [worktree]`: the Vercel preview for the worktree's pushed commit.
+- `preview-url.sh`: the Vercel preview for the worktree's pushed commit.
 
-The browser checks use the installed Google Chrome through `playwright-core` (a dev dependency).
+The browser checks drive Google Chrome through `playwright-core` (a dev dependency); without
+Chrome they download Playwright's headless Chromium once into its cache in the home folder.
 They test `$BASE` if set; else the worktree's own port file, which wins over a stray
 exported `$PORT` so a check never tests another job's server; else `$PORT`; else 3100.
 

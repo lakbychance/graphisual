@@ -1,18 +1,30 @@
 #!/usr/bin/env bash
 # Self-check for harness/guard.mjs: feeds it a table of tool calls and compares allow/block with
 # what each row expects. Builds two throwaway checkouts in a temp folder (never the real ones):
-#   owner/  a checkout on main      (stands in for the owner's own copy)
-#   job/    a worktree on work/selftest (stands in for a job worktree)
+#   owner/                              a checkout on main (stands in for the owner's own copy)
+#   owner/.claude/worktrees/selftest/   a job worktree on work/selftest, nested as new-work.sh makes it
+#   owner/.claude/worktrees/{done,dirty,open}/ and branches work/{gone,unmerged}: jobs for the
+#   end-work rows (done and gone are merged into origin/main; dirty is merged but has a stray file)
 # Usage: bash harness/guard-check.sh      Exit 0 only if every row matches.
 set -uo pipefail
 GUARD="$(cd "$(dirname "$0")" && pwd)/guard.mjs"
 T=$(mktemp -d "${TMPDIR:-/tmp}/guard-check.XXXXXX")
 trap 'rm -rf "$T"' EXIT
-OWNER="$T/owner"; JOB="$T/job"; OUTSIDE="$T/outside"
-G=(git -c user.name=guard-check -c user.email=guard-check@localhost)
-"${G[@]}" init -q "$OWNER" && git -C "$OWNER" symbolic-ref HEAD refs/heads/main && "${G[@]}" -C "$OWNER" commit -q --allow-empty -m init \
-  && "${G[@]}" -C "$OWNER" worktree add -q -b work/selftest "$JOB" >/dev/null 2>&1 && mkdir -p "$OUTSIDE" \
-  || { echo "guard-check: could not build the temp checkouts in $T"; exit 1; }
+OWNER="$T/owner"; JOBS="$OWNER/.claude/worktrees"; JOB="$JOBS/selftest"; OUTSIDE="$T/outside"
+G=(git -c user.name=guard-check -c user.email=guard-check@localhost -C "$OWNER")
+setup() {
+  git init -q "$OWNER" && "${G[@]}" symbolic-ref HEAD refs/heads/main && "${G[@]}" commit -q --allow-empty -m init || return 1
+  "${G[@]}" worktree add -q -b work/selftest "$JOB" 2>/dev/null || return 1
+  for b in done dirty open; do
+    "${G[@]}" worktree add -q -b "work/$b" "$JOBS/$b" 2>/dev/null && "${G[@]}" -C "$JOBS/$b" commit -q --allow-empty -m "$b" || return 1
+  done
+  for b in gone unmerged; do "${G[@]}" update-ref "refs/heads/work/$b" "$("${G[@]}" commit-tree -p main -m "$b" 'main^{tree}')" || return 1; done
+  # origin/main: a merge commit bringing in done, dirty and gone (as a pull request merge would).
+  "${G[@]}" update-ref refs/remotes/origin/main \
+    "$("${G[@]}" commit-tree -p main -p work/done -p work/dirty -p work/gone -m merge 'main^{tree}')" || return 1
+  touch "$JOBS/dirty/stray.txt" && mkdir -p "$OUTSIDE"
+}
+setup || { echo "guard-check: could not build the temp checkouts in $T"; exit 1; }
 
 mismatch=0
 printf '| %-7s | %-7s | %-12s | %-5s | %s\n' expect got tool where "call"
@@ -39,7 +51,7 @@ row allow Bash job   'git add -A'
 row allow Bash job   'git commit -m "Learners can now tidy a graph"'
 row allow Bash job   'git push origin work/selftest'
 row allow Bash job   'git push -u origin work/selftest 2>&1 | tail -3'
-row allow Bash owner 'git -C ../job push origin work/selftest'
+row allow Bash owner 'git -C .claude/worktrees/selftest push origin work/selftest'
 row allow Bash job   'git push origin rework'
 row allow Bash job   'git merge origin/main'
 row allow Bash job   'git checkout -b work/other'
@@ -49,8 +61,8 @@ row allow Bash job   'npx -y pnpm@10.18.1 add -D playwright-core@1.57.0'
 row allow Bash job   'bash harness/verify/gate.sh'
 row allow Bash owner 'git status'
 row allow Bash owner 'git fetch origin main'
-row allow Bash owner 'git worktree add -b work/x ../x origin/main'
-row allow Bash owner 'cd ../job && git commit -am "Learners can now"'
+row allow Bash owner 'git worktree add -b work/x .claude/worktrees/x origin/main'
+row allow Bash owner 'cd .claude/worktrees/selftest && git commit -am "Learners can now"'
 row allow Bash owner 'gh pr create --base main --head work/selftest --title t --body b'
 row allow Edit         job     'src/app.ts'
 row allow Write        outside 'notes.md'
@@ -60,8 +72,8 @@ row block Edit         owner 'src/app.ts'
 row block Write        owner 'harness/STANDING.md'
 row block NotebookEdit owner 'notes.ipynb'
 row block Bash owner 'git commit -m "quick fix"'
-row block Bash job   'cd ../owner && git commit -am "quick fix"'
-row block Bash job   'git -C ../owner add .'
+row block Bash job   'cd ../../.. && git commit -am "quick fix"'
+row block Bash job   'git -C ../../.. add .'
 row block Bash owner 'git pull'
 row block Bash owner 'git checkout -b work/y'
 row block Bash owner 'npx -y pnpm@10.18.1 install'
@@ -112,17 +124,17 @@ row allow Bash owner 'cat package.json | grep version; ls -la; sed -n 1,5p READM
 row allow Bash owner 'git ls-files | xargs grep -l TODO'
 row allow Bash owner 'cp package.json ../outside/ && mkdir -p ../outside/scratch'
 row allow Bash owner 'npx -y pnpm@10.18.1 --filter app list'
-row allow Bash owner 'npx -y pnpm@10.18.1 --dir=../job install'
+row allow Bash owner 'npx -y pnpm@10.18.1 --dir=.claude/worktrees/selftest install'
 row allow Bash job   'echo hi > notes.txt && rm -rf harness/scratch/x'
 row allow Bash job   "sed -i '' s/a/b/ src/app.ts && npx eslint --fix . && npx vitest run -u"
 row block Bash owner 'echo hi > notes.txt'
 row block Bash owner 'echo hi >> src/app.ts'
-row block Bash job   'cd ../owner && echo x > notes.txt'
-row block Bash job   'printf x > ../owner/notes.txt'
+row block Bash job   'cd ../../.. && echo x > notes.txt'
+row block Bash job   'printf x > ../../../notes.txt'
 row block Bash owner 'rm -rf src'
 row block Bash owner 'mv README.md OLD.md'
 row block Bash owner 'cp /etc/hosts .'
-row block Bash job   'cp src/app.ts ../owner/src/app.ts'
+row block Bash job   'cp src/app.ts ../../../src/app.ts'
 row block Bash owner 'touch new.txt'
 row block Bash owner 'mkdir -p src/new'
 row block Bash owner 'ln -s ../job job-link'
@@ -143,12 +155,12 @@ row block Bash job   'gh --repo o/r pr merge 12'
 row block Bash job   'gh pr -R o/r merge 12'
 row block Bash job   "gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: \"x\"}) { clientMutationId } }'"
 row block Bash job   'git update-ref refs/heads/main HEAD'
-row block Bash job   'git --work-tree=../owner checkout -- .'
-row block Bash job   'git --git-dir=../owner/.git commit -m "quick fix"'
-row block Bash job   'GIT_DIR=../owner/.git git reset --soft HEAD'
+row block Bash job   'git --work-tree=../../.. checkout -- .'
+row block Bash job   'git --git-dir=../../../.git commit -m "quick fix"'
+row block Bash job   'GIT_DIR=../../../.git git reset --soft HEAD'
 row block Bash job   'echo work/selftest | xargs git push origin'
 row block Bash owner 'npx -y pnpm@10.18.1 --filter app add lodash'
-row block Bash job   'npx -y pnpm@10.18.1 --dir=../owner install'
+row block Bash job   'npx -y pnpm@10.18.1 --dir=../../.. install'
 row allow Bash job   'git update-ref refs/heads/work/selftest HEAD'
 row allow Bash job   'gh --repo o/r pr view 12'
 
@@ -156,6 +168,31 @@ row allow Bash job   'gh --repo o/r pr view 12'
 row allow Bash job   $'git commit -F - <<\'EOF\'\ngit push origin main\nEOF'
 row allow Bash job   $'git commit -m "$(cat <<\'EOF\'\nSay "hi" first\ngit push origin main\nEOF\n)"'
 row block Bash job   $'git commit -F - <<\'EOF\'\nmessage\nEOF\ngit push origin main'
+
+# --- H.4: job worktrees nested in the owner's copy (.claude/worktrees/<slug>) are judged by their own
+# branch; a finished job (clean, merged) may be removed by hand, nothing else.
+row allow Bash owner 'echo hi > .claude/worktrees/selftest/notes.txt'
+row allow Edit owner '.claude/worktrees/selftest/src/app.ts'
+row block Edit owner '.claude/worktrees/new/src/app.ts'
+row block Bash owner 'echo hi > .claude/worktrees/notes.txt'
+row allow Bash owner 'git worktree remove .claude/worktrees/done'
+row allow Bash job   'git worktree remove ../done'
+row block Bash owner 'git worktree remove --force .claude/worktrees/done'
+row block Bash owner 'git worktree remove .claude/worktrees/dirty'
+row block Bash owner 'git worktree remove .claude/worktrees/open'
+row block Bash owner 'git worktree remove .claude/worktrees/selftest'
+row block Bash owner 'git worktree remove ../outside'
+row allow Bash owner 'git branch -D work/gone'
+row allow Bash owner 'git branch -d work/gone'
+row block Bash owner 'git branch -D work/done'
+row block Bash owner 'git branch -D work/unmerged'
+row block Bash owner 'git branch -D --force work/gone'
+row block Bash owner 'git branch -D main'
+row block Bash owner 'rm -rf .claude/worktrees/open'
+row block Bash owner 'mv .claude/worktrees/selftest ../outside/x'
+row allow Bash owner 'npx -y pnpm@10.18.1 --dir .claude/worktrees/selftest lint --fix'
+row block Bash owner 'npx -y pnpm@10.18.1 --dir . lint --fix'
+row block Bash job   'rm -rf ../done'
 
 echo
 if [ $mismatch -eq 0 ]; then echo "guard-check: all rows match"; else echo "guard-check: MISMATCHES above"; fi

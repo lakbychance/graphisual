@@ -4,19 +4,15 @@ Read on demand: when starting or resuming a job, committing, pushing or opening 
 
 ## Starting a job
 
-`bash harness/new-work.sh <slug> [small|large]` fetches `origin/main`, creates
-`../graphisual-work-<slug>` on a new branch `work/<slug>`, installs dependencies, picks a free
-dev-server port (never 3000, 3100, 5197 or 5198; saved as `harness-port` in the worktree's own git
-directory, not its files) and, for large jobs, runs `harness/job-records.sh` to scaffold
-`harness/work/<date>-<slug>/` (`STATUS.md`, `DECISIONS.md`, `PLAN.md`). A small job gets records
-only if it will span sessions: `bash <worktree>/harness/job-records.sh <slug> small`. It never
-changes the checkout it is run from.
+`bash harness/new-work.sh <slug>` makes the job's worktree `.claude/worktrees/<slug>` (gitignored,
+inside the starting checkout, so the session needs no extra folders) on `work/<slug>` from
+`origin/main`, with dependencies and its own port; it prints what it made and what's next. Records
+come once the job is sized: `bash <worktree>/harness/job-records.sh <slug> <small|large>` scaffolds
+`harness/work/<date>-<slug>/` (`STATUS.md`, `DECISIONS.md`, and `PLAN.md` for large).
 
 - Shells (yours and your agents') start in the starting checkout and reset between commands, so
-  `../graphisual-work-<slug>/…` and absolute paths both work. Start every command with
+  `.claude/worktrees/<slug>/…` and absolute paths both work. Start every command with
   `cd <worktree> &&`, or use absolute worktree paths.
-- If the session can't open files in the worktree, ask the owner to run `/add-dir <path>`, or to
-  set up the local settings once (`harness/README.md`, "One-time setup").
 - Resuming: `git worktree list`; each `work/<slug>` worktree has its own
   `harness/work/<date>-<slug>/STATUS.md` (a small job without one: read its branch's commits and
   the PR, if any). Every worktree also holds other jobs' finished folders and
@@ -41,6 +37,13 @@ If another job merged the same numbers first, renumber yours before the pull req
 ## The pull request
 
 `gh pr create --base main --head work/<slug> --title "<what a learner can now do>" --body-file <scratch file>`
-(body: `harness/reference/asking.md`). The owner merges it on GitHub; agents can't. After the
-merge the owner removes the worktree (`git worktree remove ../graphisual-work-<slug>`) when they
-like; agents can't remove worktrees.
+(body: `harness/reference/asking.md`). The owner merges it on GitHub; agents can't.
+
+## Finished jobs
+
+`node harness/end-work.mjs [slug]` removes a job's worktree and local branch once the worktree is
+clean (no changed or untracked files) and the job is merged into `origin/main`: by a merge commit,
+or by a squash or rebase merge of its pull request at the branch's last commit (checked with `gh`).
+It keeps a job whose dev server still answers. With no slug it tidies every finished job;
+`new-work.sh` runs it that way. The guard allows the same `git worktree remove <worktree>` and
+`git branch -D work/<slug>` by hand only in that case.

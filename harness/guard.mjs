@@ -12,13 +12,16 @@
 //    rm/rmdir/mv/cp/touch/mkdir/ln, `sed -i`, `perl -i`, tee, `--fix`, `--write`, and test
 //    snapshot updates (`-u`/`--update`).
 //  - Work in progress: no force/delete/mirror/bulk pushes, `reset --hard`, `clean -f`, branch
-//    delete/force/rename, worktree remove/prune, or stash (the stash list is shared by every
-//    worktree, so one job's stash can land in the owner's copy; only `stash list/show` pass).
+//    delete/force/rename, worktree remove/prune, rm/mv of a whole worktree, or stash (the stash
+//    list is shared by every worktree, so one job's stash can land in the owner's copy; only
+//    `stash list/show` pass). One exception: a finished job (clean, merged; see end-work.mjs) may
+//    be removed with `git worktree remove <it>` and `git branch -d|-D work/<slug>`.
 //  - Pushes: only `git push origin work/<slug>` (and `git push origin rework`, the 2026-11 job).
 //  - Merging pull requests: the owner does it on GitHub (`gh pr merge` and the merge APIs are blocked).
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { notMerged, unfinishedWorktree, worktrees } from "./end-work.mjs";
 
 const ASK = "Ask the owner if this is really needed.";
 const MAIN = new Set(["main", "master"]);
@@ -33,7 +36,7 @@ const PM_WRITES = new Set([
   "remove", "rm", "un", "uninstall", "unlink", "up", "update", "upgrade",
 ]);
 // Package-manager options that take a value as the next word.
-const PM_VALUE_OPTS = new Set(["-C", "--dir", "--prefix", "--filter", "-F", "--workspace", "-w", "--reporter"]);
+const PM_VALUE_OPTS = new Set(["--filter", "-F", "--workspace", "-w", "--reporter"]);
 // Shell commands that change every file they name, and those that change only their last operand.
 const WRITES_ALL = new Set(["rm", "rmdir", "mv", "touch", "mkdir", "tee"]);
 const WRITES_LAST = new Set(["cp", "ln"]);
@@ -42,18 +45,20 @@ const PUSH_REF = /^(work\/[A-Za-z0-9][A-Za-z0-9._-]*|rework)$/;
 class Blocked extends Error {}
 const block = (why) => { throw new Blocked(`Blocked by the guard: ${why}. ${ASK}`); };
 
+const branches = new Map();
 /** Branch checked out in the git checkout containing `p` (nearest existing folder), or null. */
 function branchAt(p) {
   let d = path.resolve(p);
   while (!existsSync(d) && path.dirname(d) !== d) d = path.dirname(d);
   if (existsSync(d) && !statSync(d).isDirectory()) d = path.dirname(d);
-  try {
-    return execFileSync("git", ["-C", d, "symbolic-ref", "--short", "-q", "HEAD"], {
-      encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
-    }).trim() || null;
-  } catch {
-    return null;
+  if (!branches.has(d)) {
+    let b = null;
+    try {
+      b = execFileSync("git", ["-C", d, "symbolic-ref", "--short", "-q", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || null;
+    } catch {}
+    branches.set(d, b);
   }
+  return branches.get(d);
 }
 const onMain = (p) => MAIN.has(branchAt(p) ?? "");
 
@@ -172,7 +177,6 @@ function checkGit(args, cwd, env) {
   const sub = args[i];
   const rest = args.slice(i + 1);
   if (!sub) return;
-  const branch = branchAt(dir);
   const has = (re) => rest.some((w) => re.test(w));
 
   if (sub === "push") {
@@ -196,15 +200,25 @@ function checkGit(args, cwd, env) {
   if (sub === "reset" && rest.includes("--hard")) block("'git reset --hard' throws away uncommitted work");
   if (sub === "clean" && has(/^--force$|^-[A-Za-z]*f[A-Za-z]*$/)) block("'git clean -f' deletes files for good");
   if (sub === "branch" && has(/^--(delete|force|move)$|^-[A-Za-z]*[dDfmM][A-Za-z]*$/)) {
-    block("deleting, forcing or renaming branches is not allowed");
+    // The one exception: deleting a finished job's branch (merged, and no worktree has it).
+    const names = rest.filter((w) => !w.startsWith("-"));
+    if (!names.length || !rest.every((w) => /^(-d|-D|--delete)$/.test(w) || !w.startsWith("-"))) {
+      block("deleting, forcing or renaming branches is not allowed");
+    }
+    const why = names.map((b) => (worktrees(dir).some((w) => w.branch === b) ? `${b} is still checked out in a worktree` : notMerged(dir, b))).find(Boolean);
+    if (why) block(`deleting a branch is allowed only for a finished job (harness/end-work.mjs): ${why}`);
   }
-  if (sub === "worktree" && ["remove", "prune"].includes(rest[0])) block("removing worktrees is not allowed (the owner removes old job folders)");
+  if (sub === "worktree" && rest[0] === "prune") block("pruning worktrees is not allowed");
+  if (sub === "worktree" && rest[0] === "remove") {
+    const pos = rest.slice(1).filter((w) => !w.startsWith("-"));
+    const why = rest.length !== 2 || pos.length !== 1 ? "only 'git worktree remove <job worktree>', without options" : unfinishedWorktree(resolveIn(dir, pos[0]));
+    if (why) block(`removing a worktree is allowed only for a finished job (harness/end-work.mjs): ${why}`);
+  }
   if (sub === "stash" && !["list", "show"].includes(rest[0])) {
     block("git stash is not allowed: every worktree shares one stash list with the owner's copy (commit to the job branch, or save a patch in your scratch folder)");
   }
-  if (sub === "merge" && branch && MAIN.has(branch)) block("merging into main happens only when the owner merges the pull request on GitHub");
-  if (branch && MAIN.has(branch) && GIT_WRITES.has(sub)) {
-    block(`'git ${sub}' here would change the owner's own copy (${dir} is on ${branch}); work in the job's worktree (harness/new-work.sh)`);
+  if (GIT_WRITES.has(sub) && onMain(dir)) {
+    block(`'git ${sub}' here would change the owner's own copy (${dir} is on main; merges into main happen only on GitHub); work in the job's worktree (harness/new-work.sh)`);
   }
 }
 
@@ -217,14 +231,14 @@ function checkGh(args) {
     pos.push(args[i]);
   }
   if (pos[0] === "pr" && pos[1] === "merge") block("only the owner merges pull requests, on GitHub");
-  if (pos[0] === "api" && args.some((w) => /(^|\/)(merges|pulls\/\d+\/merge)(\/|\?|$)/.test(w))) block("only the owner merges pull requests, on GitHub");
-  if (pos[0] === "api" && args.some((w) => /mergePullRequest|enablePullRequestAutoMerge/.test(w))) block("only the owner merges pull requests, on GitHub");
+  if (pos[0] === "api" && args.some((w) => /(^|\/)(merges|pulls\/\d+\/merge)(\/|\?|$)|mergePullRequest|enablePullRequestAutoMerge/.test(w))) block("only the owner merges pull requests, on GitHub");
   if (pos[0] === "repo" && pos[1] === "delete") block("deleting the repository is not allowed");
 }
 
+/** Package-manager calls: refuses dependency/build changes on main; returns { dir, sub, after } or null. */
 function checkPackageManager(words, cwd) {
   const at = words.findIndex((w) => /^(pnpm|npm|yarn)(@[^\s]*)?$/.test(path.basename(w)));
-  if (at < 0) return;
+  if (at < 0) return null;
   let dir = cwd, sub, subAt = -1;
   for (let i = at + 1; i < words.length; i++) {
     const w = words[i];
@@ -235,13 +249,16 @@ function checkPackageManager(words, cwd) {
     if (w.startsWith("-")) continue;
     sub = w; subAt = i; break;
   }
-  if (!sub) return;
-  if (PM_WRITES.has(sub) && onMain(dir)) refuseOwnerCopy(`'${sub}'`, dir);
-  const after = words.slice(subAt + 1);
-  if (/^test(:|$)/.test(sub) && after.some((w) => w === "-u" || w === "--update") && onMain(dir)) {
-    refuseOwnerCopy("updating test snapshots", dir);
-  }
-  if (after.some((w) => w === "--fix" || w === "--write") && onMain(dir)) refuseOwnerCopy("rewriting files (--fix/--write)", dir);
+  if (sub && PM_WRITES.has(sub) && onMain(dir)) refuseOwnerCopy(`'${sub}'`, dir);
+  return { dir, sub, after: words.slice(subAt + 1) };
+}
+
+/** Tools that rewrite files in place (--fix, --write, snapshot updates), aimed at `dir`. */
+function checkRewrites(words, dir, pm) {
+  if (words.some((w) => w === "--fix" || w === "--write") && onMain(dir)) refuseOwnerCopy("rewriting files (--fix/--write)", dir);
+  const vt = words.findIndex((w) => path.basename(w) === "vitest");
+  const testArgs = vt >= 0 ? words.slice(vt + 1) : /^test(:|$)/.test(pm?.sub ?? "") ? pm.after : [];
+  if (testArgs.some((w) => w === "-u" || w === "--update") && onMain(dir)) refuseOwnerCopy("updating test snapshots", dir);
 }
 
 /** Shell commands that change files: refused when what they change is in a checkout on main. */
@@ -261,11 +278,11 @@ function checkFileWrites(head, args, here, writes) {
   for (const t of targets) {
     const abs = resolveIn(here, t);
     if (onMain(abs)) refuseOwnerCopy(`'${head}'`, abs);
+    // A linked worktree's root holds a .git file: deleting or moving it skips end-work's checks.
+    if (["rm", "rmdir", "mv"].includes(head) && existsSync(path.join(abs, ".git")) && statSync(path.join(abs, ".git")).isFile()) {
+      block(`'${head}' on a whole worktree (${abs}) is not allowed; finished jobs are removed by harness/end-work.mjs`);
+    }
   }
-  if (args.some((w) => w === "--fix" || w === "--write") && onMain(here)) refuseOwnerCopy("rewriting files (--fix/--write)", here);
-  const vt = args.findIndex((w) => path.basename(w) === "vitest");
-  const testArgs = head === "vitest" ? args : vt >= 0 ? args.slice(vt + 1) : [];
-  if (testArgs.some((w) => w === "-u" || w === "--update") && onMain(here)) refuseOwnerCopy("updating test snapshots", here);
 }
 
 function checkSegment(raw, here, depth) {
@@ -273,6 +290,8 @@ function checkSegment(raw, here, depth) {
   const head = words[0] ? path.basename(words[0]) : "";
   const args = words.slice(1);
   checkFileWrites(head, args, here, writes);
+  const pm = checkPackageManager(words, here);
+  checkRewrites(words, pm?.dir ?? here, pm);
   if (!head) return here;
   if (head === "cd" || head === "pushd") return resolveIn(here, args[0] ?? process.env.HOME ?? here);
   if (["bash", "sh", "zsh"].includes(head) && args.includes("-c") && depth < 3) { checkBash(args[args.indexOf("-c") + 1] ?? "", here, depth + 1); return here; }
@@ -288,7 +307,6 @@ function checkSegment(raw, here, depth) {
   }
   if (head === "git") checkGit(args, here, env);
   else if (head === "gh") checkGh(args);
-  checkPackageManager(words, here);
   return here;
 }
 
@@ -300,10 +318,7 @@ function checkBash(command, cwd, depth = 0) {
 function checkEdit(file, cwd) {
   if (!file) return;
   const abs = resolveIn(cwd, file);
-  const branch = branchAt(path.dirname(abs));
-  if (branch && MAIN.has(branch)) {
-    block(`${abs} is in a checkout on ${branch}, the owner's own copy; edit the job's worktree instead (harness/new-work.sh)`);
-  }
+  if (onMain(path.dirname(abs))) block(`${abs} is in a checkout on main, the owner's own copy; edit the job's worktree instead (harness/new-work.sh)`);
 }
 
 let input = {};

@@ -66,4 +66,5 @@ start; never break one silently (ask the owner, then replace the line). Full his
 - `BACKLOG.md` holds no items; it is a template, and an item starts only when the owner asks (D124).
 - Harness docs say nothing about how the owner reviews; plain language plus an everyday analogy stays (D125).
 - Lean context: this digest, job-local decisions, resume cards, capped reports, fresh agents after two fix rounds, inspection budget (D126).
-- The repo holds only check-in files (plus essential ignored ones like `.claude/settings.local.json`); harness output goes to the OS temp folder (D127).
+- The repo holds only check-in files (plus essential ignored ones: job worktrees in `.claude/worktrees/`); harness output goes to the OS temp folder (D127).
+- No manual steps for the owner beyond signing in to GitHub and merging pull requests: the harness sets up, falls back and cleans up by itself (D128).

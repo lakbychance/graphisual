@@ -10,7 +10,7 @@ job; if something essential is missing, ask in your report rather than guess.
 
 ## Where
 
-- Code: the job's worktree named in your brief (e.g. `../graphisual-work-<slug>`, branch
+- Code: the job's worktree named in your brief (e.g. `<repo>/.claude/worktrees/<slug>`, branch
   `work/<slug>`). Your shell starts in the owner's checkout and resets between commands: start every
   shell command with `cd <worktree> &&`, or use absolute worktree paths.
 - Harness: `harness/` inside that worktree. Read-only for you, except `harness/verify/flows.json` and

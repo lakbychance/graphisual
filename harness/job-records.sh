@@ -3,8 +3,8 @@
 #   harness/work/<date>-<slug>/STATUS.md     the resume card a new session continues from
 #   harness/work/<date>-<slug>/DECISIONS.md  the job's own decisions
 #   harness/work/<date>-<slug>/PLAN.md       large jobs only
-# These are real, committed files. new-work.sh runs this for large jobs; a small job runs it only
-# once it will span more than one session.
+# These are real, committed files. Run it from the worktree once the job is sized: always for a large
+# job; for a small job only once it will span more than one session.
 # Usage: bash <worktree>/harness/job-records.sh <slug> [small|large]
 set -euo pipefail
 slug=${1:-}; size=${2:-small}
@@ -19,7 +19,6 @@ existing=$(ls -d "$APP"/harness/work/*-"$slug" 2>/dev/null | head -1 || true)
 
 base=$(git -C "$APP" merge-base origin/main HEAD 2>/dev/null || git -C "$APP" rev-parse HEAD)
 base=$(git -C "$APP" rev-parse --short "$base")
-port=$(cat "$(git -C "$APP" rev-parse --absolute-git-dir)/harness-port" 2>/dev/null || echo 3100)
 date=$(date +%Y-%m-%d)
 JOB="harness/work/$date-$slug"
 mkdir -p "$APP/$JOB"
@@ -37,8 +36,7 @@ Resume card: a new session resumes from this file and DECISIONS.md alone. Keep i
 roll older log rows into the "Earlier" line.
 
 - **Goal:** (one or two plain sentences, in the owner's words where possible)
-- **Size:** $size. Started $date from origin/main @ $base. Branch \`$BRANCH\`, worktree
-  \`../$(basename "$APP")\`, dev server port $port.
+- **Size:** $size. Started $date from origin/main @ $base on branch \`$BRANCH\`.
 - **Current task:** (id and name)
 $criteria
 - **Next step:** (the very next action, e.g. "spawn a fresh inspector for 1.2")

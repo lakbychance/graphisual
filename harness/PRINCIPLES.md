@@ -35,7 +35,7 @@ predicting, and running the algorithm yourself with feedback (TRAKLA2, OpenDSA, 
   no theme-scoped selectors, and one theme's details never leak into another.
 - The owner prefers **restraint over skeuomorphic depth**. "More dimensions isn't necessary." Natural,
   not ornamental.
-- When the owner reviews UI, it is **in the app as a dev-only route** (patterns: `/theme-playground`
+- UI options for a decision are built **in the app as a dev-only route** (patterns: `/theme-playground`
   in `src/App.tsx`, and `/rework-lab`, shown on previews only through the `__REWORK_LAB__` build
   flag from `VERCEL_ENV`), using real components and themes — **not** a Claude artifact, not static
   mock-ups. Variants must be live and working. Static restyles of the same layout don't count as

@@ -1,6 +1,7 @@
-// Shared headless-Chrome helpers for smoke.mjs and shots.mjs (uses the installed Google Chrome).
+// Shared headless-browser helpers for smoke.mjs and shots.mjs (Google Chrome, else Playwright's Chromium).
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -57,8 +58,23 @@ export async function assertServerUp() {
   }
 }
 
+/**
+ * Headless Google Chrome when it is installed; otherwise Playwright's own headless Chromium, which
+ * the first run downloads once into Playwright's cache in the user's home folder (not the repo).
+ */
 export async function launch() {
-  return chromium.launch({ channel: "chrome", headless: true });
+  try {
+    return await chromium.launch({ channel: "chrome", headless: true });
+  } catch {
+    try {
+      return await chromium.launch({ headless: true });
+    } catch {
+      console.log("Google Chrome not found: downloading Playwright's headless Chromium (once; it is cached outside the repo)…");
+      const cli = path.join(path.dirname(createRequire(import.meta.url).resolve("playwright-core/package.json")), "cli.js");
+      execFileSync(process.execPath, [cli, "install", "--only-shell", "chromium"], { stdio: "inherit" });
+      return chromium.launch({ headless: true });
+    }
+  }
 }
 
 /**
