@@ -6,7 +6,8 @@ Read on demand: when starting or resuming a job, committing, pushing or opening 
 
 `bash harness/new-work.sh <slug>` makes the job's worktree `.claude/worktrees/<slug>` (gitignored,
 inside the starting checkout, so the session needs no extra folders) on `work/<slug>` from
-`origin/main`, with dependencies and its own port; it prints what it made and what's next. Records
+`origin/main`, with dependencies and its own port; it prints what it made and what's next. First
+it tidies finished jobs and brings the owner's copy up to date (below). Records
 come once the job is sized: `bash <worktree>/harness/job-records.sh <slug> <small|large>` scaffolds
 `harness/work/<date>-<slug>/` (`STATUS.md`, `DECISIONS.md`, and `PLAN.md` for large).
 
@@ -47,3 +48,15 @@ or by a squash or rebase merge of its pull request at the branch's last commit (
 It keeps a job whose dev server still answers. With no slug it tidies every finished job;
 `new-work.sh` runs it that way. The guard allows the same `git worktree remove <worktree>` and
 `git branch -D work/<slug>` by hand only in that case.
+
+## The owner's copy (D130)
+
+Every `end-work.mjs` run (so every job start, and every tidy-up) ends by fetching and then
+fast-forwarding the owner's copy with `git merge --ff-only --no-overwrite-ignore origin/main`, only
+when the fetch worked and the copy is on `main`, has no staged, unstaged or untracked files
+(ignored ones don't count) and is strictly behind `origin/main`. Otherwise (local changes, ahead,
+diverged, another branch, no network, or an ignored local file that GitHub's main now tracks) it
+leaves the copy untouched and prints one plain line saying why: pass that on to the owner once.
+If the fast-forward changed `package.json` or `pnpm-lock.yaml`, it then runs
+`npx -y pnpm@10.18.1 install --frozen-lockfile` there so the owner's dev server keeps working
+(D132). The guard allows those two commands by hand in exactly those cases, nothing else.

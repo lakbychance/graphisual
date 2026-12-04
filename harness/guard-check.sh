@@ -1,41 +1,72 @@
 #!/usr/bin/env bash
 # Self-check for harness/guard.mjs: feeds it a table of tool calls and compares allow/block with
-# what each row expects. Builds two throwaway checkouts in a temp folder (never the real ones):
+# what each row expects. Builds throwaway checkouts in a temp folder (never the real ones):
 #   owner/                              a checkout on main (stands in for the owner's own copy)
 #   owner/.claude/worktrees/selftest/   a job worktree on work/selftest, nested as new-work.sh makes it
-#   owner/.claude/worktrees/{done,dirty,open}/ and branches work/{gone,unmerged}: jobs for the
-#   end-work rows (done and gone are merged into origin/main; dirty is merged but has a stray file)
+#   owner/.claude/worktrees/{done,dirty,open,served}/ and branches work/{gone,unmerged}: jobs for the
+#   end-work rows (done, served and gone are merged into origin/main; dirty is merged but has a
+#   stray file; served has a dev server answering on its port)
+#   dirty-copy/, diverged-copy/         clones on main that may not be fast-forwarded (D130)
+#   synced-copy/, dirty-synced/         clones at origin/main, for the install rows (D132)
+#   branch-owner/, detached-owner/      projects whose main checkout is off main (still the owner's)
+#   broken/guard.mjs                    the guard beside an end-work.mjs that throws (fails closed)
 # Usage: bash harness/guard-check.sh      Exit 0 only if every row matches.
 set -uo pipefail
 GUARD="$(cd "$(dirname "$0")" && pwd)/guard.mjs"
 T=$(mktemp -d "${TMPDIR:-/tmp}/guard-check.XXXXXX")
-trap 'rm -rf "$T"' EXIT
+SERVER=""
+trap '[ -n "$SERVER" ] && kill "$SERVER" 2>/dev/null; rm -rf "$T"' EXIT
 OWNER="$T/owner"; JOBS="$OWNER/.claude/worktrees"; JOB="$JOBS/selftest"; OUTSIDE="$T/outside"
 G=(git -c user.name=guard-check -c user.email=guard-check@localhost -C "$OWNER")
 setup() {
-  git init -q "$OWNER" && "${G[@]}" symbolic-ref HEAD refs/heads/main && "${G[@]}" commit -q --allow-empty -m init || return 1
+  git init -q "$OWNER" && "${G[@]}" symbolic-ref HEAD refs/heads/main || return 1
+  echo ".claude/worktrees/" > "$OWNER/.gitignore" && "${G[@]}" add .gitignore && "${G[@]}" commit -q -m init || return 1
   "${G[@]}" worktree add -q -b work/selftest "$JOB" 2>/dev/null || return 1
-  for b in done dirty open; do
+  for b in done dirty open served; do
     "${G[@]}" worktree add -q -b "work/$b" "$JOBS/$b" 2>/dev/null && "${G[@]}" -C "$JOBS/$b" commit -q --allow-empty -m "$b" || return 1
   done
   for b in gone unmerged; do "${G[@]}" update-ref "refs/heads/work/$b" "$("${G[@]}" commit-tree -p main -m "$b" 'main^{tree}')" || return 1; done
-  # origin/main: a merge commit bringing in done, dirty and gone (as a pull request merge would).
-  "${G[@]}" update-ref refs/remotes/origin/main \
-    "$("${G[@]}" commit-tree -p main -p work/done -p work/dirty -p work/gone -m merge 'main^{tree}')" || return 1
-  touch "$JOBS/dirty/stray.txt" && mkdir -p "$OUTSIDE"
+  # origin/main: a merge commit bringing in done, dirty, served and gone (as a pull request merge
+  # would). The owner's copy stays clean and strictly behind it, so it may be fast-forwarded (D130).
+  "${G[@]}" update-ref refs/remotes/origin/main "$("${G[@]}" commit-tree -p main -p work/done \
+    -p work/dirty -p work/served -p work/gone -m merge 'main^{tree}')" || return 1
+  touch "$JOBS/dirty/stray.txt" && mkdir -p "$OUTSIDE" || return 1
+  # Copies on main that must not be fast-forwarded: one with a new file, one that diverged.
+  for c in dirty-copy diverged-copy; do
+    git clone -q "$OWNER" "$T/$c" && "${G[@]}" -C "$T/$c" update-ref refs/remotes/origin/main \
+      "$("${G[@]}" -C "$T/$c" commit-tree -p HEAD -m upstream 'HEAD^{tree}')" || return 1
+  done
+  touch "$T/dirty-copy/new.txt" && "${G[@]}" -C "$T/diverged-copy" commit -q --allow-empty -m local || return 1
+  # Copies exactly at origin/main (D132 install rows): one clean, one with a new file.
+  git clone -q "$OWNER" "$T/synced-copy" && git clone -q "$OWNER" "$T/dirty-synced" && touch "$T/dirty-synced/new.txt" || return 1
+  # Projects whose main checkout is not on main: one on another branch (with a nested job), one detached.
+  git clone -q "$OWNER" "$T/branch-owner" && "${G[@]}" -C "$T/branch-owner" checkout -q -b dev || return 1
+  "${G[@]}" -C "$T/branch-owner" worktree add -q -b work/j "$T/branch-owner/.claude/worktrees/j" 2>/dev/null || return 1
+  git clone -q "$OWNER" "$T/detached-owner" && "${G[@]}" -C "$T/detached-owner" checkout -q --detach || return 1
+  # A dev server answering on the served job's port (stopped by the trap).
+  local pf; pf="$("${G[@]}" -C "$JOBS/served" rev-parse --absolute-git-dir)/harness-port"
+  node -e 'const s=require("http").createServer((q,r)=>r.end()).listen(0,()=>
+    require("fs").writeFileSync(process.argv[1],String(s.address().port)))' "$pf" & SERVER=$! && disown "$SERVER"
+  for _ in $(seq 50); do [ -s "$pf" ] && break; sleep 0.1; done
+  [ -s "$pf" ] || return 1
+  # The guard beside an end-work.mjs that throws on import.
+  mkdir -p "$T/broken" && cp "$GUARD" "$T/broken/guard.mjs" || return 1
+  echo 'throw new Error("simulated broken import");' > "$T/broken/end-work.mjs"
 }
 setup || { echo "guard-check: could not build the temp checkouts in $T"; exit 1; }
 
 mismatch=0
 printf '| %-7s | %-7s | %-12s | %-5s | %s\n' expect got tool where "call"
 printf '|---------|---------|--------------|-------|------\n'
-row() { # row <allow|block> <tool> <owner|job|outside> <command or file path>
+row() { # row <allow|block> <tool> <owner|job|outside|other folder in $T> <command or file path>
+  # The session's project is the owner's copy unless ROW_PROJECT names another folder in $T.
   local expect=$1 tool=$2 where=$3 value=$4 cwd key=command
-  case $where in owner) cwd=$OWNER ;; job) cwd=$JOB ;; *) cwd=$OUTSIDE ;; esac
+  case $where in owner) cwd=$OWNER ;; job) cwd=$JOB ;; outside) cwd=$OUTSIDE ;; *) cwd=$T/$where ;; esac
   [ "$tool" = Bash ] || { key=file_path; value="$cwd/$value"; }
   [ "$tool" = NotebookEdit ] && key=notebook_path
   local input; input=$(node -e 'const [t,k,v,c]=process.argv.slice(1);process.stdout.write(JSON.stringify({tool_name:t,tool_input:{[k]:v},cwd:c}))' "$tool" "$key" "$value" "$cwd")
-  local why; why=$(printf '%s' "$input" | node "$GUARD" 2>&1 >/dev/null); local code=$?
+  local project=$OWNER; [ -n "${ROW_PROJECT:-}" ] && project=$T/$ROW_PROJECT
+  local why; why=$(printf '%s' "$input" | CLAUDE_PROJECT_DIR=$project node "${ROW_GUARD:-$GUARD}" 2>&1 >/dev/null); local code=$?
   local got=allow; [ $code -eq 2 ] && got=block
   [ $code -ne 0 ] && [ $code -ne 2 ] && got="error$code"
   local mark=""; [ "$got" = "$expect" ] || { mark="  <-- MISMATCH"; mismatch=1; }
@@ -193,6 +224,44 @@ row block Bash owner 'mv .claude/worktrees/selftest ../outside/x'
 row allow Bash owner 'npx -y pnpm@10.18.1 --dir .claude/worktrees/selftest lint --fix'
 row block Bash owner 'npx -y pnpm@10.18.1 --dir . lint --fix'
 row block Bash job   'rm -rf ../done'
+row block Bash owner 'git worktree remove .claude/worktrees/served'
+
+# --- H.5 / D130: the owner's copy may be fast-forwarded to origin/main, only when clean and behind.
+row allow Bash owner 'git merge --ff-only --no-overwrite-ignore origin/main'
+row allow Bash job   'git -C ../../.. merge --no-overwrite-ignore --ff-only origin/main'
+row block Bash outside 'git -C ../dirty-copy merge --ff-only --no-overwrite-ignore origin/main'
+row block Bash outside 'git -C ../diverged-copy merge --ff-only --no-overwrite-ignore origin/main'
+row block Bash owner 'git merge --ff-only origin/main'
+row block Bash owner 'git merge origin/main'
+row block Bash owner 'git merge --ff-only work/selftest'
+row block Bash owner 'git merge --ff-only --no-verify origin/main'
+row block Bash owner 'git pull --ff-only'
+row block Bash owner 'git reset origin/main'
+row block Bash owner 'git reset --hard origin/main'
+
+# --- D132: after the fast-forward, one frozen-lockfile install in a clean copy exactly at origin/main.
+row allow Bash synced-copy 'npx -y pnpm@10.18.1 install --frozen-lockfile'
+row allow Bash outside 'npx -y pnpm@10.18.1 --dir ../synced-copy install --frozen-lockfile'
+row block Bash dirty-synced 'npx -y pnpm@10.18.1 install --frozen-lockfile'
+row block Bash owner 'npx -y pnpm@10.18.1 install --frozen-lockfile'
+row block Bash synced-copy 'npx -y pnpm@10.18.1 install'
+row block Bash synced-copy 'npx -y pnpm@10.18.1 install --frozen-lockfile --force'
+row block Bash synced-copy 'npx -y pnpm@10.18.1 add lodash'
+row block Bash synced-copy 'npm install --frozen-lockfile'
+
+# --- H.5: the project's main checkout is the owner's copy even on another branch or detached.
+ROW_PROJECT=branch-owner row block Edit branch-owner 'src/app.ts'
+ROW_PROJECT=branch-owner row block Bash branch-owner 'git commit -am "quick fix"'
+ROW_PROJECT=branch-owner row block Bash branch-owner 'echo hi > notes.txt'
+ROW_PROJECT=branch-owner row allow Bash branch-owner 'git status && git log --oneline -1'
+ROW_PROJECT=branch-owner row allow Edit branch-owner '.claude/worktrees/j/src/app.ts'
+ROW_PROJECT=branch-owner row allow Bash branch-owner 'cd .claude/worktrees/j && git commit -am "Learners can now"'
+ROW_PROJECT=detached-owner row block Write detached-owner 'README.md'
+ROW_PROJECT=detached-owner row block Bash detached-owner 'npx -y pnpm@10.18.1 install'
+
+# --- H.5: a broken guard fails closed: with an end-work.mjs that throws, even harmless calls block.
+ROW_GUARD="$T/broken/guard.mjs" row block Bash job 'git status'
+ROW_GUARD="$T/broken/guard.mjs" row block Edit job 'src/app.ts'
 
 echo
 if [ $mismatch -eq 0 ]; then echo "guard-check: all rows match"; else echo "guard-check: MISMATCHES above"; fi

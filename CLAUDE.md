@@ -27,8 +27,8 @@ version). The checks are in `harness/verify/`, run in a job worktree (`harness/r
   start shell commands with `cd <worktree> &&`.
 - Push only the job branch, with exactly `git push origin work/<slug>`. Never push to `main`, never
   force, delete or mirror. Never merge a pull request: the owner does that on GitHub.
-- No `git reset --hard`, `git clean -f`, branch delete/rename, worktree remove/prune (finished
-  jobs are tidied by `harness/end-work.mjs`), or `git stash` (one stash list is shared by every worktree, the owner's included).
+- No `git reset --hard`, `git clean -f`, branch delete/rename, worktree remove/prune (finished jobs:
+  `harness/end-work.mjs`), or `git stash` (every worktree, the owner's too, shares one stash list).
 - Leave ports 3000, 5197 and 5198 alone. Keep probes under 10 minutes; no `pgrep -f` wait loops.
 - No secrets or personal data (emails, home paths, session links) in committed files.
 - If the guard blocks something, it says why: ask the owner rather than work around it.

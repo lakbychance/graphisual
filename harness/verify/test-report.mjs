@@ -9,7 +9,11 @@ import path from "node:path";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = execFileSync("git", ["-C", here, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
 const git = (...args) => execFileSync("git", ["-C", app, ...args], { encoding: "utf8" });
-const base = git("merge-base", "origin/main", "HEAD").trim();
+// origin/main, or the local main when there is no origin/main (e.g. a clone that never fetched).
+const mainRef = (() => {
+  try { git("rev-parse", "--verify", "-q", "origin/main"); return "origin/main"; } catch { return "main"; }
+})();
+const base = git("merge-base", mainRef, "HEAD").trim();
 const scope = ["--", "*.test.ts", "*.test.tsx", "*golden*"];
 
 // Committed and uncommitted changes against the branch point.

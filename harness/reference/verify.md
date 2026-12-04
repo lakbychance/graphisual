@@ -3,7 +3,12 @@
 Read on demand: when running or changing a check. Run everything from inside a job worktree, as
 `cd <worktree> && …` or with absolute worktree paths.
 
-- `gate.sh`: lint, unit tests, typecheck + production build. Refuses to run on `main`.
+- `gate.sh`: the guard's self-check (`guard-check.sh`, only when `harness/` or `.claude/` differs
+  from `origin/main`: a broken guard would lock every session out), own dependencies, lint, unit
+  tests, typecheck + production build. Refuses to run on `main`. `own-deps.mjs` fails if the
+  worktree has no `node_modules` of its own or the code imports a package missing from it: a job
+  nested in the owner's copy could otherwise pick it up from the owner's `node_modules` and pass
+  here, then fail on Vercel.
 - `serve.sh [port]`: the worktree's dev server, run in the background (default: the job's port
   file, `harness-port` in the worktree's git directory; else `$PORT`; else 3100). It discovers landing pages only when it starts: restart it after adding one.
 - `smoke.mjs [flows.json] [--shard k/n]`: every flow in `flows.json` (348 page loads) in headless
@@ -14,8 +19,8 @@ Read on demand: when running or changing a check. Run everything from inside a j
   for what it builds; removing or weakening one needs the owner's yes.
 - `shots.mjs <label> [moments.json]`: screenshots in 3 themes × desktop and phone, into
   `${TMPDIR:-/tmp}/graphisual-harness/<worktree-name>/shots/<label>/` (printed at start and end).
-- `test-report.mjs`: every test added or removed since the branch left `origin/main`, for the
-  inspector to judge against `TESTING.md`.
+- `test-report.mjs`: every test added or removed since the branch left `origin/main` (or `main`
+  when there is no `origin/main`), for the inspector to judge against `TESTING.md`.
 - `preview-url.sh`: the Vercel preview for the worktree's pushed commit.
 
 The browser checks drive Google Chrome through `playwright-core` (a dev dependency); without

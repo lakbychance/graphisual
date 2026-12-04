@@ -46,7 +46,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/harness/guard.mjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/harness/guard.mjs\" || { c=$?; [ $c -eq 2 ] || echo \"Blocked: the guard could not run (exit $c, error above), so every call is blocked until it is repaired. Report this message to the owner. To repair it, a person can run in a terminal: git -C \\\"$CLAUDE_PROJECT_DIR\\\" checkout HEAD -- harness .claude/settings.json\" >&2; exit 2; }"
           }
         ]
       }

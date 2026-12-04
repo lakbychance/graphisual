@@ -67,4 +67,6 @@ start; never break one silently (ask the owner, then replace the line). Full his
 - Harness docs say nothing about how the owner reviews; plain language plus an everyday analogy stays (D125).
 - Lean context: this digest, job-local decisions, resume cards, capped reports, fresh agents after two fix rounds, inspection budget (D126).
 - The repo holds only check-in files (plus essential ignored ones: job worktrees in `.claude/worktrees/`); harness output goes to the OS temp folder (D127).
-- No manual steps for the owner beyond signing in to GitHub and merging pull requests: the harness sets up, falls back and cleans up by itself (D128).
+- No manual steps for the owner beyond trusting the folder once (Claude Code asks; without it the guard doesn't load), signing in to GitHub and merging pull requests: the harness sets up, falls back and cleans up by itself (D128).
+- The harness fast-forwards the owner's copy to `origin/main` at each job start and after tidying a finished job, only when it is on `main`, clean and strictly behind, never over ignored local files; otherwise it leaves it untouched and says why once. Then it reinstalls packages if the lockfile changed. A narrow exception to D122 (D130, D132).
+- `main` is protected on GitHub (pull requests only, no approvals needed, admins included, no force pushes or deletion): the backstop behind the guard; `new-work.sh` warns if it is off (D131).

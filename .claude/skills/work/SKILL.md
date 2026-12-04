@@ -12,28 +12,26 @@ them is plain language plus an everyday analogy. Proceeding is the default; ask 
 
 ## Places
 
-- **Starting checkout** (e.g. `graphisual/`): the owner's own copy on `main`, port 3000. Read only;
-  it may lag `origin/main` (only the owner updates it).
+- **Starting checkout** (e.g. `graphisual/`): the owner's own copy on `main`, port 3000. Agents
+  never change it; the harness fast-forwards it when it is clean and behind `origin/main` (D130).
 - **Job worktree** `.claude/worktrees/<slug>/` inside the starting checkout (gitignored), branch
   `work/<slug>` from `origin/main`: all code and records of the job. Start every shell command with
-  `cd <worktree> &&` (or use absolute paths) and tell agents to do the same. The repo holds only files worth committing: scratch, logs and screenshots go to the
-  OS temp folder or the session scratchpad, never the worktree (D127).
+  `cd <worktree> &&` (or use absolute paths) and tell agents to do the same. Scratch, logs and
+  screenshots go to the OS temp folder or the session scratchpad, never the worktree (D127).
 - **Job records** `harness/work/<date>-<slug>/` (committed): `STATUS.md` (the resume card),
   `DECISIONS.md`, and `PLAN.md`. Large jobs always; small jobs only once they span sessions. A small
   job without records lists its decisions in the PR body; one that binds future work goes straight
   into `STANDING.md` with the next D-number.
 - **Standing records** in `harness/`: `STANDING.md` (owner rules binding all work), `PRINCIPLES.md`,
   `TESTING.md`, `BACKLOG.md` (a template; items only when the owner asks, D124).
-- **Archive** `harness/work/2026-11-rework/` (D1–D127 in its `DECISIONS.md`): grep only, never read.
 - **Reference, on demand** in `harness/reference/`: `asking.md` (questions, checkpoints, PR body),
   `git.md` (worktrees, commits, PRs, D-numbers), `verify.md`, `visual-review.md`, `guard.md`.
 
 ## Context rules
 
-- **Read set at job start:** `CLAUDE.md`, this skill, `harness/STANDING.md`, `harness/PRINCIPLES.md`,
-  `harness/TESTING.md`, the job's `STATUS.md` and `DECISIONS.md` if it has them, and for a large job
-  the current task's section of its `PLAN.md`. Nothing else: no
-  archives, whole diffs or long logs. Grep when a question needs more.
+- **Read set at job start:** `CLAUDE.md`, this skill, `harness/STANDING.md`, `PRINCIPLES.md`,
+  `TESTING.md`, the job's `STATUS.md` and `DECISIONS.md` if any, and for a large job the current
+  task's section of its `PLAN.md`. Nothing else (no archives, whole diffs or long logs): grep.
 - **Briefs point, they don't paste:** give file paths; quote only the 1–5 standing rules or job
   decisions that bear on the task; never paste earlier agent reports; never give an inspector the
   builder's reasoning or summary.
@@ -52,12 +50,12 @@ them is plain language plus an everyday analogy. Proceeding is the default; ask 
 1. **The worktree first.** Resuming? Run `git worktree list`; for each `work/<slug>` worktree read
    only its own `harness/work/<date>-<slug>/STATUS.md` and `DECISIONS.md` and continue from "Next
    step" (if the owner answered an open question in chat, record it in `DECISIONS.md` first). A new
-   job: `bash harness/new-work.sh <slug>` (`harness/reference/git.md`); it also removes finished
-   jobs. Then read the read set **from the worktree** and follow its copy of this skill: it is
-   fresh from `origin/main`, the starting checkout may not be. Start its dev server in the
-   background: `bash <worktree>/harness/verify/serve.sh`.
-2. If `new-work.sh` says GitHub is not signed in, tell the owner once, in plain words: signing in
-   is their one step, needed before the pull request. Keep working meanwhile.
+   job: `bash harness/new-work.sh <slug>`; it also tidies finished jobs and fast-forwards the
+   starting checkout if clean and behind (D130; with no "owner copy:" line it predates that: run
+   `node <worktree>/harness/end-work.mjs`). Read the read set **from the worktree**, follow its
+   skill (fresh from `origin/main`); start `bash harness/verify/serve.sh` there in the background.
+2. Pass on once, in plain words, what `new-work.sh` flags: GitHub not signed in (signing in is the
+   owner's one step), their copy not updated and why, or main's protection off. Keep working.
 3. **Size the job** (D120). If in doubt, ask the owner which (`harness/reference/asking.md`).
    - **Small** (a bug fix, wording, removing a button): one builder, gate + full smoke, one fresh
      inspector, commit, pull request. Ask the owner only visual choices. No record files: criteria
@@ -139,11 +137,11 @@ questions. Say the next phase can start in a fresh session.
 4. Send the owner the PR link and the preview link with the screens to try. **The owner merges it
    on GitHub**; never look for a way around the guard's block on merging. Put the link in the
    resume card.
-5. **Tidy up** once the owner says it is merged: stop the job's dev server, then
-   `node harness/end-work.mjs <slug>` (`harness/reference/git.md`, "Finished jobs").
+5. **Tidy up** once the owner says it is merged: stop the job's dev server, then run
+   `node harness/end-work.mjs <slug>`; it also fast-forwards the owner's copy (`reference/git.md`).
 
 ## 6. When things go wrong
 
 - The plan turns out wrong: propose the change to the owner as a decision; don't rewrite `PLAN.md`.
 - A landing page breaks: a regression, always fixed before moving on.
-- The guard blocks something: read its reason; ask the owner, never work around it (`reference/guard.md`).
+- The guard blocks something: read why; ask the owner, never work around it (`reference/guard.md`).

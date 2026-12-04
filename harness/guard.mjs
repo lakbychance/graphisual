@@ -1,13 +1,20 @@
 #!/usr/bin/env node
-// PreToolUse guard (wired in .claude/settings.json) for Bash, Edit, Write, MultiEdit and NotebookEdit.
+// PreToolUse guard (wired in .claude/settings.json) for Bash, Edit, Write, MultiEdit and
+// NotebookEdit.
 // Reads the hook's JSON on stdin. To block, it prints a plain-words reason on stderr and exits 2;
-// otherwise it exits 0. It is a seatbelt for agents, not a jail: it reads commands, it doesn't
-// sandbox them (see harness/reference/guard.md). Self-check: bash harness/guard-check.sh
+// otherwise it exits 0. If the guard itself breaks (a crash, a failed import), it blocks too: a
+// broken guard fails closed rather than silently switching off. It is a seatbelt for agents, not
+// a jail: it reads commands, it doesn't sandbox them (see harness/reference/guard.md).
+// Self-check: bash harness/guard-check.sh (gate.sh runs it whenever harness/ or .claude/ changed).
 //
 // What it protects:
 //  - `main`: no pushes to it, no merges into it, no switching a worktree to it, no moving its ref.
-//  - The owner's own copy, found generically as "any checkout whose branch is main/master": no
-//    Edit/Write to its files; git there stays read-only (fetch and `worktree add` are fine); and
+//  - The owner's own copy: any checkout whose branch is main/master, and the main checkout (first
+//    in `git worktree list`) of the session's project whatever its branch. No Edit/Write to its
+//    files; git there stays read-only (fetch and `worktree add` are fine, and
+//    `git merge --ff-only --no-overwrite-ignore origin/main` when the copy is on main, clean and
+//    strictly behind, D130; then `npx -y pnpm@10.18.1 install --frozen-lockfile` once it is clean
+//    and exactly at origin/main, D132); and
 //    obvious file-changing shell commands aimed at it are refused (D122): `>`/`>>` into a file,
 //    rm/rmdir/mv/cp/touch/mkdir/ln, `sed -i`, `perl -i`, tee, `--fix`, `--write`, and test
 //    snapshot updates (`-u`/`--update`).
@@ -19,9 +26,9 @@
 //  - Pushes: only `git push origin work/<slug>` (and `git push origin rework`, the 2026-11 job).
 //  - Merging pull requests: the owner does it on GitHub (`gh pr merge` and the merge APIs are blocked).
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
-import { notMerged, unfinishedWorktree, worktrees } from "./end-work.mjs";
+import { fileURLToPath } from "node:url";
 
 const ASK = "Ask the owner if this is really needed.";
 const MAIN = new Set(["main", "master"]);
@@ -42,32 +49,42 @@ const WRITES_ALL = new Set(["rm", "rmdir", "mv", "touch", "mkdir", "tee"]);
 const WRITES_LAST = new Set(["cp", "ln"]);
 const PUSH_REF = /^(work\/[A-Za-z0-9][A-Za-z0-9._-]*|rework)$/;
 
+// Loaded in the try below, so that a broken end-work.mjs blocks instead of switching the guard off.
+let FAST_FORWARD, notFastForwardable, notInstallable, notMerged, unfinishedWorktree, worktrees;
+
 class Blocked extends Error {}
 const block = (why) => { throw new Blocked(`Blocked by the guard: ${why}. ${ASK}`); };
 
-const branches = new Map();
-/** Branch checked out in the git checkout containing `p` (nearest existing folder), or null. */
-function branchAt(p) {
+const gitOut = (d, args) => {
+  try { return execFileSync("git", ["-C", d, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || null; } catch { return null; }
+};
+const real = (p) => { try { return realpathSync(p); } catch { return p; } };
+const checkouts = new Map();
+/** { branch, top } of the git checkout containing `p` (nearest existing folder); nulls outside git. */
+function checkoutAt(p) {
   let d = path.resolve(p);
   while (!existsSync(d) && path.dirname(d) !== d) d = path.dirname(d);
   if (existsSync(d) && !statSync(d).isDirectory()) d = path.dirname(d);
-  if (!branches.has(d)) {
-    let b = null;
-    try {
-      b = execFileSync("git", ["-C", d, "symbolic-ref", "--short", "-q", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || null;
-    } catch {}
-    branches.set(d, b);
+  if (!checkouts.has(d)) {
+    const top = gitOut(d, ["rev-parse", "--show-toplevel"]);
+    checkouts.set(d, { branch: gitOut(d, ["symbolic-ref", "--short", "-q", "HEAD"]), top: top && real(top) });
   }
-  return branches.get(d);
+  return checkouts.get(d);
 }
-const onMain = (p) => MAIN.has(branchAt(p) ?? "");
+// The main checkout of the session's project (set once the hook input is read).
+let ownerRoot = null;
+/** True when `p` is in the owner's own copy: a checkout on main/master, or the project's main checkout. */
+const onMain = (p) => {
+  const { branch, top } = checkoutAt(p);
+  return MAIN.has(branch ?? "") || (top !== null && top === ownerRoot);
+};
 
 const expandHome = (p) => (p === "~" || p.startsWith("~/") ? (process.env.HOME ?? "") + p.slice(1) : p);
 const resolveIn = (dir, p) => path.resolve(dir, expandHome(p));
 
 /** "the owner's own copy" refusal for a command that would change files at `where`. */
 function refuseOwnerCopy(what, where) {
-  block(`${what} would change files in the owner's own copy (${where} is on main); work in the job's worktree (harness/new-work.sh)`);
+  block(`${what} would change files in the owner's own copy (${where}); work in the job's worktree (harness/new-work.sh)`);
 }
 
 /** Reads a heredoc delimiter starting at cmd[i] === "<<"; returns { delim, dash } or null. */
@@ -217,8 +234,15 @@ function checkGit(args, cwd, env) {
   if (sub === "stash" && !["list", "show"].includes(rest[0])) {
     block("git stash is not allowed: every worktree shares one stash list with the owner's copy (commit to the job branch, or save a patch in your scratch folder)");
   }
+  // D130: the owner's copy may be fast-forwarded to origin/main, never over ignored files, and only
+  // when it is on main, clean and behind. Exactly the command syncOwner runs, options in any order.
+  if (sub === "merge" && onMain(dir) && rest.length === FAST_FORWARD.length - 1 && FAST_FORWARD.slice(1).every((w) => rest.includes(w))) {
+    const why = notFastForwardable(dir);
+    if (why) block(`the owner's own copy may only be fast-forwarded when it is on main, clean and behind GitHub's main, but ${why}`);
+    return;
+  }
   if (GIT_WRITES.has(sub) && onMain(dir)) {
-    block(`'git ${sub}' here would change the owner's own copy (${dir} is on main; merges into main happen only on GitHub); work in the job's worktree (harness/new-work.sh)`);
+    block(`'git ${sub}' here would change the owner's own copy (${dir}; merges into main happen only on GitHub); work in the job's worktree (harness/new-work.sh)`);
   }
 }
 
@@ -248,6 +272,15 @@ function checkPackageManager(words, cwd) {
     if (PM_VALUE_OPTS.has(w)) { i++; continue; }
     if (w.startsWith("-")) continue;
     sub = w; subAt = i; break;
+  }
+  // D132: after a fast-forward, exactly `npx -y pnpm@10.18.1 install --frozen-lockfile` (a --dir
+  // option is fine) in an owner's copy that is clean and exactly at origin/main.
+  const between = words.slice(at + 1, subAt);
+  if (sub === "install" && words[at] === "pnpm@10.18.1" && words.slice(subAt + 1).join(" ") === "--frozen-lockfile" &&
+      between.every((w, i) => /^(-C|--dir)(=|$)/.test(w) || /^(-C|--dir)$/.test(between[i - 1] ?? "")) && onMain(dir)) {
+    const why = notInstallable(dir);
+    if (why) refuseOwnerCopy(`'install' (allowed there only when it is on main, clean and exactly at GitHub's main, but ${why})`, dir);
+    return { dir, sub, after: words.slice(subAt + 1) };
   }
   if (sub && PM_WRITES.has(sub) && onMain(dir)) refuseOwnerCopy(`'${sub}'`, dir);
   return { dir, sub, after: words.slice(subAt + 1) };
@@ -318,19 +351,38 @@ function checkBash(command, cwd, depth = 0) {
 function checkEdit(file, cwd) {
   if (!file) return;
   const abs = resolveIn(cwd, file);
-  if (onMain(path.dirname(abs))) block(`${abs} is in a checkout on main, the owner's own copy; edit the job's worktree instead (harness/new-work.sh)`);
+  if (onMain(path.dirname(abs))) block(`${abs} is in the owner's own copy; edit the job's worktree instead (harness/new-work.sh)`);
 }
 
-let input = {};
-try { input = JSON.parse(readFileSync(0, "utf8") || "{}"); } catch { process.exit(0); }
-const cwd = input.cwd || process.cwd();
-const tool = input.tool_name ?? "";
-const ti = input.tool_input ?? {};
+/**
+ * Any internal error blocks (exit 2) with a plain reason: a broken guard must not wave things
+ * through. The message names nothing the broken guard would itself block: the session reports the
+ * error to the owner, who can restore the guard from their last good commit in a terminal.
+ */
+function failClosed(e) {
+  const detail = String(e?.message ?? e).split("\n")[0];
+  const copy = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  process.stderr.write(`Blocked by the guard: the guard itself is broken (${detail}), so it blocks every call until it is repaired. ` +
+    `Don't try to work around it: report this message to the owner. To repair it, a person can run in a terminal: ` +
+    `git -C "${copy}" checkout HEAD -- harness .claude/settings.json\n`);
+  process.exit(2);
+}
+process.on("uncaughtException", failClosed);
+process.on("unhandledRejection", failClosed);
+
 try {
+  const ew = await import("./end-work.mjs");
+  ({ FAST_FORWARD, notFastForwardable, notInstallable, notMerged, unfinishedWorktree, worktrees } = ew);
+  const input = JSON.parse(readFileSync(0, "utf8") || "{}");
+  const cwd = input.cwd || process.cwd();
+  const main = worktrees(process.env.CLAUDE_PROJECT_DIR || cwd)[0]?.path;
+  ownerRoot = main ? real(main) : null;
+  const tool = input.tool_name ?? "";
+  const ti = input.tool_input ?? {};
   if (tool === "Bash") checkBash(ti.command ?? "", cwd);
   else if (["Edit", "Write", "MultiEdit", "NotebookEdit"].includes(tool)) checkEdit(ti.file_path ?? ti.notebook_path, cwd);
 } catch (e) {
   if (e instanceof Blocked) { process.stderr.write(e.message + "\n"); process.exit(2); }
-  throw e;
+  failClosed(e);
 }
 process.exit(0);

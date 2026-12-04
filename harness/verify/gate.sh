@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The gate: lint, unit tests, typecheck + production build, in the job worktree this script lives in.
+# The gate: the guard's self-check (when harness/ or .claude/ changed), own dependencies, lint,
+# unit tests, typecheck + production build, in the job worktree this script lives in.
 # Prints one line per check; on failure, the tail of that check's output. Exit 0 only if all pass.
 # Usage: bash harness/verify/gate.sh   (from a job worktree, or with the worktree's path to the script)
 set -uo pipefail
@@ -24,6 +25,12 @@ run() {
   rm -f "$log"
 }
 echo "gate: $APP on $branch"
+# A broken guard locks every session out, so a change to the harness or .claude/ proves it first.
+base=origin/main; git rev-parse -q --verify origin/main >/dev/null || base=main
+if ! git diff --quiet "$base" -- harness .claude || [ -n "$(git ls-files --others --exclude-standard -- harness .claude)" ]; then
+  run guard bash "$APP/harness/guard-check.sh"
+fi
+run deps node "$APP/harness/verify/own-deps.mjs"   # packages resolve from this worktree, not a parent
 run lint  $PNPM lint
 run tests $PNPM test:run
 run build $PNPM build   # tsc -b && vite build (includes prerendered landing pages)
