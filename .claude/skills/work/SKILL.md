@@ -57,11 +57,14 @@ them is plain language plus an everyday analogy. Proceeding is the default; ask 
 2. Pass on once, in plain words, what `new-work.sh` flags: GitHub not signed in (signing in is the
    owner's one step), their copy not updated and why, or main's protection off. Keep working.
 3. **Size the job.** If in doubt, ask the owner which (`harness/reference/asking.md`).
-   - **Small** (a bug fix, wording, removing a button): one builder, gate + full smoke, one fresh
-     inspector, commit, pull request. Ask the owner only visual choices. No record files: criteria
-     live in the briefs and the PR body. If the job will span sessions (e.g. it waits on the owner
-     at session end), run `bash <worktree>/harness/job-records.sh <slug> small` and fill the card.
-   - **Large** (several tasks, or a new learner-facing feature): `PLAN.md` with phases, tasks and
+   - **Small** (a bug fix that restores intended behaviour, e.g. Undo after Tidy stopped working;
+     wording; removing one control; non-visual fixes): one builder, gate + full smoke, one fresh
+     inspector, commit, owner try-out if a learner would notice (§5), pull request. Ask the owner
+     only visual choices, that "Looks right?" included. No record files: criteria live in the
+     briefs and the PR body. If the job will span sessions (e.g. it waits on the owner at session
+     end), run `bash <worktree>/harness/job-records.sh <slug> small` and fill the card.
+   - **Large** (adds a learner-facing feature or changes how an existing one behaves for learners,
+     e.g. changing how Tidy arranges nodes; or several tasks): `PLAN.md` with phases, tasks and
      criteria, and a checkpoint after each phase (records: `bash <worktree>/harness/job-records.sh
      <slug> large`). The plan is the owner's decision: summarise it in plain words and ask "Plan
      looks right?" before building.
@@ -94,8 +97,9 @@ them is plain language plus an everyday analogy. Proceeding is the default; ask 
 6. **Commit and push** on PASS (exact commands in `harness/reference/git.md`): the first line says
    what a learner can now do, then why; push `work/<slug>` as its own command.
 7. **Record.** Update the resume card (log row, current task, next step); add decisions to the
-   job's `DECISIONS.md`; put rare and polish findings in the task's log-row note (for the PR body). A
-   small job without records keeps these for the PR body instead.
+   job's `DECISIONS.md`, the one list of them (its pending entries are the open owner questions;
+   the card keeps no copy); put rare and polish findings in the task's log-row note (for the PR
+   body). A small job without records keeps these for the PR body instead.
 8. **Escalate** what the builder or inspector flagged as the owner's. Park only the task that
    depends on it; continue with the rest.
 
@@ -122,22 +126,28 @@ binds future work (format in `harness/reference/git.md`).
 ## 4. Large jobs: phase checkpoints
 
 At each phase end, update the resume card, then send the owner the checkpoint
-(`harness/reference/asking.md`): what a learner can now do, the preview link and screens to try,
-the assumed decisions, and "Phase N looks right — continue to Phase N+1?" plus any visual
-questions. Say the next phase can start in a fresh session.
+(`harness/reference/asking.md`): what a learner can now do, the link and screens to try (as in
+§5), the assumed decisions from `DECISIONS.md`, and "Phase N looks right — continue to Phase N+1?"
+(a visual question: it waits) plus any others. Say the next phase can start in a fresh session.
 
 ## 5. Finishing: the pull request
 
 1. Gate green and the **full** smoke suite passing on the worktree's dev server (re-run only
    page-load timeouts, and list them). Landing pages must work.
-2. **Promote and prune:** each job decision that outlives the job goes into `harness/STANDING.md`
-   as one dated line; delete the lines it supersedes. The rest stay in the job folder.
-3. Push, write the PR body to a scratch file, then `gh pr create --base main --head work/<slug>
-   --title "<what a learner can now do>" --body-file <file>`.
-4. Send the owner the PR link and the preview link with the screens to try. **The owner merges it
-   on GitHub**; never look for a way around the guard's block on merging. Put the link in the
-   resume card.
-5. **Tidy up** once the owner says it is merged: stop the job's dev server, then run
+2. **Owner try-out** for any job, small or large, that changes what a learner sees or does: push,
+   then send the link (`harness/verify/preview-url.sh`; with no preview it prints the job's dev
+   server links), the screens to try, and the visual question "Looks right?". No pull request
+   until the owner answers.
+3. **Promote and prune:** each job decision that outlives the job goes into `harness/STANDING.md`
+   as one dated line; delete the lines it supersedes. The rest stay in the job folder. STANDING
+   holds only owner rules for future work here (product behaviour, how work is done), never facts
+   about one computer, copy, session or passing situation: those go in the job's `STATUS.md`.
+4. Push, write the PR body to a scratch file, then `gh pr create --base main --head work/<slug>
+   --title "<what a learner can now do>" --body-file <file>` (can't open one: `reference/git.md`).
+5. Send the owner the PR link and the try-out link (preview or dev server) with the screens to
+   try. **The owner merges it on GitHub**; never look for a way around the guard's block on
+   merging. Put the link in the resume card.
+6. **Tidy up** once the owner says it is merged: stop the job's dev server, then run
    `node harness/end-work.mjs <slug>`; it also fast-forwards the owner's copy (`reference/git.md`).
 
 ## 6. When things go wrong

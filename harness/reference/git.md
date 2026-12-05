@@ -40,6 +40,11 @@ work, as one dated line in `harness/STANDING.md` at the pull request.
 `gh pr create --base main --head work/<slug> --title "<what a learner can now do>" --body-file <scratch file>`
 (body: `harness/reference/asking.md`). The owner merges it on GitHub; agents can't.
 
+If it can't be opened (GitHub not signed in, or the remote isn't on GitHub): push the branch, tell
+the owner plainly that it is pushed with no pull request, and note it in the job's `STATUS.md`
+(`job-records.sh` makes one if needed), never in `STANDING.md`. If the push itself fails, tell the
+owner that in plain words and stop there.
+
 ## Finished jobs
 
 `node harness/end-work.mjs [slug]` removes a job's worktree and local branch once the worktree is

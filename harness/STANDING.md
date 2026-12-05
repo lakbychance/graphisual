@@ -1,7 +1,9 @@
 # Standing rules
 
 Owner decisions that bind all future work, one line each (new ones dated). Read at every job
-start; never break one silently (ask the owner, then replace the line). Background for older rules:
+start; never break one silently (ask the owner, then replace the line). Only the owner's rules for
+future work in this repo (product behaviour and how work is done); never facts about one computer,
+copy, session or passing situation: those go in the job's `STATUS.md`. Background for older rules:
 `work/2026-11-rework/DECISIONS.md` (search by keyword). New decisions: the job's own `DECISIONS.md`.
 
 ## Always

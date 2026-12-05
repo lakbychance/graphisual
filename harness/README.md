@@ -14,8 +14,9 @@ this folder ships with the app.
    with each answer. Questions about anything you'd *see* always wait for you. Questions you'd never
    see (naming, internals) get Claude's recommendation if you don't answer, logged as *assumed* in
    the job's `DECISIONS.md` and listed in the pull request so you can reverse them.
-3. **Try the preview** link Claude sends (a Vercel preview of the job's branch) on the screens it
-   names.
+3. **Try the preview** link Claude sends (a Vercel preview of the job's branch, or the job's own
+   dev server when there is none) on the screens it names, whenever a change is something you'd
+   see, and answer "Looks right?". The pull request waits for that answer.
 4. **Merge the pull request** on GitHub when you're happy. Claude opens it and sends you the link;
    it can't merge it. Claude tidies the job's folder away afterwards.
 
@@ -66,7 +67,8 @@ safety guard doesn't load), and sign in to GitHub (`gh auth login`; Claude tells
   lab routes (`visual-review.md`), the guard (`guard.md`).
 - **Records**:
   - `STANDING.md`: the rules from your past decisions that still bind all work, one line each (new
-    ones dated). Sessions read this instead of the full history.
+    ones dated); never facts about one computer or one job. Sessions read this instead of the full
+    history.
   - `PRINCIPLES.md`: what Graphisual is for and the taste to keep. `TESTING.md`: the only kinds of
     tests allowed.
   - `BACKLOG.md`: follow-ups you agreed to leave for later; empty until you add one.
@@ -79,9 +81,12 @@ safety guard doesn't load), and sign in to GitHub (`gh auth login`; Claude tells
 
 ## Two job sizes
 
-- **Small** (a bug fix, wording, removing a button): one builder, the gate and full smoke, one
-  inspector, commit, pull request. Questions only for visual choices. No plan document.
-- **Large** (new features, several tasks): a plan with phases and acceptance criteria that you
-  approve, a checkpoint with a preview link after each phase, decisions logged as they come.
+- **Small** (a bug fix that restores intended behaviour, wording, removing one control, fixes you
+  wouldn't see): one builder, the gate and full smoke, one inspector, commit, your try-out if
+  you'd notice the change, pull request. Questions only for visual choices, that "Looks right?"
+  included. No plan document.
+- **Large** (a new feature, or a change to how one behaves for learners, such as how Tidy arranges
+  nodes; several tasks): a plan with phases and acceptance criteria that you approve, a checkpoint
+  with a try-out link (preview or dev server) after each phase, decisions logged as they come.
 
 If it's unclear which, Claude asks you.

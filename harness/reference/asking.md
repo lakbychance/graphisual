@@ -13,8 +13,8 @@ question must stand alone, without the rest of the conversation:
 - `header`: 12 characters or fewer, naming the topic.
 - options in this order: `Yes (Recommended)` / `No` (or the reverse if you recommend No). Each
   option's `description` says **what the owner will see** if they pick it, not how it's built.
-- For visual questions, put the preview link and the exact screen and step to look at (route +
-  step) in the question text (`harness/reference/visual-review.md`).
+- For visual questions, put the try-out link (preview or dev server) and the exact screen and step
+  to look at (route + step) in the question text (`harness/reference/visual-review.md`).
 
 No code, file names or library names unless the owner asked. Never ask "should I proceed?":
 proceeding is the default.
@@ -28,12 +28,20 @@ Examples:
   last fix round? — Like one more coat of paint versus moving in and touching up the corner later."
   (Yes: one more round, then it ships either way. No: it ships now, with those cases listed.)
 
+## Try-out before the pull request (any job a learner will notice)
+
+When a job, small or large, changes what a learner sees or does: the link to try it, the screens
+to try (route + step, and the screen sizes it touched), and a yes/no visual question "Looks right?".
+It waits like every visual question: no pull request until the owner answers. Link: see
+`harness/reference/visual-review.md` (the preview, or the job's dev server when there is none).
+
 ## Phase checkpoint (large jobs)
 
 1. What a learner can now do, in 3–5 plain bullets.
-2. The preview link and which screens to try (route + step, and the screen sizes
+2. The link to try (as above) and which screens to try (route + step, and the screen sizes
    the phase touched).
-3. Decisions *assumed* during the phase, so the owner can reverse them.
+3. Decisions *assumed* during the phase (from the job's `DECISIONS.md`, the one list of them), so
+   the owner can reverse them.
 4. One question: "Phase N looks right — continue to Phase N+1?" plus any visual questions.
 5. A line saying the next phase can start in a fresh session, which resumes from the job's
    `STATUS.md` alone.
