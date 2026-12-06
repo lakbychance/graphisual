@@ -8,13 +8,19 @@
  *   the graph carries roles, changes and the depth-first branch, the notebook the full table.
  * - Score: the run laid out as a score, code lines down and steps across, one dot per step;
  *   the learner reads the shape of the run and scrubs it directly; state stays on the graph.
+ *
+ * And three ways the app's own notebook says a step (`StepText`), as a headline over the edges it
+ * checked, each docked where the app docks the notebook (a sheet on an upright phone, a side panel
+ * elsewhere): A Receipt, B Tally, C Fit.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Code2 } from "lucide-react";
 import {
   Button, Panel, Popover, PopoverContent, PopoverTrigger, SegmentedControl, SegmentedControlItem,
 } from "@/components/ui-sdk";
 import { Notebook as AppNotebook } from "@/components/Board/Notebook";
+import { NotebookSheet } from "@/components/Board/NotebookSheet";
+import type { StepLayout } from "@/components/Board/StepText";
 import type { GraphEdge, GraphNode } from "@/components/Graph/types";
 import type { Run } from "@/utils/visualization/runView";
 import { CodeLine, CodeList, Narration, Scrubber, Transport, type TransportProps } from "./parts";
@@ -32,6 +38,10 @@ export interface VariantProps {
   desktop: boolean;
   transport: TransportProps;
   onScrub: (index: number) => void;
+  /** A phone on its side, or any window 500 tall or less and 560 wide or more (the app's `useIsShortWindow`). */
+  short: boolean;
+  /** The step layouts' phone sheet: how far up from the window's foot it rests, so the graph is fitted above it. */
+  onRoom: (room: number | null) => void;
 }
 
 /** What each variant draws on the graph. */
@@ -39,13 +49,27 @@ export const CANVAS: Record<VariantId, CanvasOptions> = {
   caption: { values: "all" },
   notebook: { values: "reached" },
   score: { values: "reached" },
+  receipt: { values: "reached" },
+  tally: { values: "reached" },
+  fit: { values: "reached" },
 };
+
+/** The variants that show a step layout in the app's notebook. */
+export const STEP_LAYOUT: Partial<Record<VariantId, StepLayout>> = { receipt: "receipt", tally: "tally", fit: "fit" };
 
 /**
  * Room each variant's panels take at the screen's edges (px), so the graph is fitted into what
  * is left. Phones also lose the lab bar and the step bar along the top.
  */
-export function occlusion(variant: VariantId, desktop: boolean, height: number) {
+export function occlusion(variant: VariantId, desktop: boolean, size: { w: number; h: number }, short: boolean, room: number | null) {
+  const height = size.h;
+  if (STEP_LAYOUT[variant]) {
+    // Docked as the app docks the notebook: a side panel (full height on a phone on its side), else a sheet.
+    // (Beside the panel, room for a changed node's badge, which reaches past the lab's padding.)
+    if (short) return { top: 72, right: Math.min(340, 0.55 * size.w) + 48, bottom: 12, left: 12 };
+    if (desktop) return { top: 72, right: 420, bottom: 16, left: 16 };
+    return { top: 128, right: 8, bottom: (room ?? 140) + 8, left: 8 };
+  }
   const top = desktop ? 72 : 128;
   if (variant === "notebook") return desktop ? { top, right: 392, bottom: 16, left: 16 } : { top, right: 8, bottom: Math.round(height * 0.36) + 16, left: 8 };
   if (variant === "score") return desktop ? { top, right: 16, bottom: 300, left: 16 } : { top, right: 8, bottom: 262, left: 8 };
@@ -94,6 +118,54 @@ export function Notebook({ run, view, desktop, transport, onScrub }: VariantProp
     </div>
   );
 }
+
+/* ------------------------------------------------------------ step layouts */
+
+/**
+ * The app's notebook with a step layout, docked where the app docks it: on an upright phone the app's
+ * own sheet (its height reported through `onRoom`), elsewhere a side panel with the step keys in its head
+ * and, on a roomy window, Run it.
+ */
+function StepsNotebook({ run, view, desktop, short, transport, onScrub, onRoom, layout }: VariantProps & { layout: StepLayout }) {
+  const sheet = !desktop && !short;
+  // The sheet's resting height: the height it is set to (it glides there), measured from its fixed foot.
+  useLayoutEffect(() => {
+    if (!sheet) {
+      onRoom(null);
+      return;
+    }
+    const dock = document.querySelector<HTMLElement>(".nb-dock[data-place='sheet']");
+    if (!dock) return;
+    const measure = () => {
+      const target = parseFloat(dock.style.height);
+      if (!target) return;
+      const foot = dock.offsetTop + dock.offsetHeight;
+      onRoom(Math.round(window.innerHeight - foot + target));
+    };
+    measure();
+    const watch = new MutationObserver(measure);
+    watch.observe(dock, { attributes: true, attributeFilter: ["style"] });
+    return () => watch.disconnect();
+  }, [sheet, onRoom]);
+  if (sheet) return <NotebookSheet run={run} index={view.index} onScrub={onScrub} steps={layout} />;
+  return (
+    <div className="nb-dock lab-steps-dock" data-place={short ? "full-side" : "panel"}>
+      <AppNotebook
+        run={run}
+        index={view.index}
+        desktop
+        runItHere={!short}
+        controls={<Transport {...transport} />}
+        steps={layout}
+        onScrub={onScrub}
+      />
+    </div>
+  );
+}
+
+export const Receipt = (props: VariantProps) => <StepsNotebook {...props} layout="receipt" />;
+export const Tally = (props: VariantProps) => <StepsNotebook {...props} layout="tally" />;
+export const Fit = (props: VariantProps) => <StepsNotebook {...props} layout="fit" />;
 
 /* -------------------------------------------------------------------- Score */
 

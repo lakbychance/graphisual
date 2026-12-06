@@ -11,6 +11,10 @@
  *
  * Open, the sheet tells the run fit how far up it reaches (`useSheetRoom`), so the graph makes room for
  * it as it opens and takes it back as it closes.
+ *
+ * The rework lab passes a step layout (`steps`, see `StepText`) on to the notebook: its head then holds
+ * the step's headline (and, by layout, its tally line or its list) in place of the sentence; in the fit
+ * layout peek is as tall as the step on screen, up to 40% of the window.
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import * as m from "motion/react-m";
@@ -18,6 +22,7 @@ import { useIsPresent, useReducedMotion } from "motion/react";
 import { useSheetRoom, useWindowSize } from "../../hooks/useRunFit";
 import type { Run } from "../../utils/visualization/runView";
 import { Notebook } from "./Notebook";
+import type { StepLayout } from "./StepText";
 
 /** How much of the window the open sheet takes along the bottom of an upright phone. */
 const HALF_SHARE = 0.45;
@@ -44,17 +49,22 @@ function heightsOf(dock: HTMLElement, head: HTMLElement) {
   return { peek, half: Math.max(peek, Math.round(half)), foot };
 }
 
-/** Whether a press lands on a control in the head other than the grabber, which keeps its own tap and never drags the sheet. */
+/**
+ * Whether a press lands on a control in the head other than the grabber, which keeps its own tap and never
+ * drags the sheet, or on a step's list of edges in the head (lab layouts), which scrolls on its own.
+ */
 const onControl = (target: EventTarget) =>
-  target instanceof Element && !!target.closest("button:not(.nb-grab), a, input, [role='slider']");
+  target instanceof Element && !!target.closest("button:not(.nb-grab), a, input, [role='slider'], .nb-checks");
 
 export interface NotebookSheetProps {
   run: Run;
   index: number;
   onScrub: (index: number) => void;
+  /** The lab's step layout (see `StepText`); without it, the sentence. */
+  steps?: StepLayout;
 }
 
-export function NotebookSheet({ run, index, onScrub }: NotebookSheetProps) {
+export function NotebookSheet({ run, index, onScrub, steps }: NotebookSheetProps) {
   const dock = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
   const bodyId = useId();
@@ -149,6 +159,7 @@ export function NotebookSheet({ run, index, onScrub }: NotebookSheetProps) {
         index={index}
         desktop={false}
         shareable
+        steps={steps}
         onScrub={onScrub}
         sheet={{
           open,

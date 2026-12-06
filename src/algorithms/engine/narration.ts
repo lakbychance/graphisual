@@ -43,7 +43,7 @@ const names = (ids: number[]) => joinAnd(ids.map(nid));
  */
 export interface CheckLine {
   /**
-   * The edge: "C → B" (Prim's, Kruskal's: "C – B"). Parallel edges with the same check are one line,
+   * The edge: "C → B" (Kruskal's: "C – B"). Parallel edges with the same check are one line,
    * counted as the sentence counts them ("two C → B edges", "another C → B edge"). Bellman-Ford's
    * edges that change nothing are one line per reason, as its sentence groups them ("A → B and B → C",
    * "14 edges").

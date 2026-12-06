@@ -12,3 +12,6 @@ Entry format (one line): `- <date> · <short title>: <status>. <question, answer
 - 2026-12-07 · Steps carry a detail line under the headline (route, visiting order, tree edges): assumed. Keeps end-of-run headlines within two lines; easy to drop.
 - 2026-12-07 · Prim's and Kruskal's list each road's cost in the sum column ("costs 4"): assumed. Keeps columns lined up.
 - 2026-12-07 · New headline wording and which lines are lit (Kruskal's skipped loop road quiet): pending. Visual; shown to the owner at the Phase 1 checkpoint in the lab.
+- 2026-12-07 · Answer/start step second line runs on after the headline on phones (own line on desktop): pending. Visual; at the Phase 1 checkpoint.
+- 2026-12-07 · Version B: an opened list stays open from step to step until tapped closed: pending. Visual; at the Phase 1 checkpoint.
+- 2026-12-07 · Tally wording says "edges" (the app's word) with "none shorter / none cheaper / none new": pending. At the Phase 1 checkpoint.

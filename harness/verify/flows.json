@@ -926,6 +926,68 @@
       ]
     },
     {
+      "name": "lab: step text A (receipt), dense Dijkstra, the list over the pages at half",
+      "path": "/rework-lab?v=receipt&algorithm=dijkstra&g=dense&step=22",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        ".nb-step",
+        "ul.nb-checks li[data-changed]",
+        "[role='tablist']",
+        "main svg"
+      ],
+      "expectText": [
+        "12's distance drops from 15 to 13",
+        "22 / 29"
+      ]
+    },
+    {
+      "name": "lab: step text B (tally), dense Dijkstra, the tally line",
+      "path": "/rework-lab?v=tally&algorithm=dijkstra&g=dense&step=22",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "expect": [
+        ".nb-step",
+        "button.nb-tally",
+        "main svg"
+      ],
+      "expectText": [
+        "Checks 4 edges; 10 → 12: 10 + 3 = 13",
+        "22 / 29"
+      ]
+    },
+    {
+      "name": "lab: step text C (fit), six-node Dijkstra, the list always shown",
+      "path": "/rework-lab?v=fit&algorithm=dijkstra&g=page&step=6",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "expect": [
+        ".nb-step",
+        "ul.nb-checks li[data-changed]",
+        "main svg"
+      ],
+      "expectText": [
+        "B's distance drops from 4 to 3",
+        "6 / 15"
+      ]
+    },
+    {
       "name": "run fit: a phone run zooms out so the 6-node graph's badges show",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu",
       "devices": [

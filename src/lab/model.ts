@@ -3,7 +3,7 @@
  * learner should see at each step. Everything here comes from the shared engine (`createRun`,
  * `frameAt`, `lineAt`, `traceAt`, `narrate`); the lab only decides how to show it.
  *
- * Lab URL: `/rework-lab?v=<variant>&algorithm=<id>&g=<page|app|directed>&from=<node>&to=<node>&step=<n>`.
+ * Lab URL: `/rework-lab?v=<variant>&algorithm=<id>&g=<page|app|directed|dense>&from=<node>&to=<node>&step=<n>`.
  * The app's step links work too (see `stepLink.ts`): `&graph=<graph code>` wins over `g`, and a link
  * without `graph` whose `from` is a node number opens the app's own graph, as the app does.
  */
@@ -27,11 +27,22 @@ import { decodeGraphLink } from "@/utils/graph/graphLink";
 /* ------------------------------------------------------------------ setup */
 
 export const VARIANTS = [
-  { id: "caption", name: "Caption", blurb: "Everything on the graph, one line of words under it" },
-  { id: "notebook", name: "Notebook", blurb: "A side notebook: the step in words, then code or state" },
-  { id: "score", name: "Score", blurb: "The run as a score: code lines down, steps across" },
+  { id: "caption", name: "Caption", group: "run", blurb: "Everything on the graph, one line of words under it" },
+  { id: "notebook", name: "Notebook", group: "run", blurb: "A side notebook: the step in words, then code or state" },
+  { id: "score", name: "Score", group: "run", blurb: "The run as a score: code lines down, steps across" },
+  { id: "receipt", name: "A Receipt", group: "steps", blurb: "The headline low; pulled up, the edges checked under it" },
+  { id: "tally", name: "B Tally", group: "steps", blurb: "The headline and a line that sums the checks up; tap it for the list" },
+  { id: "fit", name: "C Fit", group: "steps", blurb: "The headline and the list always; the sheet fits each step" },
 ] as const;
 export type VariantId = (typeof VARIANTS)[number]["id"];
+
+/** What a set of variants compares: the whole run view, or how the notebook says a step. */
+export const GROUPS = [
+  { id: "run", name: "Run view" },
+  { id: "steps", name: "Step text" },
+] as const;
+export type GroupId = (typeof GROUPS)[number]["id"];
+export const groupOf = (variant: VariantId): GroupId => VARIANTS.find((v) => v.id === variant)!.group;
 
 /** The algorithms the lab plays, each with its landing page's graph. */
 const PAGE_CONFIG: Record<string, LiveConfig> = {
@@ -46,14 +57,14 @@ const PAGE_CONFIG: Record<string, LiveConfig> = {
 };
 export const LAB_ALGORITHMS = Object.keys(PAGE_CONFIG);
 
-export type GraphId = "page" | "app" | "directed" | "link";
+export type GraphId = "page" | "app" | "directed" | "dense" | "link";
 
 /** The standard graphs an algorithm can be shown on, default first. */
 export function graphChoices(algorithm: string): Array<{ id: GraphId; name: string }> {
   switch (algorithm) {
     case "dijkstra":
     case "bellman-ford":
-      return [{ id: "page", name: "Page graph (A–F)" }, { id: "app", name: "App graph (12 nodes)" }];
+      return [{ id: "page", name: "Page graph (A–F)" }, { id: "app", name: "App graph (12 nodes)" }, { id: "dense", name: "Dense (15 nodes, one-way)" }];
     case "cycle-detection":
       return [{ id: "app", name: "App graph (ring and dead end)" }, { id: "page", name: "Page graph (directed)" }];
     case "dfs":
@@ -75,6 +86,38 @@ function pageGraph(config: LiveConfig): GeneratedGraph {
     nodes: COMPACT.map(([x, y], i) => ({ x: (x - cx) * 1.1, y: (y - cy) * 1.1, label: LABELS[i] })),
     edges: config.edges.map(([from, to, weight]) => ({ from, to, weight, directed: !!config.directed })),
   });
+}
+
+const DENSE_SEED = 7;
+
+/**
+ * A busy phone run, like the owner's (2026-12-06): 15 nodes in a ring, every edge one-way, weights 1 to
+ * 10, four edges out of each node (no pair both ways, so the app can link it). Seeded, so every lab
+ * link opens the same graph.
+ */
+function denseGraph(): GeneratedGraph {
+  let seed = DENSE_SEED;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+  const count = 15;
+  const nodes = Array.from({ length: count }, (_, i) => {
+    const angle = (2 * Math.PI * i) / count - Math.PI / 2;
+    return { x: Math.round(200 * Math.cos(angle)), y: Math.round(200 * Math.sin(angle)) };
+  });
+  const edges: Array<{ from: number; to: number; weight: number; directed: boolean }> = [];
+  const taken = new Set<string>();
+  for (let from = 0; from < count; from++) {
+    for (let out = 0, tries = 0; out < 4 && tries < 100; tries++) {
+      const to = Math.floor(random() * count);
+      if (to === from || taken.has(`${from},${to}`) || taken.has(`${to},${from}`)) continue;
+      taken.add(`${from},${to}`);
+      edges.push({ from, to, weight: 1 + Math.floor(random() * 10), directed: true });
+      out++;
+    }
+  }
+  return graphFromSpec({ nodes, edges });
 }
 
 /** What the lab plays: a run of an algorithm on a graph, opened at a step. */
@@ -119,11 +162,13 @@ export function readSetup(search: string): SetupResult {
     const appLink = !params.has("g") && /^\d+$/.test(params.get("from") ?? "") && choices.some((c) => c.id === "app");
     graphId = choices.find((c) => c.id === (appLink ? "app" : params.get("g")))?.id ?? choices[0].id;
     const app = graphId === "app";
+    const dense = graphId === "dense";
     graph = app
       ? (algorithm === "cycle-detection" ? generateCycleWithDeadEnd() : generateWeighted())
+      : dense ? denseGraph()
       : pageGraph(graphId === "directed" ? pages.cycleDetection : PAGE_CONFIG[algorithm]);
-    fromName = params.get("from") ?? (app ? "1" : "A");
-    toName = params.get("to") ?? (app ? "12" : "F");
+    fromName = params.get("from") ?? (app || dense ? "1" : "A");
+    toName = params.get("to") ?? (app ? "12" : dense ? "15" : "F");
   }
 
   const named = (name: string | null) => {

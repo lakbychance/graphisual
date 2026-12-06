@@ -334,6 +334,105 @@
   padding-bottom: 12px;
 }
 
+/* ------------------------------------------------------- step in parts */
+
+/*
+ * The rework lab's step layouts (StepText.tsx): the step's headline, then the edges it checked, one
+ * line each, their edge, sum and result in columns with tabular numbers. The line that changed
+ * something is lit like the code page's line; the rest stay quiet.
+ */
+.nb-step { flex: none; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+/* Beside the graph a headline keeps room for two lines, so what sits under it moves less from step to step. */
+.nb-step .nb-headline { min-height: 0; }
+.nb:not(.nb-sheet) .nb-step .nb-headline { min-height: 2.9em; }
+.nb-detail { display: block; color: var(--color-text-muted); }
+.nb-tally {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0 -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.nb-tally:hover { background: var(--color-interactive-hover); }
+.nb-tally:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: calc(-1 * var(--focus-width)); }
+/* One line, always: the sheet's room at peek counts on it. */
+.nb-tally-words, p.nb-tally { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+p.nb-tally { margin: 0; padding: 0; }
+.nb-tally-mark { flex: none; width: 14px; height: 14px; transition: rotate 0.16s var(--ease-out); }
+.nb-tally[aria-expanded="true"] .nb-tally-mark { rotate: 180deg; }
+@media (prefers-reduced-motion: reduce) {
+  .nb-tally-mark { transition: none; }
+}
+
+.nb-checks {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-content: start;
+  column-gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nb-checks li {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  padding: 1px 8px;
+  border-radius: var(--radius-xs);
+}
+.nb-checks li[data-changed] {
+  color: var(--color-text);
+  background: var(--color-interactive-hover);
+  box-shadow: inset 3px 0 0 var(--color-state-change);
+}
+.nb-check-road { white-space: nowrap; }
+.nb-check-sum { white-space: nowrap; }
+.nb-check-result { min-width: 0; }
+/* Beside the graph, the list keeps room for the pages under it. */
+.nb:not(.nb-sheet) .nb-checks { max-height: 12.5rem; }
+/* A phone on its side: no room kept under a short headline, and a shorter list (it scrolls), so the
+   pages and the timeline still fit beside the graph. */
+@media (max-height: 560px) {
+  .nb:not(.nb-sheet) .nb-step .nb-headline { min-height: 0; }
+  .nb:not(.nb-sheet) .nb-checks { max-height: 5.5rem; }
+}
+
+/* The unseen copies that keep a sheet's room at peek (see `.nb-words-room`). */
+.nb-words-room > .nb-step { grid-area: 1 / 1; }
+.nb-step[data-room-copy] { visibility: hidden; }
+.nb-step[data-room-copy] [data-room]::before { content: attr(data-room); }
+
+/* In a phone's sheet the detail runs on after the headline, quieter, and the tally line sits right under
+   it, so peek is whole lines of text and no taller. */
+.nb-sheet .nb-detail { display: inline; margin-left: 0.3em; }
+.nb-sheet .nb-step { gap: 0; }
+.nb-sheet .nb-step > .nb-checks { margin-top: 6px; }
+/* The step's text in the head never takes more than 40% of the window: its list scrolls. */
+.nb-sheet[data-steps] .nb-sheet-head { max-height: 40dvh; }
+.nb-sheet[data-steps] .nb-words-room { flex: 0 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+/* Receipt's list at half, over the pages: it gives way to them when the sheet is short. */
+.nb-checks-receipt { flex: 0 1 auto; min-height: 42px; }
+
 /* --------------------------------------------------------- short windows */
 
 /* A phone on its side: packed tighter; the sentence stays whole (D73). */

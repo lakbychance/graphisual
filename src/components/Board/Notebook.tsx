@@ -24,9 +24,11 @@
  * cannot open this very step (a graph a link cannot carry, or a run the learner's picks took another
  * way) the notebook says why instead, and when the clipboard refuses, it shows the link to copy by hand.
  *
- * The rework lab's notebook variant is this component too.
+ * The rework lab's notebook variant is this component too, and so are its step layouts (`steps`, see
+ * `StepText`): the step as a headline over the edges it checked, in place of the sentence. The app's
+ * notebook keeps the sentence.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { useShallow } from "zustand/shallow";
 import { toast } from "sonner";
 import { Check, Flag, Link, RotateCcw, type LucideIcon } from "lucide-react";
@@ -37,7 +39,8 @@ import {
 import { cn } from "@/lib/utils";
 import { algorithmRegistry } from "../../algorithms";
 import {
-  clue, edgeQuestion, edgeQuestions, frameAt, hint, narrate, picksEdges, question, turnSentence, type DecideEvent, type Frame,
+  clue, edgeQuestion, edgeQuestions, frameAt, hint, narrate, narrateParts, picksEdges, question, turnSentence, type DecideEvent, type Frame,
+  type StepParts,
 } from "../../algorithms/engine";
 import { num } from "../Graph/runMarkShapes";
 import type { GraphNode } from "../Graph/types";
@@ -52,6 +55,7 @@ import { useIsPhone, useIsRoomyScreen } from "../../hooks/useMediaQuery";
 import { DataStructureVis } from "./DataStructureVis";
 import { keepShowing } from "./keepInView";
 import { StorageFormSwitch, StorageView } from "./StorageView";
+import { CheckList, StepRoom, StepText, type StepLayout } from "./StepText";
 import "./notebook.css";
 
 const nameOf = (nodes: readonly GraphNode[], id: number) => nodes.find((n) => n.id === id)?.label || String(id);
@@ -660,10 +664,19 @@ export interface NotebookProps {
   sheet?: NotebookSheetParts;
   /** Whether Copy link is offered (the app's runs, on the graph in the store). */
   shareable?: boolean;
+  /** The step as a headline over the edges it checked, in one of the lab's layouts (`StepText`); without it, the sentence. */
+  steps?: StepLayout;
   onScrub: (index: number) => void;
 }
 
-export function Notebook({ run, index, desktop, runItHere = false, controls, shareable = false, sheet, onScrub }: NotebookProps) {
+/** A step's parts with node names filled in. */
+const namedParts = (nodes: readonly GraphNode[], { headline, detail, checks }: StepParts): StepParts => ({
+  headline: named(nodes, headline),
+  detail: named(nodes, detail),
+  checks: checks.map((line) => ({ ...line, road: named(nodes, line.road), sum: named(nodes, line.sum), result: named(nodes, line.result) })),
+});
+
+export function Notebook({ run, index, desktop, runItHere = false, controls, shareable = false, sheet, steps, onScrub }: NotebookProps) {
   const roomy = useIsRoomyScreen();
   const nodes = useGraphStore(useShallow((s) => s.data.nodes));
   const edges = useGraphStore((s) => s.data.edges);
@@ -687,8 +700,26 @@ export function Notebook({ run, index, desktop, runItHere = false, controls, sha
   // At the learner's turn a sentence that would name the pick gives way to where the run stands (`turnSentence`).
   const turn = runIt?.turn;
   const atTurn = turn != null && index === turn.limit && !asksYesNo(run);
-  const sentence = named(nodes, (atTurn ? turnSentence(run.algorithmId, frameAt(run.events, turn.event)) : null) ?? narration[index] ?? "");
+  const said = atTurn ? turnSentence(run.algorithmId, frameAt(run.events, turn.event)) : null;
+  const sentence = named(nodes, said ?? narration[index] ?? "");
   const lit = lineAt(run, index);
+  // The lab's step layouts: the step in parts; at the learner's turn, where the run stands alone (its checks would name the pick).
+  const allParts = useMemo(() => (steps ? narrateParts(run.events, run.algorithmId).map((p) => namedParts(nodes, p)) : []), [steps, run, nodes]);
+  const parts: StepParts = said !== null ? { headline: sentence, detail: "", checks: [] } : allParts[index] ?? { headline: "", detail: "", checks: [] };
+  // Tally: the list opened under its line stays open from step to step, until it is closed.
+  const [listOpen, setListOpen] = useState(false);
+  const listId = useId();
+  const stepText = steps && (
+    <StepText
+      step={parts}
+      layout={steps}
+      algorithm={run.algorithmId}
+      inSheet={!!sheet}
+      listOpen={listOpen}
+      onListOpen={setListOpen}
+      listId={listId}
+    />
+  );
 
   const pages = (
     <>
@@ -722,19 +753,31 @@ export function Notebook({ run, index, desktop, runItHere = false, controls, sha
 
   if (sheet) {
     return (
-      <Panel className="nb nb-sheet" role="region" aria-label="Notebook">
+      <Panel className="nb nb-sheet" role="region" aria-label="Notebook" data-steps={steps}>
         <div className="nb-sheet-head" ref={sheet.headRef} {...sheet.head}>
           {sheet.grabber}
           {/* At peek the sentence has room for the run's longest one, so the sheet stays still from step to
-              step; open, the page under it takes up the difference, as on desktop. */}
-          <div className="nb-words-room">
-            <Narration text={sentence} />
-            {/* Each unseen one's words are drawn by CSS from `data-room`, so no search for the step's words finds them. */}
-            {!sheet.open && narration.map((text, i) => <p key={i} className="nb-words" data-room={named(nodes, text)} aria-hidden="true" />)}
-          </div>
+              step; open, the page under it takes up the difference, as on desktop. (The lab's fit layout
+              instead fits each step.) */}
+          {steps ? (
+            <div className="nb-words-room">
+              {stepText}
+              {steps !== "fit" && !sheet.open && allParts.map((p, i) => <StepRoom key={i} step={p} layout={steps} algorithm={run.algorithmId} />)}
+            </div>
+          ) : (
+            <div className="nb-words-room">
+              <Narration text={sentence} />
+              {/* Each unseen one's words are drawn by CSS from `data-room`, so no search for the step's words finds them. */}
+              {!sheet.open && narration.map((text, i) => <p key={i} className="nb-words" data-room={named(nodes, text)} aria-hidden="true" />)}
+            </div>
+          )}
         </div>
-        {/* At peek the pages and the timeline are out of sight and out of reach. */}
-        <div className="nb-sheet-body" id={sheet.bodyId} inert={!sheet.open}>{pages}</div>
+        {/* At peek the pages and the timeline are out of sight and out of reach. Receipt's list shows
+            over them (screen readers read the copy in the head). */}
+        <div className="nb-sheet-body" id={sheet.bodyId} inert={!sheet.open}>
+          {steps === "receipt" && <CheckList checks={parts.checks} hidden className="nb-checks-receipt" />}
+          {pages}
+        </div>
       </Panel>
     );
   }
@@ -753,7 +796,7 @@ export function Notebook({ run, index, desktop, runItHere = false, controls, sha
           {controls}
         </header>
       )}
-      <Narration text={sentence} />
+      {stepText || <Narration text={sentence} />}
       {runItHere && runIt && <Turn run={run} index={index} runIt={runIt} nodes={nodes} />}
       {pages}
     </Panel>
