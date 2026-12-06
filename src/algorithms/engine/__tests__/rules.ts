@@ -6,6 +6,7 @@
 import type { AlgorithmInput } from "../../types";
 import type { AlgorithmEvent, DecideEvent } from "../events";
 import { applyEvent, emptyFrame, type Frame } from "../frame";
+import { narrate, narrateParts } from "../narration";
 import { changes, stepEnds } from "../steps";
 import { createRun, keyMoments, runMarksAt, storageAt, type MomentKind } from "@/utils/visualization/runView";
 
@@ -743,6 +744,32 @@ export const aStarIsTruthful: Rule = (events, { input }) => {
     const f = e.value! + h.get(e.node)!;
     if (f < last) return `node ${e.node} settles at f ${f} after a node at f ${last}`;
     last = f;
+  }
+  return null;
+};
+
+/** The nodes, edges ("A → B", "A – B", each pair of a route) and sums ("2 + 8 = 10") a message names. */
+function namedIn(message: string): string[] {
+  const nodes = message.match(/\{n:\d+\}/g) ?? [];
+  const edges = [...message.matchAll(/(?=(\{n:\d+\} [→–] \{n:\d+\}))/g)].map((m) => m[1]);
+  const sums = message.match(/(?:−?\d+|∞) [+−] \d+ = (?:−?\d+|∞)/g) ?? [];
+  return [...new Set([...nodes, ...edges, ...sums])];
+}
+
+/**
+ * Each step in parts (headline, detail and its lines of checked edges) names every node, edge and
+ * sum its sentence names, so a notebook showing the parts says all the sentence says.
+ */
+export const partsNameTheSentence: Rule = (events, { algorithmId }) => {
+  const sentences = narrate(events, algorithmId);
+  const parts = narrateParts(events, algorithmId);
+  if (parts.length !== sentences.length) return `${parts.length} steps in parts for ${sentences.length} sentences`;
+  for (const [i, sentence] of sentences.entries()) {
+    const { headline, detail, checks } = parts[i];
+    if (!headline) return `step ${i + 1} has no headline`;
+    const said = [headline, detail, ...checks.flatMap(({ road, sum, result }) => [road, sum, result])].join(" | ");
+    const missing = namedIn(sentence).find((named) => !said.includes(named));
+    if (missing) return `step ${i + 1}: "${sentence}" names ${missing}, but its parts do not: ${said}`;
   }
   return null;
 };

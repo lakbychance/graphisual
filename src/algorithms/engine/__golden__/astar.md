@@ -201,3 +201,41 @@ Nodes at A (-160, 0), B (-320, -160), C (-320, 160), D (0, -160), E (0, 160), F 
 15. F → D: D's g is already final, so skip it; F → E: E's g is already final, so skip it; F → G costs 3: 7 + 3 = 10 beats ∞, so G joins the queue with g 10, f = 10 + 0 = 10
 16. G has the lowest f in the queue, 10 + 0 = 10; it is the destination, so the search stops
 17. Walk back from G to read the route: A → E → F → G, total distance 10
+
+## Standard graph: the one the app opens with, in parts
+
+From A to G. Edges: A–B 3, A–C 3, A–D 4, A–E 4, B–D 7, C–E 7, D–F 4, E–F 3, F–G 3
+
+Nodes at A (-160, 0), B (-320, -160), C (-320, 160), D (0, -160), E (0, 160), F (160, 0), G (320, 0)
+
+ 1. Guess each node's remaining cost to G (its h)
+    From its straight-line distance, scaled down so no guess overshoots
+ 2. Start at A with g 0, so f = 0 + 6 = 6
+    Every other node is unreached (∞) for now
+ 3. A has the lowest f in the queue, 0 + 6 = 6, so take it; its g is final
+ 4. B joins the queue with g 3, f = 3 + 8 = 11
+    + A → B   0 + 3 = 3   now g 3
+ 5. C joins the queue with g 3, f = 3 + 8 = 11
+    + A → C   0 + 3 = 3   now g 3
+ 6. D joins the queue with g 4, f = 4 + 4 = 8
+    + A → D   0 + 4 = 4   now g 4
+ 7. E joins the queue with g 4, f = 4 + 4 = 8
+    + A → E   0 + 4 = 4   now g 4
+ 8. D and E tie for lowest f at 8, so take D and make its g final
+ 9. F joins the queue with g 8, f = 8 + 2 = 10
+    · D → A                already final, skipped
+    · D → B   4 + 7 = 11   keeps g 3
+    + D → F   4 + 4 = 8    now g 8
+10. E has the lowest f in the queue, 4 + 4 = 8, so take it; its g is final
+11. F's g drops from 8 to 7, f = 7 + 2 = 9
+    · E → A                already final, skipped
+    · E → C   4 + 7 = 11   keeps g 3
+    + E → F   4 + 3 = 7    now g 7
+12. F has the lowest f in the queue, 7 + 2 = 9, so take it; its g is final
+13. G joins the queue with g 10, f = 10 + 0 = 10
+    · F → D                already final, skipped
+    · F → E                already final, skipped
+    + F → G   7 + 3 = 10   now g 10
+14. G has the lowest f, 10 + 0 = 10, and it is the destination, so the search stops
+15. Walk back from G to read the route, total distance 10
+    A → E → F → G; A* settled 5 nodes, Dijkstra would settle 7

@@ -7,7 +7,8 @@
  *
  * A step is one change (see `steps.ts`), said with the checks that belong to it: by default each
  * event's sentence in order, joined with semicolons. Voices share their sentences wherever the
- * algorithms agree.
+ * algorithms agree. The same step also comes in parts (`narrateParts`): a short headline for its
+ * change over one line per edge it checked, with the line's sum and result apart so they line up.
  */
 import { nid } from "../traceHelpers";
 import type {
@@ -36,11 +37,84 @@ const route = (path: number[]) => path.map(nid).join(" → ");
 const arrow = (from: number, to: number) => `${nid(from)} → ${nid(to)}`;
 const names = (ids: number[]) => joinAnd(ids.map(nid));
 
+/**
+ * One edge a step checked, as a line of the step's list (see `StepParts`). The three fields are
+ * the list's columns, so the sums line up: "C → B · 2 + 1 = 3 · now 3".
+ */
+export interface CheckLine {
+  /**
+   * The edge: "C → B" (Prim's, Kruskal's: "C – B"). Parallel edges with the same check are one line,
+   * counted as the sentence counts them ("two C → B edges", "another C → B edge"). Bellman-Ford's
+   * edges that change nothing are one line per reason, as its sentence groups them ("A → B and B → C",
+   * "14 edges").
+   */
+  road: string;
+  /** The check's sum ("2 + 8 = 10"), or the edge's cost where the algorithm adds nothing ("costs 4"); "" when there is none. */
+  sum: string;
+  /** What came of it, in plain words: "now 9", "keeps 6", "already final, skipped". */
+  result: string;
+  /** The edge changed something (lowered a value, found a node, joined the tree, closed the loop); false for a check that changes nothing. */
+  changed: boolean;
+}
+
+/**
+ * A step in parts, for a notebook that shows a short headline over a list of the edges checked.
+ * It says what the step's sentence says (every node, edge and sum it names), laid out instead of
+ * joined with semicolons. Node ids are marked with `nid`, as in the sentences.
+ */
+export interface StepParts {
+  /** What the step changed, or its start or answer: short, a line or two on a phone. */
+  headline: string;
+  /** The rest of a start or answer that would make the headline long: the route, the order, the tree's edges; "" when none. */
+  detail: string;
+  /** The edges the step checked, one line each, in the order it checked them. */
+  checks: CheckLine[];
+}
+
+/** A step's headline and detail, before the checks join them. */
+interface Head {
+  headline: string;
+  detail?: string;
+}
+
 interface Voice {
   /** The words for one event, a change or a check ("" when another event of the step says it). */
   event: (event: AlgorithmEvent) => string;
   /** The sentence for a whole step, when it is not just its events' words in order. */
   step?: (events: readonly AlgorithmEvent[]) => string;
+  /** The headline of a step whose change is this event; without it, the event's words. */
+  headline?: (event: AlgorithmEvent) => Head | null;
+  /** The line for the edge an event checks, or null when it checks none (or another event of the step names it). */
+  check?: (event: AlgorithmEvent) => CheckLine | null;
+  /** The parts of a whole step, when they are not its change's headline over its checks. */
+  parts?: (events: readonly AlgorithmEvent[]) => StepParts;
+}
+
+const line = (road: string, sum: string, result: string, changed = false): CheckLine => ({ road, sum, result, changed });
+
+/** An edge that lowers a value: "C → B · 2 + 1 = 3 · now 3". */
+const relaxLine = ({ from, to, weight, next }: RelaxEvent, value = "") =>
+  line(arrow(from, to), sum(next - weight, weight, next), `now ${value}${num(next)}`, true);
+
+/** An edge that changes nothing on a shortest-route search: "E → F · 10 + 6 = 16 · keeps 11". */
+const skipLine = ({ from, to, weight = 0, reason, value, current }: SkipEvent, kept = "") =>
+  reason === "settled"
+    ? line(arrow(from, to), "", "already final, skipped")
+    : line(arrow(from, to), value === undefined ? "" : sum(value - weight, weight, value), `keeps ${kept}${num(current)}`);
+
+/** A value that improves, said short: "B joins the queue at 4", "B's distance drops from 4 to 3". */
+const improves = ({ to, old, next, queue }: RelaxEvent, value: string, joins = queue ? "joins the queue at" : "gets") =>
+  old === Infinity ? `${nid(to)} ${joins} ${num(next)}` : `${nid(to)}'s ${value} drops from ${num(old)} to ${num(next)}`;
+
+/** A route answer's headline, with the route itself as its detail (`ended` says what ran out). */
+function routeHead({ start, target, path, cost }: RouteAnswer, ended: string): Head {
+  if (!path) return { headline: `${ended} and ${nid(target)} was never reached, so there is no route from ${nid(start)} to ${nid(target)}` };
+  if (path.length === 1) return { headline: `The route is just ${nid(start)}${cost === undefined ? "" : ", total distance 0"}` };
+  if (cost === undefined) {
+    const edges = path.length - 1;
+    return { headline: `Walk back from ${nid(target)} along the parents to read the route, ${edges} ${edges === 1 ? "edge" : "edges"}`, detail: route(path) };
+  }
+  return { headline: `Walk back from ${nid(target)} to read the route, total distance ${num(cost)}`, detail: route(path) };
 }
 
 /* ---------------------------------------------------------- shared sentences */
@@ -105,6 +179,21 @@ const dijkstra: Voice = {
       default: return "";
     }
   },
+  headline(event) {
+    switch (event.type) {
+      case "relax": return { headline: improves(event, "distance") };
+      case "settle": {
+        const { node, value, ties = [], target, via } = event;
+        if (!target || via === undefined) return null;
+        return ties.length > 1
+          ? { headline: `${names(ties)} tie for closest at ${num(value)}; take ${nid(node)}, the destination, so the search stops` }
+          : { headline: `${nid(node)} is the closest, at ${num(value)}, and it is the destination, so the search stops` };
+      }
+      case "answer": return event.kind === "route" ? routeHead(event, "The queue is empty") : null;
+      default: return null;
+    }
+  },
+  check: (event) => (event.type === "relax" ? relaxLine(event) : event.type === "skip" ? skipLine(event) : null),
 };
 
 /* ------------------------------------------------------------------- A* */
@@ -163,6 +252,45 @@ function aStar(events: readonly AlgorithmEvent[]): Voice {
         default: return "";
       }
     },
+    headline(event) {
+      switch (event.type) {
+        case "guess": {
+          const head = `Guess each node's remaining cost to ${nid(event.target)} (its h)`;
+          const how = "From its straight-line distance, scaled down so no guess overshoots";
+          if (event.zero) {
+            const { from, to, directed } = event.zero;
+            const edge = directed ? arrow(from, to) : `${nid(from)} – ${nid(to)}`;
+            return { headline: head, detail: `${how}; ${edge} weighs 0, so the scale is 0, every guess is 0 and A* runs just like Dijkstra's` };
+          }
+          if (event.guesses.every(({ value }) => value === 0)) return { headline: head, detail: `${how}; here every guess comes out 0, so A* runs just like Dijkstra's` };
+          return { headline: head, detail: how };
+        }
+        case "enqueue":
+          return { headline: `Start at ${nid(event.node)} with g 0, so f = ${f(event.node, 0)}`, detail: "Every other node is unreached (∞) for now" };
+        case "relax": return { headline: `${improves(event, "g", "joins the queue with g")}, f = ${f(event.to, event.next)}` };
+        case "settle": {
+          const { node, value = 0, ties = [], target, via } = event;
+          if (!target || via === undefined) return null;
+          return ties.length > 1
+            ? { headline: `${names(ties)} tie for lowest f at ${num(value + (h.get(node) ?? 0))}; take ${nid(node)}, the destination, so the search stops` }
+            : { headline: `${nid(node)} has the lowest f, ${f(node, value)}, and it is the destination, so the search stops` };
+        }
+        case "answer": {
+          if (event.kind !== "route") return null;
+          const head = routeHead(event, "The queue is empty");
+          if (!event.fewer) return head;
+          const { settled, dijkstra, atLeast } = event.fewer;
+          const fewer = `A* settled ${settled} nodes, Dijkstra would settle ${atLeast ? "at least " : ""}${dijkstra}`;
+          return { ...head, detail: head.detail ? `${head.detail}; ${fewer}` : fewer };
+        }
+        default: return null;
+      }
+    },
+    check(event) {
+      if (event.type === "relax") return relaxLine(event, "g ");
+      if (event.type === "skip") return skipLine(event, "g ");
+      return null;
+    },
   };
 }
 
@@ -196,9 +324,13 @@ function negativeCycleSentence(event: RouteAnswer): string {
  * named: "14 edges are no better".
  */
 function briefSkips(skips: readonly SkipEvent[]): string {
+  return skipGroups(skips).map(({ said }) => said).join(", ");
+}
+
+/** The skipped checks `briefSkips` says, one group per reason: as said, and as a line of the step's list. */
+function skipGroups(skips: readonly SkipEvent[]): Array<{ said: string; line: CheckLine }> {
   const still = skips.some((e) => e.check) ? "still " : "";
-  const parts: string[] = [];
-  for (const reason of new Set(skips.map((e) => e.reason))) {
+  return [...new Set(skips.map((e) => e.reason))].map((reason) => {
     const these = skips.filter((e) => e.reason === reason);
     // How many edges join each pair, so parallel edges are named once.
     const pairs = new Map<string, number>();
@@ -208,11 +340,10 @@ function briefSkips(skips: readonly SkipEvent[]): string {
       : joinAnd([...pairs].map(([pair, n]) => (n === 1 ? pair : `${count(n)} ${pair} edges`)));
     const one = these.length === 1;
     const from = pairs.size === 1 ? `unreached ${nid(these[0].from)}` : "unreached nodes";
-    parts.push(reason === "unreached"
-      ? `${named} ${one ? "starts" : "start"} from ${from}`
-      : `${named} ${one ? "is" : "are"} ${still}no better`);
-  }
-  return parts.join(", ");
+    return reason === "unreached"
+      ? { said: `${named} ${one ? "starts" : "start"} from ${from}`, line: line(named, "", `from ${from}`) }
+      : { said: `${named} ${one ? "is" : "are"} ${still}no better`, line: line(named, "", `${still}no better`) };
+  });
 }
 
 /**
@@ -222,11 +353,15 @@ function briefSkips(skips: readonly SkipEvent[]): string {
  */
 function otherTwins(twins: readonly SkipEvent[]): string {
   if (twins.length === 0) return "";
+  const { road, result } = twinsLine(twins);
+  return `${road} ${twins.length === 1 ? "is" : "are"} ${result}`;
+}
+
+/** The skipped parallel edges `otherTwins` says, as a line of the step's list. */
+function twinsLine(twins: readonly SkipEvent[]): CheckLine {
   const still = twins.some((e) => e.check) ? "still " : "";
   const pair = arrow(twins[0].from, twins[0].to);
-  return twins.length === 1
-    ? `another ${pair} edge is ${still}no better`
-    : `${count(twins.length)} more ${pair} edges are ${still}no better`;
+  return line(twins.length === 1 ? `another ${pair} edge` : `${count(twins.length)} more ${pair} edges`, "", `${still}no better`);
 }
 
 const pairOf = ({ from, to }: { from: number; to: number }) => `${from}-${to}`;
@@ -250,30 +385,69 @@ const bellmanFord: Voice = {
     }
   },
   step(events) {
-    const at = events.findIndex(changes);
-    const change = events[at];
-    if (!change) {
+    const round = splitRound(events);
+    if (!round) {
       const [first] = events;
       return first.type === "skip" && first.check
         ? "One more pass checks every edge again and nothing improves, so there is no negative cycle"
         : `Round ${first.group}: checking every edge improves nothing, so every distance is final and there is no negative cycle`;
     }
-    // A pair is named once per step: edges parallel to the one that changes are "more" of the pair,
-    // said right after it, and a pair skipped on both sides of the change is said where it is first skipped.
-    const improving = change.type === "relax" ? pairOf(change)
-      : change.type === "answer" && change.kind === "route" && change.negativeCycle ? pairOf(change.negativeCycle) : null;
-    const before = skipsIn(events.slice(0, at));
-    const after = skipsIn(events.slice(at + 1));
-    const early = new Set(before.map(pairOf));
-    const twins = [...before, ...after].filter((e) => pairOf(e) === improving);
-    const first = [...before, ...after.filter((e) => early.has(pairOf(e)))].filter((e) => pairOf(e) !== improving);
-    const rest = after.filter((e) => !early.has(pairOf(e)) && pairOf(e) !== improving);
+    const { change, first, twins, rest } = round;
     const said = [briefSkips(first), bellmanFord.event(change), otherTwins(twins), briefSkips(rest)].filter(Boolean).join("; ");
     if (change.type === "relax") return `Round ${change.group}: ${said}`;
     if (change.type === "answer" && change.kind === "route" && change.negativeCycle) return `One more pass: ${said}`;
     return said;
   },
+  parts(events) {
+    const round = splitRound(events);
+    if (!round) {
+      const [first] = events;
+      const checks = skipGroups(skipsIn(events)).map((g) => g.line);
+      return first.type === "skip" && first.check
+        ? { headline: "One more pass: nothing improves, so there is no negative cycle", detail: "", checks }
+        : { headline: `Round ${first.group} improves nothing, so every distance is final`, detail: "There is no negative cycle", checks };
+    }
+    const { change, first, twins, rest } = round;
+    const groups = (skips: SkipEvent[]) => skipGroups(skips).map((g) => g.line);
+    const changeLine = change.type === "relax" ? relaxLine(change)
+      : change.type === "answer" && change.kind === "route" && change.negativeCycle ? loopLine(change.negativeCycle) : null;
+    const checks = [...groups(first), ...(changeLine ? [changeLine] : []), ...(twins.length > 0 ? [twinsLine(twins)] : []), ...groups(rest)];
+    let head: Head;
+    if (change.type === "relax") head = { headline: `Round ${change.group}: ${improves(change, "distance")}` };
+    else if (change.type === "answer" && change.kind === "route" && change.negativeCycle) {
+      head = { headline: `One more pass: ${nid(change.negativeCycle.to)}'s distance still drops after every round`, detail: `${negativeLoop(change.negativeCycle)}; ${untrusted}` };
+    } else if (change.type === "answer" && change.kind === "route") {
+      head = change.path?.length === 1
+        ? { headline: `${nid(change.start)} is both the start and the destination, so the route is just ${nid(change.start)}, total distance 0` }
+        : routeHead(change, "Every round is done");
+    } else head = { headline: bellmanFord.event(change) };
+    return { headline: head.headline, detail: head.detail ?? "", checks };
+  },
 };
+
+/** The edge that still improves after every round, as a line of the step's list. */
+const loopLine = ({ from, to, weight, value, current }: NonNullable<RouteAnswer["negativeCycle"]>) =>
+  line(arrow(from, to), sum(value - weight, weight, value), `still beats ${num(current)}`, true);
+
+/**
+ * A Bellman-Ford step around its change, if it has one. A pair is named once per step: edges parallel
+ * to the one that changes are "more" of the pair (`twins`), said right after it, and a pair skipped on
+ * both sides of the change is said where it is first skipped (`first`, before the change; `rest` after).
+ */
+function splitRound(events: readonly AlgorithmEvent[]) {
+  const at = events.findIndex(changes);
+  const change = events[at];
+  if (!change) return null;
+  const improving = change.type === "relax" ? pairOf(change)
+    : change.type === "answer" && change.kind === "route" && change.negativeCycle ? pairOf(change.negativeCycle) : null;
+  const before = skipsIn(events.slice(0, at));
+  const after = skipsIn(events.slice(at + 1));
+  const early = new Set(before.map(pairOf));
+  const twins = [...before, ...after].filter((e) => pairOf(e) === improving);
+  const first = [...before, ...after.filter((e) => early.has(pairOf(e)))].filter((e) => pairOf(e) !== improving);
+  const rest = after.filter((e) => !early.has(pairOf(e)) && pairOf(e) !== improving);
+  return { change, first, twins, rest };
+}
 
 /* ------------------------------------------------- queue and stack searches */
 
@@ -363,6 +537,43 @@ function frontierVoice(frontier: Frontier): Voice {
         default: return "";
       }
     },
+    headline(event) {
+      switch (event.type) {
+        case "enqueue": {
+          const { node, from, moved } = event;
+          if (from === undefined) return null;
+          const parent = frontier.parents ? `, with ${nid(from)} as its parent` : "";
+          return { headline: moved ? `${nid(node)} moves to the top of the stack${parent}` : `${nid(node)} is new, so ${frontier.joins}${parent}` };
+        }
+        case "settle": {
+          const { node, target, via, ties = [] } = event;
+          if (via !== undefined && ties.length > 1 && ties[0] !== node) {
+            const choice = `${names(ties)} came from ${nid(via)}, so ${ties.length === 2 ? "either" : "any of them"} can be next`;
+            return { headline: target ? `${choice}; take ${nid(node)}, the destination, so the search stops` : `${choice}; ${frontier.takes(nid(node))}` };
+          }
+          if (target && via !== undefined) return { headline: `${nid(node)} is ${frontier.front}: the destination, so the search stops` };
+          return null;
+        }
+        case "answer": {
+          const ended = `The ${frontier.name} is empty`;
+          if (event.kind === "route") return routeHead(event, ended);
+          if (event.kind !== "order") return null;
+          const unreached = event.unreached.length > 0 ? `; ${names(event.unreached)} cannot be reached from ${nid(event.start)}` : "";
+          return { headline: `${ended}, so every node reachable from ${nid(event.start)} is visited`, detail: `In the order ${event.order.map(nid).join(", ")}${unreached}` };
+        }
+        default: return null;
+      }
+    },
+    check(event) {
+      switch (event.type) {
+        case "enqueue":
+          if (event.from === undefined) return null;
+          return line(arrow(event.from, event.node), "", event.moved ? `${frontier.inside}, not visited yet` : "new", true);
+        case "skip": return line(arrow(event.from, event.to), "", event.reason === "queued" ? `already ${frontier.inside}, skipped` : "already visited, skipped");
+        case "classify": return event.kind === "forward" ? null : line(arrow(event.from, event.to), "", "already visited, skipped");
+        default: return null;
+      }
+    },
   };
 }
 
@@ -401,6 +612,43 @@ const cycleDetection: Voice = {
           ? `Follow the edges round to read the cycle: ${route([...event.cycle, event.cycle[0]])}`
           : "Every node is done and no edge led back to a node in progress, so the graph has no cycle";
       default: return "";
+    }
+  },
+  headline(event) {
+    switch (event.type) {
+      case "start":
+        return event.group === 0
+          ? { headline: `Start at ${nid(event.node)}; every node is unvisited`, detail: "An edge back to a node still in progress means a cycle" }
+          : { headline: `Every node reached so far is done; start again from ${nid(event.node)}` };
+      case "settle": return event.via === undefined ? null : { headline: `${nid(event.node)} is unvisited, so visit it; it is now in progress` };
+      case "classify": {
+        const { to, loop, through } = event;
+        if (!loop) return null;
+        if (!through) return { headline: `${nid(to)} is still in progress, so there is a cycle` };
+        const last = through[through.length - 1];
+        return {
+          headline: `${nid(last)} is still in progress, so there is a cycle`,
+          detail: `${nid(to)} is already done, but walking back along ${[to, ...through].map(nid).join(" – ")} leads to ${nid(last)}`,
+        };
+      }
+      case "answer":
+        if (event.kind !== "cycle") return null;
+        return event.cycle
+          ? { headline: "Follow the edges round to read the cycle", detail: route([...event.cycle, event.cycle[0]]) }
+          : { headline: "No edge led back to a node in progress, so the graph has no cycle" };
+      default: return null;
+    }
+  },
+  check(event) {
+    switch (event.type) {
+      case "settle": return event.via === undefined ? null : line(arrow(event.via, event.node), "", "unvisited", true);
+      case "classify":
+        if (event.kind === "tree") return null;
+        return event.loop
+          ? line(arrow(event.from, event.to), "", event.through ? "done, but leads back" : "still in progress", true)
+          : line(arrow(event.from, event.to), "", "already done, skipped");
+      case "skip": return line(arrow(event.from, event.to), "", "the way in, skipped");
+      default: return null;
     }
   },
 };
@@ -445,6 +693,30 @@ const prims: Voice = {
       default: return "";
     }
   },
+  headline(event) {
+    switch (event.type) {
+      case "relax": return { headline: improves(event, "cost", "joins the queue at") };
+      case "answer": {
+        if (event.kind !== "tree") return null;
+        const unreached = event.unreached.length > 0
+          ? `${names(event.unreached)} cannot be reached from ${nid(event.start)}, so the tree leaves ${event.unreached.length === 1 ? "it" : "them"} out`
+          : "";
+        if (event.edges.length === 0) return { headline: `The queue is empty, so the tree is just ${nid(event.start)}, total weight 0`, detail: unreached };
+        const edges = event.edges.length > MOST_EDGES_NAMED
+          ? `${event.edges.length} edges`
+          : joinAnd(event.edges.map(({ from, to }) => `${nid(from)} – ${nid(to)}`));
+        return { headline: `The queue is empty, so the tree is done, total weight ${num(event.total)}`, detail: [edges, unreached].filter(Boolean).join("; ") };
+      }
+      default: return null;
+    }
+  },
+  check(event) {
+    if (event.type === "relax") return line(arrow(event.from, event.to), `costs ${num(event.weight)}`, `now ${num(event.next)}`, true);
+    if (event.type !== "skip") return null;
+    return event.reason === "settled"
+      ? line(arrow(event.from, event.to), "", "already in the tree, skipped")
+      : line(arrow(event.from, event.to), `costs ${num(event.weight)}`, `keeps ${num(event.current)}`);
+  },
 };
 
 /* -------------------------------------------------------- topological sort */
@@ -483,6 +755,32 @@ const topologicalSort: Voice = {
       default: return "";
     }
   },
+  headline(event) {
+    switch (event.type) {
+      case "count": return { headline: "Count the edges pointing into each node", detail: "A node with none left is ready to go in the order" };
+      case "settle": {
+        const { node, ties = [] } = event;
+        if (ties.length <= 1) return null;
+        return { headline: `${names(ties)} are ${ties.length === 2 ? "both" : "all"} ready; take ${nid(node)} and add it to the order` };
+      }
+      case "relax":
+        return { headline: event.next === 0 ? `Nothing points into ${nid(event.to)} any more, so it is ready` : `${nid(event.to)} has ${edgeCount(event.next)} left pointing into it` };
+      case "answer": {
+        if (event.kind !== "sort") return null;
+        const { order, stuck } = event;
+        if (stuck.length > 0) {
+          const one = stuck.length === 1;
+          return {
+            headline: "The graph has a cycle, so there is no topological order",
+            detail: `The ready list is empty, but ${names(stuck)} still ${one ? "has" : "have"} edges pointing into ${one ? "it" : "them"}`,
+          };
+        }
+        return { headline: "The ready list is empty and every node is in the order", detail: `${order.map(nid).join(", ")}; every edge points forwards along it` };
+      }
+      default: return null;
+    }
+  },
+  check: (event) => (event.type === "relax" ? line(arrow(event.from, event.to), "", "no longer counts", true) : null),
 };
 
 /* ---------------------------------------------------------------- Kruskal's */
@@ -545,6 +843,41 @@ function kruskal(events: readonly AlgorithmEvent[]): Voice {
         default: return "";
       }
     },
+    headline(event) {
+      switch (event.type) {
+        case "edges":
+          return event.edges.length === 0 ? null : { headline: "Sort the edges by weight, cheapest first", detail: "Edges that cost the same go in name order" };
+        case "groups": return { headline: "Put each node in a group of its own", detail: "An edge joins the tree only when its ends are in two different groups" };
+        case "union": {
+          const { tied = [], weight } = event;
+          if (tied.length <= 1) return { headline: `${edgeName(event)} is next and joins two groups, so add it to the tree` };
+          const all = tied.length > MOST_NAMED ? `${tied.length} edges` : joinAnd(tied.map((i) => edgeName(list[i])));
+          return { headline: `${all} tie at ${num(weight)}; add ${edgeName(event)} to the tree` };
+        }
+        case "closes": return { headline: `${edgeName(event)} would close a loop, so skip it` };
+        case "answer": {
+          if (event.kind !== "forest") return null;
+          const { edges, total, pieces, alone } = event;
+          const named = edges.length > MOST_EDGES_NAMED ? `${edges.length} edges` : joinAnd(edges.map(edgeName));
+          if (pieces <= 1) {
+            const tree = edges.length > 0 ? named : alone.length > 0 ? `just ${nid(alone[0])}` : "empty";
+            return { headline: `Every edge has been looked at, so the tree is done, total weight ${num(total)}`, detail: tree };
+          }
+          const lone = alone.length === 0 ? "" : alone.length === 1 ? `${nid(alone[0])} on its own` : `${names(alone)} each on their own`;
+          const trees = edges.length === 0 ? lone : `${named}${lone && `, and ${lone}`}`;
+          return { headline: `The graph is in ${pieces} pieces, so this is a forest of ${pieces} trees, total weight ${num(total)}`, detail: trees };
+        }
+        default: return null;
+      }
+    },
+    check(event) {
+      if (event.type === "union") return line(edgeName(event), `costs ${num(event.weight)}`, `joins ${groupName(event.groups[0])} and ${groupName(event.groups[1])}`, true);
+      if (event.type !== "closes") return null;
+      const { from, to, weight, path } = event;
+      const joined = path.length === 2 ? `another ${edgeName(event)} edge`
+        : path.length > MOST_IN_GROUP + 1 ? `a path of ${path.length - 1} tree edges` : path.map(nid).join(" – ");
+      return line(edgeName(event), `costs ${num(weight)}`, from === to ? `both its ends are ${nid(from)}` : `already joined by ${joined}`);
+    },
   };
 }
 
@@ -604,17 +937,57 @@ function sayEvents(voice: Voice, step: readonly AlgorithmEvent[]): string {
   }).join("; ");
 }
 
-/** One message per step of the run (see `stepEnds`), in the voice of the algorithm with this id. */
-export function narrate(events: readonly AlgorithmEvent[], algorithm: string): string[] {
+/**
+ * A step in parts: its change's headline over the edges it checked. Parallel edges with the same
+ * check are one line, counted as `sayEvents` counts them ("two B → A edges"; a later line about the
+ * same pair, "another B → A edge" or "two more B → A edges").
+ */
+function sayParts(voice: Voice, step: readonly AlgorithmEvent[]): StepParts {
+  const change = step.find(changes);
+  const head = change ? voice.headline?.(change) ?? { headline: voice.event(change) } : { headline: "" };
+  const lines: Array<CheckLine & { count: number }> = [];
+  for (const event of step) {
+    const checked = voice.check?.(event);
+    if (!checked) continue;
+    const same = lines.find((l) => l.road === checked.road && l.sum === checked.sum && l.result === checked.result && l.changed === checked.changed);
+    if (same) same.count += 1;
+    else lines.push({ ...checked, count: 1 });
+  }
+  const checks = lines.map(({ count: n, ...checked }, i) => {
+    const named = lines.findIndex((l) => l.road === checked.road) < i;
+    const road = n === 1 ? (named ? `another ${checked.road} edge` : checked.road) : `${count(n)}${named ? " more" : ""} ${checked.road} edges`;
+    return { ...checked, road };
+  });
+  return { headline: head.headline, detail: head.detail ?? "", checks };
+}
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** The voice of the algorithm with this id, for this run. */
+function voiceOf(events: readonly AlgorithmEvent[], algorithm: string): Voice {
   const found = voices[algorithm];
   if (!found) throw new Error(`No narration for algorithm "${algorithm}"`);
-  const voice = typeof found === "function" ? found(events) : found;
-  let start = 0;
-  return stepEnds(events).map((end) => {
-    const step = events.slice(start, end);
-    start = end;
-    const said = voice.step?.(step) ?? sayEvents(voice, step);
-    // A step can open with a merged sentence ("two B → A edges: …"); every message starts with a capital.
-    return said.charAt(0).toUpperCase() + said.slice(1);
+  return typeof found === "function" ? found(events) : found;
+}
+
+/** Each step's events (see `stepEnds`). */
+function stepsOf(events: readonly AlgorithmEvent[]): Array<readonly AlgorithmEvent[]> {
+  const ends = stepEnds(events);
+  return ends.map((end, i) => events.slice(ends[i - 1] ?? 0, end));
+}
+
+/** One message per step of the run (see `stepEnds`), in the voice of the algorithm with this id. */
+export function narrate(events: readonly AlgorithmEvent[], algorithm: string): string[] {
+  const voice = voiceOf(events, algorithm);
+  // A step can open with a merged sentence ("two B → A edges: …"); every message starts with a capital.
+  return stepsOf(events).map((step) => capital(voice.step?.(step) ?? sayEvents(voice, step)));
+}
+
+/** Each step of the run in parts (see `StepParts`), one for each of `narrate`'s messages, in the same voice. */
+export function narrateParts(events: readonly AlgorithmEvent[], algorithm: string): StepParts[] {
+  const voice = voiceOf(events, algorithm);
+  return stepsOf(events).map((step) => {
+    const { headline, detail, checks } = voice.parts?.(step) ?? sayParts(voice, step);
+    return { headline: capital(headline), detail: capital(detail), checks };
   });
 }

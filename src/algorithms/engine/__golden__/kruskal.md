@@ -140,3 +140,30 @@ Edges: A–B 5, A–C 3, C–B 2, D–E 3, D–F 4, E–F 7
  7. A – B is next, at 5, but A and B are already in one group, joined by A – C – B, so it would close a loop; skip it
  8. E – F is next, at 7, but E and F are already in one group, joined by E – D – F, so it would close a loop; skip it
  9. Every edge has been looked at; the graph is in 2 pieces, so this is a forest of 2 trees: B – C, A – C, D – E and D – F, total weight 12
+
+## Standard graph, in parts
+
+Edges: A–B 5, A–C 3, C–B 2, B–D 6, C–E 10, D–E 3, D–F 4, E–F 7
+
+ 1. Sort the edges by weight, cheapest first
+    Edges that cost the same go in name order
+ 2. Put each node in a group of its own
+    An edge joins the tree only when its ends are in two different groups
+ 3. B – C is next and joins two groups, so add it to the tree
+    + B – C   costs 2   joins {B} and {C}
+ 4. A – C and D – E tie at 3; add A – C to the tree
+    + A – C   costs 3   joins {A} and {B, C}
+ 5. D – E is next and joins two groups, so add it to the tree
+    + D – E   costs 3   joins {D} and {E}
+ 6. D – F is next and joins two groups, so add it to the tree
+    + D – F   costs 4   joins {D, E} and {F}
+ 7. A – B would close a loop, so skip it
+    · A – B   costs 5   already joined by A – C – B
+ 8. B – D is next and joins two groups, so add it to the tree
+    + B – D   costs 6   joins {A, B, C} and {D, E, F}
+ 9. E – F would close a loop, so skip it
+    · E – F   costs 7   already joined by E – D – F
+10. C – E would close a loop, so skip it
+    · C – E   costs 10   already joined by C – B – D – E
+11. Every edge has been looked at, so the tree is done, total weight 18
+    B – C, A – C, D – E, D – F and B – D

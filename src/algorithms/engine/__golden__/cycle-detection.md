@@ -134,3 +134,23 @@ From A. Edges: A–B, B→C, A→C
  8. Every node is done and no edge led back to a node in progress, so the graph has no cycle
 
 In Auto mode the app says: No cycle found in the graph. In Step mode the run plays to its answer
+
+## Standard graph, in parts
+
+From A. Edges: A→B, A→C, B→D, D→E, E→C, C→B, D→F, E→F
+
+ 1. Start at A; every node is unvisited
+    An edge back to a node still in progress means a cycle
+ 2. Visit A, which is now in progress
+ 3. B is unvisited, so visit it; it is now in progress
+    + A → B   unvisited
+ 4. D is unvisited, so visit it; it is now in progress
+    + B → D   unvisited
+ 5. E is unvisited, so visit it; it is now in progress
+    + D → E   unvisited
+ 6. C is unvisited, so visit it; it is now in progress
+    + E → C   unvisited
+ 7. B is still in progress, so there is a cycle
+    + C → B   still in progress
+ 8. Follow the edges round to read the cycle
+    B → D → E → C → B
