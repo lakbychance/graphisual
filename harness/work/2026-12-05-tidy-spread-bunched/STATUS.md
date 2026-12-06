@@ -12,11 +12,11 @@ roll older log rows into the "Earlier" line.
   bunches; scenes with a far node moved >250 no more than HEAD (busy and phone scenes too); one-crowd
   drawings as good as HEAD; standing Tidy rules; gate + full smoke. Rare: big bunch shoves far
   nodes; ~1/100 bunch close-not-touching.
-- **Next step:** gate + full smoke + fresh inspection on current main; owner try-out ("Looks right?"); then the pull request. Once merged: stop the dev server, `node harness/end-work.mjs tidy-spread-bunched`. Owner may want the follow-up: view stays still after Tidy when the graph still fits.
-- **Pull request:** (link, once opened)
+- **Next step:** pull request open; owner said "It looks right". Waiting for the owner to merge. Once merged: stop the dev server, `node harness/end-work.mjs tidy-spread-bunched`. Owner may want the follow-up: view stays still after Tidy when the graph still fits.
+- **Pull request:** https://github.com/lakbychance/graphisual/pull/61
 
 ## Open owner questions
-- none
+- see the pending entry in DECISIONS.md (middle nudge follow-up)
 
 ## Assumed decisions (reversible; details in DECISIONS.md)
 - none
