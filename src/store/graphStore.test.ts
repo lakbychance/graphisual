@@ -849,8 +849,9 @@ describe("editor integrity: Tidy (D76, D87)", () => {
    */
   /**
    * D98, gentle: of the pairs of nodes at least a radius apart on an axis (and not on top of each other
-   * in the drawing), at least 95% keep their order on it, and no node ends more than a radius on the
-   * other side of the graph's middle from where it was drawn (one drawn within a radius of it is free).
+   * in the drawing), at least 95% keep their order on it (a pair drawn three node widths or more apart
+   * the other way always counts as kept), and no node ends more than a radius on the other side
+   * of the graph's middle from where it was drawn (one drawn within a radius of it is free).
    */
   const gentle = (drawn: readonly GraphNode[], now: readonly GraphNode[]) => {
     let pairs = 0;
@@ -862,7 +863,9 @@ describe("editor integrity: Tidy (D76, D87)", () => {
           const was = drawn[i][axis] - drawn[j][axis];
           if (Math.abs(was) < 30) continue;
           pairs++;
-          if (Math.sign(now[i][axis] - now[j][axis]) === Math.sign(was)) kept++;
+          // A pair drawn three node widths (180) or more apart the other way is never a swap (owner, 2026-12-05).
+          const far = Math.abs(axis === "x" ? drawn[i].y - drawn[j].y : drawn[i].x - drawn[j].x) >= 180;
+          if (far || Math.sign(now[i][axis] - now[j][axis]) === Math.sign(was)) kept++;
         }
       }
     }

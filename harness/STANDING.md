@@ -60,9 +60,9 @@ copy, session or passing situation: those go in the job's `STATUS.md`. Backgroun
 
 ## Tidy
 - Gentle; moves nodes for real; one Undo; glides (reduced motion jumps); not during a run; every screen; T key; silent when nothing moves.
-- Each axis grows at most 2×, only in the crowded direction; tight piles and flat rows may spread further.
+- (2026-12-05) Spreads only bunched nodes, around where they are; nodes with room stay where drawn (a short nudge, about one node-room, only to clear a line); a drawing that is one crowd grows as before, each axis at most 2×, only in the crowded direction; tight piles and flat rows may spread further.
 - Never worse on touching nodes, lines over nodes or label overlaps; crossings may rise ~10% to clear lines (no limit while separating piles).
-- Keeps about 95% of left/right and up/down pair orders and never moves a node across the middle; phone rims may be ¾ radius apart.
+- Keeps about 95% of left/right and up/down pair orders (2026-12-05: pairs drawn 3 node widths or more apart the other way never count as a swap) and never moves a node across the middle; phone rims may be ¾ radius apart.
 
 ## Harness
 - `BACKLOG.md` holds no items; it is a template, and an item starts only when the owner asks.

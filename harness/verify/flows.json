@@ -5669,7 +5669,7 @@
       ]
     },
     {
-      "name": "tidy: a clumped graph spreads out (B to its tidied spot, -56,-110)",
+      "name": "tidy: a clumped graph spreads out where it is (B to its tidied spot, -8,-148), the far nodes J and K stay where drawn",
       "path": "/?algorithm=bfs&graph=0%2C0%2CA%3B9%2C-7%2CB%3B-9%2C2%2CC%3B0%2C0%2CD%3B16%2C5%2CE%3B0%2C-6%2CF%3B0%2C0%2CG%3B12%2C-16%2CH%3B12%2C-13%2CI%3B-315%2C-210%2CJ%3B315%2C210%2CK%7C0%2C1%2C4%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B7%2C8%2C1%2Cu%3B0%2C9%2C6%2Cu%3B8%2C10%2C2%2Cu%3B2%2C6%2C3%2Cu%3B4%2C8%2C5%2Cu",
       "devices": [
         "desktop"
@@ -5688,11 +5688,13 @@
       "expect": [
         "[aria-label='Tidy layout']:not([aria-disabled='true'])",
         "[aria-label='Undo']:not([aria-disabled='true'])",
-        "circle.node-hit-area[cx='-56'][cy='-110']"
+        "circle.node-hit-area[cx='-8'][cy='-148']",
+        "circle.node-hit-area[cx='-315'][cy='-210']",
+        "circle.node-hit-area[cx='315'][cy='210']"
       ]
     },
     {
-      "name": "tidy: a clumped graph spreads out on a phone (B to its tidied spot, -127,13)",
+      "name": "tidy: a clumped graph spreads out where it is on a phone (B to its tidied spot, -8,-148), the far nodes J and K stay where drawn",
       "path": "/?algorithm=bfs&graph=0%2C0%2CA%3B9%2C-7%2CB%3B-9%2C2%2CC%3B0%2C0%2CD%3B16%2C5%2CE%3B0%2C-6%2CF%3B0%2C0%2CG%3B12%2C-16%2CH%3B12%2C-13%2CI%3B-315%2C-210%2CJ%3B315%2C210%2CK%7C0%2C1%2C4%2Cu%3B1%2C2%2C7%2Cu%3B2%2C3%2C2%2Cu%3B3%2C4%2C9%2Cu%3B4%2C5%2C3%2Cu%3B5%2C6%2C5%2Cu%3B6%2C7%2C8%2Cu%3B7%2C8%2C1%2Cu%3B0%2C9%2C6%2Cu%3B8%2C10%2C2%2Cu%3B2%2C6%2C3%2Cu%3B4%2C8%2C5%2Cu",
       "devices": [
         "phone"
@@ -5711,7 +5713,9 @@
       "expect": [
         "[aria-label='Tidy layout']:not([aria-disabled='true'])",
         "[aria-label='Undo']:not([aria-disabled='true'])",
-        "circle.node-hit-area[cx='-127'][cy='13']"
+        "circle.node-hit-area[cx='-8'][cy='-148']",
+        "circle.node-hit-area[cx='-315'][cy='-210']",
+        "circle.node-hit-area[cx='315'][cy='210']"
       ]
     },
     {
@@ -5902,7 +5906,7 @@
       ]
     },
     {
-      "name": "tidy: a pile (ten nodes on one spot) comes apart: A at 48,-66 and J at -35,-110, no longer on one spot",
+      "name": "tidy: a pile (ten nodes on one spot) comes apart: A at 204,-25 and J at 102,-6, no longer on one spot",
       "path": "/?algorithm=bfs&graph=0%2C0%2CA%3B0%2C0%2CB%3B0%2C0%2CC%3B0%2C0%2CD%3B0%2C0%2CE%3B0%2C0%2CF%3B0%2C0%2CG%3B0%2C0%2CH%3B0%2C0%2CI%3B0%2C0%2CJ%3B-83%2C87%2CK%7C0%2C10%2C3%2Cu%3B1%2C2%2C4%2Cu%3B3%2C4%2C2%2Cu",
       "devices": [
         "desktop",
@@ -5921,8 +5925,8 @@
       ],
       "expect": [
         "[aria-label='Undo']:not([aria-disabled='true'])",
-        "circle.node-hit-area[cx='48'][cy='-66']",
-        "circle.node-hit-area[cx='-35'][cy='-110']"
+        "circle.node-hit-area[cx='204'][cy='-25']",
+        "circle.node-hit-area[cx='102'][cy='-6']"
       ]
     },
     {
