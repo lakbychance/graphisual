@@ -35,6 +35,9 @@ setup() {
   "${G[@]}" update-ref refs/remotes/origin/main "$("${G[@]}" commit-tree -p main -p work/done \
     -p work/dirty -p work/served -p work/gone -m merge 'main^{tree}')" || return 1
   touch "$JOBS/dirty/stray.txt" && mkdir -p "$OUTSIDE" || return 1
+  # Pull request bodies: one ending with a (made-up) session link, one with only Co-Authored-By.
+  printf 'Body\n\nhttps://claude.ai/code/session_EXAMPLE\n' > "$OUTSIDE/pr-body.md"
+  printf 'Body\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n' > "$OUTSIDE/pr-ok.md" || return 1
   # Copies on main that must not be fast-forwarded: one with a new file, one that diverged.
   for c in dirty-copy diverged-copy; do
     git clone -q "$OWNER" "$T/$c" && "${G[@]}" -C "$T/$c" update-ref refs/remotes/origin/main \
@@ -203,6 +206,15 @@ row allow Bash job   'gh --repo o/r pr view 12'
 row allow Bash job   $'git commit -F - <<\'EOF\'\ngit push origin main\nEOF'
 row allow Bash job   $'git commit -m "$(cat <<\'EOF\'\nSay "hi" first\ngit push origin main\nEOF\n)"'
 row block Bash job   $'git commit -F - <<\'EOF\'\nmessage\nEOF\ngit push origin main'
+
+# --- No session links in commit messages or pull requests; other attribution lines pass.
+row allow Bash job   $'git commit -m "$(cat <<\'EOF\'\nLearners can now tidy\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)"'
+row block Bash job   $'git commit -m "$(cat <<\'EOF\'\nLearners can now tidy\n\nClaude-Session: https://claude.ai/code/session_EXAMPLE\nEOF\n)"'
+row block Bash job   'git commit -am "Tidy https://claude.ai/code/session_EXAMPLE"'
+row block Bash job   'gh pr create --base main --head work/selftest --title t --body-file ../../../../outside/pr-body.md'
+row allow Bash job   'gh pr create --base main --head work/selftest --title t --body-file ../../../../outside/pr-ok.md'
+row block Bash job   $'gh pr edit 12 --body-file - <<\'EOF\'\nBody\nhttps://claude.ai/code/session_EXAMPLE\nEOF'
+row allow Bash job   "grep -rn 'claude.ai/code/session' CLAUDE.md && git commit -m 'Rule: no session links'"
 
 # --- Job worktrees nested in the owner's copy (.claude/worktrees/<slug>) are judged by their own
 # branch; a finished job (clean, merged) may be removed by hand, nothing else.

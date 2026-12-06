@@ -25,6 +25,8 @@
 //    be removed with `git worktree remove <it>` and `git branch -d|-D work/<slug>`.
 //  - Pushes: only `git push origin work/<slug>`.
 //  - Merging pull requests: the owner does it on GitHub (`gh pr merge` and the merge APIs are blocked).
+//  - Session links: no Claude Code session link in a commit message or a pull request's title or
+//    body (-m/-F, --title/--body/--body-file, and heredoc text in the command). File contents aren't checked.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
@@ -98,25 +100,31 @@ function heredocAt(cmd, i) {
   return m ? { delim: m[1] ?? m[2] ?? m[3], dash } : null;
 }
 
-/** Index just past the heredoc bodies that start after the newline at cmd[i]. */
+/** Index just past the heredoc bodies that start after the newline at cmd[i]; each body's text goes to its `body`. */
 function skipHeredocs(cmd, i, pending) {
   let pos = i + 1;
-  for (const { delim, dash } of pending) {
+  for (const hd of pending) {
+    const { delim, dash } = hd;
     while (pos <= cmd.length) {
       const end = cmd.indexOf("\n", pos);
       const line = cmd.slice(pos, end < 0 ? cmd.length : end);
       pos = end < 0 ? cmd.length + 1 : end + 1;
       if ((dash ? line.replace(/^\t+/, "") : line) === delim) break;
+      hd.body(line);
     }
   }
   pending.length = 0;
   return Math.min(pos, cmd.length) - 1; // the loop's i++ lands on the first char after the bodies
 }
 
-/** Splits a shell command into simple commands (arrays of words), honouring quotes and heredocs. */
+/**
+ * Splits a shell command into simple commands (arrays of words), honouring quotes and heredocs.
+ * Each array's `heredoc` holds the text of the heredocs it opened (data, not commands).
+ */
 function segments(cmd) {
   const out = [];
   const pending = [];
+  const bodies = [];
   let words = [], word = "", inWord = false, quote = null;
   const endWord = () => { if (inWord) words.push(word); word = ""; inWord = false; };
   const endSeg = () => { endWord(); if (words.length) out.push(words); words = []; };
@@ -124,7 +132,7 @@ function segments(cmd) {
     const c = cmd[i];
     if (quote === "'") { if (c === "'") quote = null; else word += c; continue; }
     const hd = quote !== "'" ? heredocAt(cmd, i) : null;
-    if (hd) pending.push(hd);
+    if (hd) { const seg = out.length; pending.push({ ...hd, body: (line) => { bodies[seg] = (bodies[seg] ?? "") + line + "\n"; } }); }
     if (c === "\n" && pending.length) {
       // A heredoc body is data (a commit message, a file's text), never commands.
       i = skipHeredocs(cmd, i, pending);
@@ -145,7 +153,42 @@ function segments(cmd) {
     word += c; inWord = true;
   }
   endSeg();
+  out.forEach((words, k) => { words.heredoc = bodies[k] ?? ""; });
   return out;
+}
+
+const SESSION_LINK = /claude\.ai\/code\/session|^\s*Claude-Session:/im;
+/**
+ * Refuses a commit message or pull request title/body holding a Claude Code session link. `texts`
+ * are the inline values; `file` a message/body file (read if it can be; `-` is stdin). A file read
+ * from stdin, or not written yet, is most likely the command's own heredoc, so that text counts too.
+ */
+function checkSessionLink(what, texts, file, words, here) {
+  const all = [...texts, words.heredoc ?? ""];
+  if (file !== undefined) {
+    let read = null;
+    if (file !== "-") { try { read = readFileSync(resolveIn(here, file), "utf8"); } catch { /* not written yet */ } }
+    all.push(read ?? words.allHeredocs ?? "");
+  }
+  if (all.some((t) => SESSION_LINK.test(t))) {
+    block(`${what} holds a Claude Code session link (claude.ai/code/session_… or a Claude-Session: line); keep the other attribution lines (Co-Authored-By, "Generated with Claude Code") and drop the session link (CLAUDE.md, safety rules)`);
+  }
+}
+
+/** Values of the given options: `--long v`, `--long=v`, `-x v`, `-xv`, or ending a cluster like `-am v`. */
+function optionValues(args, short, long) {
+  const vals = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === "--") break;
+    const eq = /^(--[A-Za-z-]+)=(.*)$/s.exec(a);
+    if (eq) { if (long.includes(eq[1])) vals.push(eq[2]); continue; }
+    if (long.includes(a)) { vals.push(args[++i] ?? ""); continue; }
+    if (!/^-[A-Za-z]/.test(a)) continue;
+    const k = [...a.slice(1)].findIndex((c) => short.includes(c));
+    if (k >= 0) vals.push(k + 2 < a.length ? a.slice(k + 2) : (args[++i] ?? ""));
+  }
+  return vals;
 }
 
 /**
@@ -231,6 +274,9 @@ function checkGit(args, cwd, env) {
     const why = rest.length !== 2 || pos.length !== 1 ? "only 'git worktree remove <job worktree>', without options" : unfinishedWorktree(resolveIn(dir, pos[0]));
     if (why) block(`removing a worktree is allowed only for a finished job (harness/end-work.mjs): ${why}`);
   }
+  if (sub === "commit") {
+    checkSessionLink("this commit message", optionValues(rest, ["m"], ["--message"]), optionValues(rest, ["F"], ["--file"])[0], args, dir);
+  }
   if (sub === "stash" && !["list", "show"].includes(rest[0])) {
     block("git stash is not allowed: every worktree shares one stash list with the owner's copy (commit to the job branch, or save a patch in your scratch folder)");
   }
@@ -246,7 +292,7 @@ function checkGit(args, cwd, env) {
   }
 }
 
-function checkGh(args) {
+function checkGh(args, here) {
   // Positional words only, skipping global flags and their values (-R/--repo <owner/name>).
   const pos = [];
   for (let i = 0; i < args.length; i++) {
@@ -257,6 +303,10 @@ function checkGh(args) {
   if (pos[0] === "pr" && pos[1] === "merge") block("only the owner merges pull requests, on GitHub");
   if (pos[0] === "api" && args.some((w) => /(^|\/)(merges|pulls\/\d+\/merge)(\/|\?|$)|mergePullRequest|enablePullRequestAutoMerge/.test(w))) block("only the owner merges pull requests, on GitHub");
   if (pos[0] === "repo" && pos[1] === "delete") block("deleting the repository is not allowed");
+  if (pos[0] === "pr" && (pos[1] === "create" || pos[1] === "edit")) {
+    const texts = optionValues(args, ["t", "b"], ["--title", "--body"]);
+    checkSessionLink("this pull request's title or body", texts, optionValues(args, ["F"], ["--body-file"])[0], args, here);
+  }
 }
 
 /** Package-manager calls: refuses dependency/build changes on main; returns { dir, sub, after } or null. */
@@ -339,14 +389,17 @@ function checkSegment(raw, here, depth) {
     if (inner.length && depth < 3) checkSegment(inner, here, depth + 1);
     return here;
   }
+  Object.assign(args, { heredoc: raw.heredoc, allHeredocs: raw.allHeredocs }); // for checkSessionLink
   if (head === "git") checkGit(args, here, env);
-  else if (head === "gh") checkGh(args);
+  else if (head === "gh") checkGh(args, here);
   return here;
 }
 
 function checkBash(command, cwd, depth = 0) {
   let here = cwd;
-  for (const raw of segments(command)) here = checkSegment(raw, here, depth);
+  const segs = segments(command);
+  const allHeredocs = segs.map((s) => s.heredoc).join("");
+  for (const raw of segs) here = checkSegment(Object.assign(raw, { allHeredocs }), here, depth);
 }
 
 function checkEdit(file, cwd) {

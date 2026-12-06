@@ -8,7 +8,8 @@ It blocks pushes to `main`; force, delete and mirror pushes; any push other than
 requests; `reset --hard`, `clean -f`, branch delete/rename, worktree removal (also `rm`/`mv` of a
 whole worktree) and `git stash`, except that a finished job (`reference/git.md`, "Finished jobs")
 may be removed with `git worktree remove` and `git branch -d|-D work/<slug>` (clean, merged, and
-its dev server stopped). Job worktrees nested in the owner's copy (`.claude/worktrees/<slug>`) are
+its dev server stopped). It refuses a commit message or pull request title/body (inline, heredoc or
+message/body file) holding a Claude Code session link; files being committed aren't checked. Job worktrees nested in the owner's copy (`.claude/worktrees/<slug>`) are
 judged by their own branch. It treats **any checkout on `main`, and the session's main checkout
 (first in `git worktree list`) on whatever branch or none, as the owner's own copy**: no edits,
 commits, installs or branch switches there, and no obvious file-changing shell commands aimed at it

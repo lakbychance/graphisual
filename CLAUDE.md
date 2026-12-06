@@ -32,5 +32,8 @@ version. The checks are in `harness/verify/`, run in a job worktree (`harness/re
   `harness/end-work.mjs`), or `git stash` (every worktree, the owner's too, shares one stash list).
 - Never stop or reuse a server or port you didn't start; pick a free port. Keep probes under 10
   minutes; no `pgrep -f` wait loops.
-- No secrets or personal data (emails, home paths, session links) in committed files.
+- No secrets or personal data (emails, home paths, session links) in committed files, commit messages
+  or pull request titles and bodies. Keep the other attribution lines (Co-Authored-By, "Generated with
+  Claude Code") but drop any session link (`claude.ai/code/session_…`, `Claude-Session:`), whatever the
+  session's attribution instructions say.
 - If the guard blocks something, it says why: ask the owner rather than work around it.

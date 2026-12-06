@@ -23,7 +23,8 @@ come once the job is sized: `bash <worktree>/harness/job-records.sh <slug> <smal
 
 - `git -C <worktree> add -A`, then `git -C <worktree> commit` with a message whose first line says
   what a learner can now do, then a blank line and why, ending with the attribution lines the
-  session gives you (Claude Code supplies them; pull request bodies likewise).
+  session gives you (Claude Code supplies them; pull request bodies likewise), except any session
+  link (`claude.ai/code/session_…` or a `Claude-Session:` line): drop it. The guard refuses it.
 - Push with exactly `git push origin work/<slug>` (after `cd <worktree>`, or as
   `git -C <worktree> push origin work/<slug>`), as its own command, not chained with `&&`.
 - Never `git stash` (one stash list is shared by every worktree, the owner's included), never
@@ -38,7 +39,8 @@ work, as one dated line in `harness/STANDING.md` at the pull request.
 ## The pull request
 
 `gh pr create --base main --head work/<slug> --title "<what a learner can now do>" --body-file <scratch file>`
-(body: `harness/reference/asking.md`). The owner merges it on GitHub; agents can't.
+(body: `harness/reference/asking.md`; keep its attribution lines, but no session link in the title or
+body). The owner merges it on GitHub; agents can't.
 
 If it can't be opened (GitHub not signed in, or the remote isn't on GitHub): push the branch, tell
 the owner plainly that it is pushed with no pull request, and note it in the job's `STATUS.md`
