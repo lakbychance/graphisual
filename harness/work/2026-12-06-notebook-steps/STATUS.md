@@ -5,9 +5,9 @@ roll older log rows into the "Earlier" line.
 
 - **Goal:** phone Notebook: no empty space under short steps, and long steps easy to read (owner's screenshots, 2026-12-06); headline plus one road per line, compared as live versions first.
 - **Size:** large. Started 2026-12-06 from origin/main @ 037b2aa on branch `work/notebook-steps`.
-- **Current task:** Phase 2 checkpoint (owner try-out, "Looks right?")
+- **Current task:** pull request
 - **Criteria:** in PLAN.md, under the task.
-- **Next step:** owner tries the app; on yes, promote decisions, open the pull request.
+- **Next step:** owner merges the pull request; then stop the dev server and run `node harness/end-work.mjs notebook-steps`.
 - **Pull request:** (link, once opened)
 - **Decisions:** all in DECISIONS.md, the one list (pending entries there are the open owner
   questions); this card keeps no copy.

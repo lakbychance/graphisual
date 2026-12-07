@@ -22,7 +22,7 @@ copy, session or passing situation: those go in the job's `STATUS.md`. Backgroun
 - No Edge list on phones: no button, no panel; graphs are edited on the canvas only.
 - Run it is off on phones: Watch only.
 - (2026-12-07) Phones: no Storage tab, no timeline slider (the step bar steps, jumps and counts), no speed control (Auto/Step stay).
-- Phone State tab shows the key lines only, scrolling as one page with a bottom fade; the sentence above stays whole.
+- (2026-12-07) Phone State tab shows the key lines only, scrolling as one page with a bottom fade; the headline above stays whole.
 - (2026-12-07) Phone sheet has two heights (fixed peek during a run, as tall as the run's longest headline and tally line, or its longest list while that is open; Code/State and Copy link only at half); toolbar and settings hide during a Step run.
 - Sideways phones: full-height side Notebook clear of every bar; "Generate graph" pinned; graph below the "Select a node" hint.
 - Small sideways phones may zoom below 50% so the step's change is never under the Notebook.
