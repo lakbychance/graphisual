@@ -8,7 +8,7 @@ roll older log rows into the "Earlier" line.
 - **Current task:** pull request
 - **Criteria:** in PLAN.md, under the task.
 - **Next step:** owner merges the pull request; then stop the dev server and run `node harness/end-work.mjs notebook-steps`.
-- **Pull request:** (link, once opened)
+- **Pull request:** https://github.com/lakbychance/graphisual/pull/63
 - **Decisions:** all in DECISIONS.md, the one list (pending entries there are the open owner
   questions); this card keeps no copy.
 - **Notes:** none
