@@ -227,6 +227,9 @@
   --phys-slide-response: 0.2;
   --phys-slide-damping: 1;
   --phys-slide-bounce: 0;
+  /* tab: the highlight that slides between tabs or segmented options; it meets no stop, so it has no bounce */
+  --phys-tab-response: 0.2;
+  --phys-tab-damping: 1;
   --phys-popup-response: 0.3;
   --phys-popup-damping: 1;
   --phys-edge: pen;
@@ -791,6 +794,8 @@
   --phys-slide-response: 0.36;
   --phys-slide-damping: 0.78;
   --phys-slide-bounce: 0.12;
+  --phys-tab-response: 0.36;
+  --phys-tab-damping: 0.78;
   --phys-popup-response: 0.45;
   --phys-popup-damping: 0.8;
   --phys-edge: thread;
@@ -1254,6 +1259,9 @@
   --phys-slide-response: 0.3;
   --phys-slide-damping: 0.56;
   --phys-slide-bounce: 0.36;
+  /* the tab highlight is quicker than the slide and knocks once, lightly: it meets no stop, so it must not ring */
+  --phys-tab-response: 0.17;
+  --phys-tab-damping: 0.8;
   --phys-popup-response: 0.36;
   --phys-popup-damping: 0.6;
   --phys-edge: wire;
@@ -1611,6 +1619,8 @@
   --phys-slide-response: 0.2;
   --phys-slide-damping: 1;
   --phys-slide-bounce: 0;
+  --phys-tab-response: 0.2;
+  --phys-tab-damping: 1;
   --phys-popup-response: 0.3;
   --phys-popup-damping: 1;
   --phys-edge: pen;

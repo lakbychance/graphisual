@@ -9,12 +9,13 @@ import type { Spring } from "./engine";
  * 0 is dead (critically damped, no bounce), 1 is the theme as designed.
  */
 
-export type Part = "key" | "slide" | "popup" | "edge" | "node";
+export type Part = "key" | "slide" | "tab" | "popup" | "edge" | "node";
 export type EdgeModel = "thread" | "wire" | "pen";
 
 const FALLBACK: Record<Part, Spring> = {
   key: { response: 0.11, damping: 0.8, bounce: 0.1 },
   slide: { response: 0.16, damping: 0.85, bounce: 0.1 },
+  tab: { response: 0.16, damping: 0.85, bounce: 0 },
   popup: { response: 0.22, damping: 0.85, bounce: 0 },
   edge: { response: 0.16, damping: 0.8, bounce: 0 },
   node: { response: 0.07, damping: 1, bounce: 0.2 },

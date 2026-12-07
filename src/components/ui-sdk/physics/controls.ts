@@ -366,7 +366,7 @@ export function installControlPhysics(root: HTMLElement): () => void {
       if (same) { movedTrays.set(tray, tries - 1); continue; }
       movedTrays.delete(tray);
       lastSlot.set(tray, slot);
-      const spring = springOf(tray, "slide");
+      const spring = springOf(tray, "tab");
       const moving = cap ?? new Cap(tray, from, spring, () => caps.delete(tray));
       caps.set(tray, moving);
       moving.moveTo(slot, spring);

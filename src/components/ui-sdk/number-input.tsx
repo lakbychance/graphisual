@@ -8,7 +8,7 @@ import {
   NumberInputScrubAreaCursor,
 } from "@ui-sdk/react/number-input";
 import { Minus, Plus } from "lucide-react";
-import { useRef, type ComponentProps, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { playPressSound } from "./press-sound";
 
@@ -23,6 +23,72 @@ export interface StepperProps extends ComponentProps<typeof UINumberInput> {
 const HOLD_GEARS: [number, number][] = [[3400, 10], [2200, 5], [1200, 2]];
 
 /**
+ * Makes sure a pressed step key lets go when the finger does.
+ *
+ * ui-sdk starts a step key's repeat on pointerdown and stops it only when that
+ * pointer's own pointerup / pointercancel reaches the document (or the key or
+ * window blurs). Phones do not always deliver one: a touch release can arrive
+ * only as a touch event, at a target that has left the page, or not at all
+ * when the page is sent to the background. Then the repeat never stops. This
+ * watches every other sign that the press is over and, once the real event has
+ * had its turn, ends a press ui-sdk still holds (`data-holding`) the way it
+ * understands: a release, so a tap still counts once, or a cancel when the page
+ * is hidden; failing both, a blur. A press ui-sdk already ended is left alone.
+ */
+function guardRelease(key: HTMLElement, down: globalThis.PointerEvent): () => void {
+  const doc = key.ownerDocument;
+  const view = doc.defaultView ?? window;
+  const { pointerId, pointerType } = down;
+  const target = down.composedPath()[0] ?? key;
+  let timer = 0;
+
+  const finish = (type: "pointerup" | "pointercancel") => {
+    stop();
+    if (!key.hasAttribute("data-holding")) return;
+    key.dispatchEvent(new view.PointerEvent(type, { pointerId, pointerType, isPrimary: true, bubbles: true, composed: true }));
+    // Whatever swallowed the real event swallowed that one too: losing focus ends a press as well.
+    if (key.hasAttribute("data-holding")) key.dispatchEvent(new view.FocusEvent("blur"));
+  };
+  // Let the real event reach ui-sdk first, then look.
+  const later = (type: "pointerup" | "pointercancel") => {
+    view.clearTimeout(timer);
+    timer = view.setTimeout(() => finish(type));
+  };
+  const onPointer = (event: Event) => {
+    if ((event as globalThis.PointerEvent).pointerId === pointerId) later(event.type === "pointerup" ? "pointerup" : "pointercancel");
+  };
+  const onTouch = (event: Event) => {
+    if (event.type === "touchcancel") later("pointercancel");
+    else if ((event as TouchEvent).touches.length === 0) later("pointerup");
+  };
+  const onHidden = () => {
+    if (doc.visibilityState === "hidden") finish("pointercancel");
+  };
+  const onPageHide = () => finish("pointercancel");
+
+  const capture = { capture: true } as const;
+  // On the window for releases that bubble; on the pressed node itself for one that has left the page.
+  const hosts: EventTarget[] = target === key ? [view] : [view, target];
+  for (const host of hosts) {
+    for (const type of ["pointerup", "pointercancel"]) host.addEventListener(type, onPointer, capture);
+    for (const type of ["touchend", "touchcancel"]) host.addEventListener(type, onTouch, capture);
+  }
+  doc.addEventListener("visibilitychange", onHidden);
+  view.addEventListener("pagehide", onPageHide);
+
+  function stop() {
+    view.clearTimeout(timer);
+    for (const host of hosts) {
+      for (const type of ["pointerup", "pointercancel"]) host.removeEventListener(type, onPointer, capture);
+      for (const type of ["touchend", "touchcancel"]) host.removeEventListener(type, onTouch, capture);
+    }
+    doc.removeEventListener("visibilitychange", onHidden);
+    view.removeEventListener("pagehide", onPageHide);
+  }
+  return stop;
+}
+
+/**
  * Stepper — ui-sdk NumberInput: typed values clamp and snap on commit, the
  * step buttons repeat while held, arrow keys / Page keys step, and the
  * optional label is a scrub area you can drag.
@@ -33,9 +99,14 @@ const HOLD_GEARS: [number, number][] = [[3400, 10], [2200, 5], [1200, 2]];
  */
 export function Stepper({ label, scrubLabel, className, controlClassName, value, onValueChange, ...props }: StepperProps) {
   const hold = useRef<{ since: number; key: HTMLElement } | null>(null);
+  const unguard = useRef<(() => void) | null>(null);
+  // A press still held when the stepper goes away (its menu closed) stops watching too.
+  useEffect(() => () => unguard.current?.(), []);
 
   const startHold = (event: PointerEvent<HTMLElement>) => {
     hold.current = { since: performance.now(), key: event.currentTarget };
+    unguard.current?.();
+    unguard.current = guardRelease(event.currentTarget, event.nativeEvent);
   };
   const endHold = () => {
     hold.current = null;

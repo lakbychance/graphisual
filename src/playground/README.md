@@ -37,7 +37,7 @@ against plain transitions; the Feel slider sets `--phys-intensity` for the playg
 `@ui-sdk/core/gesture` supplies velocity tracking, rubber-banding and throw distance; ui-sdk still
 owns every value and state (a slider's value is always exactly where the pointer put it).
 A theme's material is token-only, like everything else: `--phys-key-*`, `--phys-slide-*`,
-`--phys-popup-*`, `--phys-edge*`, `--phys-node-*` in `src/theme/tokens.css`.
+`--phys-tab-*`, `--phys-popup-*`, `--phys-edge*`, `--phys-node-*` in `src/theme/tokens.css`.
 
 ## Adding a skin
 
