@@ -1,20 +1,14 @@
 /**
- * A step in parts (the engine's `narrateParts`): a short headline, then the edges the step checked,
- * one line each, their edge, sum and result in columns (tabular numbers), the line that changed
- * something lit and the rest quiet. Screen readers read the whole step, headline, detail and every
- * line, whatever part of it is in sight.
- *
- * Three layouts (`StepLayout`) are being compared in the rework lab before one replaces the sentence
- * in the app's notebook; until then the app shows the sentence (`Notebook` without `steps`).
- * - receipt: on a phone's sheet, the headline alone at peek; the list at half, over the pages.
- * - tally: the headline and one quiet line that sums the checks up; a tap on it opens the list in place.
- * - fit: the headline and the list always; a phone's sheet is as tall as the step (up to 40% of the screen).
- * Beside the graph (desktop, a phone on its side) receipt and fit show the headline and the list.
+ * How the notebook says a step: its parts (the engine's `narrateParts`), as a short headline (and a
+ * detail line: the route, the visiting order, the tree's edges), then one quiet tally line that sums
+ * up the edges the step checked ("Checks 4 edges, none shorter"). A tap on the tally line opens the
+ * list of those edges in place, one line each, their edge, sum and result in columns (tabular
+ * numbers), the line that changed something lit and the rest quiet; the list stays open from step to
+ * step until it is tapped closed. Screen readers read the whole step, headline, detail and every line,
+ * whether the list is open or not.
  */
 import { ChevronDown } from "lucide-react";
 import type { CheckLine, StepParts } from "../../algorithms/engine";
-
-export type StepLayout = "receipt" | "tally" | "fit";
 
 /** How many edges a line of the list stands for: "two C → B edges", "5 edges", "A → B and B → C", "C → B". */
 function edgesIn(road: string): number {
@@ -60,25 +54,12 @@ export function tallyOf(checks: readonly CheckLine[], algorithm: string): string
 }
 
 /** The edges a step checked, one line each, their parts in columns; the line that changed something lit. */
-export function CheckList({ checks, id, srOnly = false, hidden = false, className }: {
-  checks: readonly CheckLine[];
-  id?: string;
-  /** Out of sight, for screen readers only. */
-  srOnly?: boolean;
-  /** For sight only: screen readers read another copy (see receipt's sheet). */
-  hidden?: boolean;
-  className?: string;
-}) {
+function CheckList({ checks, id, srOnly }: { checks: readonly CheckLine[]; id: string; srOnly: boolean }) {
   if (checks.length === 0) return null;
   return (
-    <ul
-      id={id}
-      className={srOnly ? "sr-only" : ["nb-checks", className].filter(Boolean).join(" ")}
-      aria-label="Edges checked"
-      aria-hidden={hidden || undefined}
-    >
+    <ul id={id} className={srOnly ? "sr-only" : "nb-checks"} aria-label="Edges checked">
       {checks.map((line, i) => (
-        <li key={i} data-changed={line.changed || undefined}>
+        <li key={i} className="nb-check" data-changed={line.changed || undefined}>
           <span className="nb-check-road">{line.road}</span>
           {/* Read as a pause between the columns. */}
           <span className="sr-only">, </span>
@@ -94,23 +75,18 @@ export function CheckList({ checks, id, srOnly = false, hidden = false, classNam
 export interface StepTextProps {
   /** The step's parts, node names already filled in. */
   step: StepParts;
-  layout: StepLayout;
   algorithm: string;
-  /** In a phone's sheet (receipt: the list goes under the head, see `Notebook`; the detail runs on after the headline). */
-  inSheet: boolean;
-  /** Tally: whether the list is open under the tally line. */
+  /** Whether the list is open under the tally line. */
   listOpen: boolean;
   onListOpen: (open: boolean) => void;
   listId: string;
 }
 
-/** The step's headline, detail and list (or tally line), announced politely, whole, when it changes. */
-export function StepText({ step, layout, algorithm, inSheet, listOpen, onListOpen, listId }: StepTextProps) {
-  const tally = layout === "tally" ? tallyOf(step.checks, algorithm) : "";
-  // Receipt's sheet shows its list under the head, at half; here it is for screen readers.
-  const listSrOnly = (layout === "receipt" && inSheet) || (layout === "tally" && !listOpen);
+/** The step's headline, detail and tally line (and, opened, its list), announced politely, whole, when it changes. */
+export function StepText({ step, algorithm, listOpen, onListOpen, listId }: StepTextProps) {
+  const tally = tallyOf(step.checks, algorithm);
   return (
-    <div className="nb-step" data-layout={layout} aria-live="polite" aria-atomic="true">
+    <div className="nb-step" aria-live="polite" aria-atomic="true">
       <p className="nb-words nb-headline">
         {step.headline}
         {step.detail && (
@@ -132,24 +108,35 @@ export function StepText({ step, layout, algorithm, inSheet, listOpen, onListOpe
           <ChevronDown className="nb-tally-mark" aria-hidden="true" />
         </button>
       )}
-      <CheckList checks={step.checks} id={listId} srOnly={listSrOnly} />
+      <CheckList checks={step.checks} id={listId} srOnly={!listOpen} />
     </div>
   );
 }
 
 /**
- * An unseen copy of a step's text at peek (receipt: its headline; tally: its headline and tally line),
- * drawn by CSS from `data-room` so no search for the step's words finds it: the room at peek is the
- * run's longest one's.
+ * An unseen copy of a step's headline (and detail) and tally line, and with `list` its list too, drawn
+ * by CSS from `data-room` so no search for the step's words finds it: a phone sheet's room at peek is
+ * the run's longest one's, so the sheet stays still from step to step, the list open or not.
  */
-export function StepRoom({ step, layout, algorithm }: { step: StepParts; layout: StepLayout; algorithm: string }) {
-  const tally = layout === "tally" ? tallyOf(step.checks, algorithm) : "";
+export function StepRoom({ step, algorithm, list }: { step: StepParts; algorithm: string; list: boolean }) {
+  const tally = tallyOf(step.checks, algorithm);
   return (
-    <div className="nb-step" data-layout={layout} data-room-copy aria-hidden="true">
+    <div className="nb-step" data-room-copy aria-hidden="true">
       <p className="nb-words nb-headline" data-room={step.headline}>
         {step.detail && <span className="nb-detail" data-room={step.detail} />}
       </p>
       {tally && <p className="nb-tally" data-room={tally} />}
+      {list && step.checks.length > 0 && (
+        <div className="nb-checks">
+          {step.checks.map((line, i) => (
+            <p key={i} className="nb-check">
+              <span className="nb-check-road" data-room={line.road} />
+              <span className="nb-check-sum" data-room={line.sum} />
+              <span className="nb-check-result" data-room={line.result} />
+            </p>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -17,3 +17,5 @@ Entry format (one line): `- <date> · <short title>: <status>. <question, answer
 - 2026-12-07 · Tally wording says "edges" (the app's word) with "none shorter / none cheaper / none new": answered (edges).
 - 2026-12-07 · Version B (Headline + tally) goes into the app: answered. Owner: "I like tally."
 - 2026-12-07 · Phone sheet timeline cut off when B's list is open and the address bar shows: answered. Owner chose: drop the timeline slider from the phone sheet (upright and sideways phones); the step bar already steps, jumps and counts. Bigger screens keep it.
+- 2026-12-07 · With the list open, the phone sheet keeps room for the run's longest list (steady sheet and graph; empty lines under short lists): pending. Confirm at "Looks right?".
+- 2026-12-07 · Phone State tab rule says "the sentence above stays whole": pending. Reword "sentence" to "headline"? Asked at "Looks right?".

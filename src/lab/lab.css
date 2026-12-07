@@ -132,13 +132,6 @@
   width: 360px;
 }
 
-/*
- * The step layouts dock the app's notebook as the app does (notebook.css); a phone on its side keeps
- * the lab's bar along the top clear.
- */
-.lab-steps-dock[data-place="full-side"] { top: 64px; }
-.lab-steps-dock[data-place="panel"] { top: 72px; bottom: max(16px, env(safe-area-inset-bottom)); }
-
 /* ---------------------------------------------------------------- Score */
 
 .lab-score {

@@ -27,22 +27,11 @@ import { decodeGraphLink } from "@/utils/graph/graphLink";
 /* ------------------------------------------------------------------ setup */
 
 export const VARIANTS = [
-  { id: "caption", name: "Caption", group: "run", blurb: "Everything on the graph, one line of words under it" },
-  { id: "notebook", name: "Notebook", group: "run", blurb: "A side notebook: the step in words, then code or state" },
-  { id: "score", name: "Score", group: "run", blurb: "The run as a score: code lines down, steps across" },
-  { id: "receipt", name: "A Receipt", group: "steps", blurb: "The headline low; pulled up, the edges checked under it" },
-  { id: "tally", name: "B Tally", group: "steps", blurb: "The headline and a line that sums the checks up; tap it for the list" },
-  { id: "fit", name: "C Fit", group: "steps", blurb: "The headline and the list always; the sheet fits each step" },
+  { id: "caption", name: "Caption", blurb: "Everything on the graph, one line of words under it" },
+  { id: "notebook", name: "Notebook", blurb: "A side notebook: the step in words, then code or state" },
+  { id: "score", name: "Score", blurb: "The run as a score: code lines down, steps across" },
 ] as const;
 export type VariantId = (typeof VARIANTS)[number]["id"];
-
-/** What a set of variants compares: the whole run view, or how the notebook says a step. */
-export const GROUPS = [
-  { id: "run", name: "Run view" },
-  { id: "steps", name: "Step text" },
-] as const;
-export type GroupId = (typeof GROUPS)[number]["id"];
-export const groupOf = (variant: VariantId): GroupId => VARIANTS.find((v) => v.id === variant)!.group;
 
 /** The algorithms the lab plays, each with its landing page's graph. */
 const PAGE_CONFIG: Record<string, LiveConfig> = {
