@@ -39,12 +39,19 @@ C, and picks one (or asks for changes). Visual question: it waits for the owner.
 
 ## Phase 2: The chosen version in the app
 
-- **Notebook shows steps as headline + list.** The chosen version replaces the sentence in the app's
+- **Notebook shows steps as headline + list.** Tally (owner's pick, 2026-12-07) replaces the sentence in the app's
   Notebook on phones and bigger screens; Run it's turn prompts and step links keep working; the
   phone sheet's low height is set by the run's longest headline, not its longest sentence.
   - *Acceptance:* as Phase 1's for the chosen version, now in the app; smoke flows that read the
     sentence check the headline and list instead (no flow removed); landing pages unchanged and their
     smoke flows pass; screenshots in 3 themes × desktop and phone reviewed.
+- **No timeline slider on phones** (owner, 2026-12-07). Upright and sideways phones drop the
+  Notebook's timeline slider; the step bar steps, jumps and counts. Bigger screens keep it.
+  - *Acceptance:* on 390×844, 375×667 and the same widths with the address bar showing (about 110px
+    shorter), and sideways 844×390: with Tally's list open on the dense 15-node run, nothing in the
+    sheet is cut off (headline, tally, list, Code/State tabs and Copy link all reachable); no slider
+    on phones; roomy screens unchanged; smoke flows about phone timeline marks updated with this
+    decision (the owner's yes).
 - **Standing rules updated** with the owner's yes: "one sentence per step", "checks that change
   nothing are named in their step's sentence" and the phone sheet's fixed low height are reworded
   to the new layout.

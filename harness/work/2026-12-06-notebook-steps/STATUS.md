@@ -5,9 +5,9 @@ roll older log rows into the "Earlier" line.
 
 - **Goal:** phone Notebook: no empty space under short steps, and long steps easy to read (owner's screenshots, 2026-12-06); headline plus one road per line, compared as live versions first.
 - **Size:** large. Started 2026-12-06 from origin/main @ 037b2aa on branch `work/notebook-steps`.
-- **Current task:** Phase 1 checkpoint (owner compares A, B, C on a phone)
+- **Current task:** Phase 2 · Tally in the app, no phone slider
 - **Criteria:** in PLAN.md, under the task.
-- **Next step:** wait for the owner's pick and the pending visual decisions; then Phase 2 (can start in a fresh session).
+- **Next step:** builder for Phase 2 (Tally into the app + no timeline slider on phones + standing rules).
 - **Pull request:** (link, once opened)
 - **Decisions:** all in DECISIONS.md, the one list (pending entries there are the open owner
   questions); this card keeps no copy.

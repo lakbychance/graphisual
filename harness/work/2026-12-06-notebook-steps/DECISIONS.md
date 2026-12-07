@@ -11,7 +11,9 @@ Entry format (one line): `- <date> · <short title>: <status>. <question, answer
 - 2026-12-06 · Plan: answered (owner: "Yes, go ahead"). Two phases: step parts + three live versions in the lab (owner picks on a phone), then the chosen one in the app with three standing rules reworded.
 - 2026-12-07 · Steps carry a detail line under the headline (route, visiting order, tree edges): assumed. Keeps end-of-run headlines within two lines; easy to drop.
 - 2026-12-07 · Prim's and Kruskal's list each road's cost in the sum column ("costs 4"): assumed. Keeps columns lined up.
-- 2026-12-07 · New headline wording and which lines are lit (Kruskal's skipped loop road quiet): pending. Visual; shown to the owner at the Phase 1 checkpoint in the lab.
-- 2026-12-07 · Answer/start step second line runs on after the headline on phones (own line on desktop): pending. Visual; at the Phase 1 checkpoint.
-- 2026-12-07 · Version B: an opened list stays open from step to step until tapped closed: pending. Visual; at the Phase 1 checkpoint.
-- 2026-12-07 · Tally wording says "edges" (the app's word) with "none shorter / none cheaper / none new": pending. At the Phase 1 checkpoint.
+- 2026-12-07 · New headline wording and which lines are lit (Kruskal's skipped loop road quiet): pending. Owner saw Dijkstra's headlines in the lab and picked Tally; confirm at the Phase 2 "Looks right?".
+- 2026-12-07 · Answer/start step second line runs on after the headline on phones (own line on desktop): answered (yes, run on).
+- 2026-12-07 · Tally: an opened list stays open from step to step until tapped closed: answered (stays open).
+- 2026-12-07 · Tally wording says "edges" (the app's word) with "none shorter / none cheaper / none new": answered (edges).
+- 2026-12-07 · Version B (Headline + tally) goes into the app: answered. Owner: "I like tally."
+- 2026-12-07 · Phone sheet timeline cut off when B's list is open and the address bar shows: answered. Owner chose: drop the timeline slider from the phone sheet (upright and sideways phones); the step bar already steps, jumps and counts. Bigger screens keep it.
