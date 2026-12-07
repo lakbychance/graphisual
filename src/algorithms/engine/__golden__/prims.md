@@ -87,3 +87,40 @@ From A. Edges: A–B 2, B–C 2, C–D 2, D–E 2, E–F 2, F–G 2, A–G 3
 From A. Edges: A→B 3
 
 The app says: Prim's MST needs an undirected graph, but A → B is one-way
+
+## Standard graph, in parts
+
+From A. Edges: A–B 4, A–C 2, C–B 1, B–D 5, C–E 9, D–E 2, D–F 3, E–F 6
+
+ 1. Start the tree at A, at cost 0; every other node is unreached (∞) for now
+ 2. A is the cheapest node in the queue, at 0, so it joins the tree first
+ 3. B joins the queue at 4
+    + A → B   costs 4   now 4
+ 4. C joins the queue at 2
+    + A → C   costs 2   now 2
+ 5. C is the cheapest node in the queue, at 2, so it joins the tree through A
+ 6. B's cost drops from 4 to 1
+    · C → A             already in the tree, skipped
+    + C → B   costs 1   now 1
+ 7. E joins the queue at 9
+    + C → E   costs 9   now 9
+ 8. B is the cheapest node in the queue, at 1, so it joins the tree through C
+ 9. D joins the queue at 5
+    · B → A             already in the tree, skipped
+    · B → C             already in the tree, skipped
+    + B → D   costs 5   now 5
+10. D is the cheapest node in the queue, at 5, so it joins the tree through B
+11. E's cost drops from 9 to 2
+    · D → B             already in the tree, skipped
+    + D → E   costs 2   now 2
+12. F joins the queue at 3
+    + D → F   costs 3   now 3
+13. E is the cheapest node in the queue, at 2, so it joins the tree through D
+    · E → C             already in the tree, skipped
+    · E → D             already in the tree, skipped
+    · E → F   costs 6   keeps 3
+14. F is the cheapest node in the queue, at 3, so it joins the tree through D
+    · F → D   already in the tree, skipped
+    · F → E   already in the tree, skipped
+15. The queue is empty, so the tree is done, total weight 13
+    A – C, C – B, B – D, D – E and D – F

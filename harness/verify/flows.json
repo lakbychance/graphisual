@@ -198,7 +198,8 @@
       ],
       "expectText": [
         "15 / 15",
-        "Walk back from F to read the route: A → C → B → D → F, total distance 11"
+        "Walk back from F to read the route, total distance 11",
+        "A → C → B → D → F"
       ]
     },
     {
@@ -331,7 +332,8 @@
       ],
       "expectText": [
         "13 / 13",
-        "read the route: A → B → D → F, 3 edges"
+        "read the route, 3 edges",
+        "A → B → D → F"
       ]
     },
     {
@@ -344,7 +346,8 @@
       ],
       "expectText": [
         "16 / 16",
-        "read the route: A → B → C → E → D → F"
+        "read the route, 5 edges",
+        "A → B → C → E → D → F"
       ]
     },
     {
@@ -370,7 +373,8 @@
       ],
       "expectText": [
         "8 / 8",
-        "the tree is done: A – C and C – B",
+        "the tree is done, total weight 3",
+        "A – C and C – B",
         "cannot be reached from A"
       ]
     },
@@ -598,7 +602,8 @@
       ],
       "expectText": [
         "12 / 13",
-        "6 → 1 leads back to 1, which is still in progress, so there is a cycle"
+        "1 is still in progress, so there is a cycle",
+        "Checks 2 edges; 6 → 1: still in progress"
       ]
     },
     {
@@ -611,7 +616,9 @@
       ],
       "expectText": [
         "7 / 8",
-        "A → B: B is already done, but it was reached along undirected edges, and walking back along them, B – C – A, leads to A, which is still in progress, so there is a cycle"
+        "A is still in progress, so there is a cycle",
+        "B is already done, but walking back along B – C – A leads to A",
+        "Checks A → B: done, but leads back"
       ]
     },
     {
@@ -641,7 +648,7 @@
       ],
       "expectText": [
         "7 / 8",
-        "walking back along them, B – C – A"
+        "walking back along B – C – A"
       ]
     },
     {
@@ -926,6 +933,125 @@
       ]
     },
     {
+      "name": "notebook: a step reads as a headline and a tally line; tapped, the tally opens the edges checked, the changed one lit (dense 15-node Dijkstra)",
+      "path": "/?algorithm=dijkstra&graph=0%2C-200%2C1%3B81%2C-183%2C2%3B149%2C-134%2C3%3B190%2C-62%2C4%3B199%2C21%2C5%3B173%2C100%2C6%3B118%2C162%2C7%3B42%2C196%2C8%3B-42%2C196%2C9%3B-118%2C162%2C10%3B-173%2C100%2C11%3B-199%2C21%2C12%3B-190%2C-62%2C13%3B-149%2C-134%2C14%3B-81%2C-183%2C15%7C0%2C3%2C10%2Cd%3B0%2C9%2C10%2Cd%3B0%2C12%2C4%2Cd%3B0%2C1%2C10%2Cd%3B1%2C14%2C6%2Cd%3B1%2C6%2C6%2Cd%3B1%2C9%2C8%2Cd%3B1%2C11%2C5%2Cd%3B2%2C7%2C9%2Cd%3B2%2C5%2C5%2Cd%3B2%2C1%2C8%2Cd%3B2%2C12%2C4%2Cd%3B3%2C2%2C10%2Cd%3B3%2C1%2C5%2Cd%3B3%2C6%2C2%2Cd%3B3%2C9%2C8%2Cd%3B4%2C1%2C7%2Cd%3B4%2C13%2C3%2Cd%3B4%2C8%2C4%2Cd%3B4%2C7%2C8%2Cd%3B5%2C4%2C2%2Cd%3B5%2C13%2C7%2Cd%3B5%2C14%2C5%2Cd%3B5%2C3%2C10%2Cd%3B6%2C8%2C5%2Cd%3B6%2C2%2C5%2Cd%3B6%2C0%2C7%2Cd%3B6%2C11%2C2%2Cd%3B7%2C8%2C8%2Cd%3B7%2C13%2C4%2Cd%3B7%2C6%2C7%2Cd%3B7%2C12%2C6%2Cd%3B8%2C11%2C10%2Cd%3B8%2C13%2C3%2Cd%3B8%2C14%2C8%2Cd%3B8%2C3%2C1%2Cd%3B9%2C4%2C9%2Cd%3B9%2C11%2C3%2Cd%3B9%2C7%2C8%2Cd%3B9%2C6%2C4%2Cd%3B10%2C5%2C3%2Cd%3B10%2C13%2C3%2Cd%3B10%2C6%2C3%2Cd%3B10%2C7%2C4%2Cd%3B11%2C5%2C5%2Cd%3B11%2C12%2C8%2Cd%3B11%2C3%2C7%2Cd%3B11%2C0%2C8%2Cd%3B12%2C6%2C10%2Cd%3B12%2C13%2C2%2Cd%3B12%2C4%2C9%2Cd%3B12%2C14%2C10%2Cd%3B13%2C0%2C9%2Cd%3B13%2C3%2C10%2Cd%3B13%2C9%2C6%2Cd%3B13%2C2%2C1%2Cd%3B14%2C0%2C2%2Cd%3B14%2C11%2C1%2Cd%3B14%2C7%2C10%2Cd%3B14%2C2%2C6%2Cd&from=1&to=15&step=22",
+      "devices": [
+        "desktop",
+        "phone",
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 600
+        },
+        {
+          "click": "button.nb-tally"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "button.nb-tally[aria-expanded='true']",
+        "ul.nb-checks li[data-changed]",
+        "svg[aria-label='Graph canvas']"
+      ],
+      "expectText": [
+        "22 / 29",
+        "12's distance drops from 15 to 13",
+        "Checks 4 edges; 10 → 12: 10 + 3 = 13",
+        "10 + 9 = 19",
+        "keeps 16"
+      ]
+    },
+    {
+      "name": "notebook: an opened list of edges stays open from step to step until tapped closed",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=6",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 600
+        },
+        {
+          "click": "button.nb-tally"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "press": "ArrowRight"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "button.nb-tally[aria-expanded='true']",
+        "ul.nb-checks li[data-changed]"
+      ],
+      "expectText": [
+        "7 / 15",
+        "E joins the queue at 11",
+        "2 + 9 = 11"
+      ]
+    },
+    {
+      "name": "sheet: with the list open at half and the address bar showing (375×557), the State tab and Copy link are in reach",
+      "path": "/?algorithm=dijkstra&graph=0%2C-200%2C1%3B81%2C-183%2C2%3B149%2C-134%2C3%3B190%2C-62%2C4%3B199%2C21%2C5%3B173%2C100%2C6%3B118%2C162%2C7%3B42%2C196%2C8%3B-42%2C196%2C9%3B-118%2C162%2C10%3B-173%2C100%2C11%3B-199%2C21%2C12%3B-190%2C-62%2C13%3B-149%2C-134%2C14%3B-81%2C-183%2C15%7C0%2C3%2C10%2Cd%3B0%2C9%2C10%2Cd%3B0%2C12%2C4%2Cd%3B0%2C1%2C10%2Cd%3B1%2C14%2C6%2Cd%3B1%2C6%2C6%2Cd%3B1%2C9%2C8%2Cd%3B1%2C11%2C5%2Cd%3B2%2C7%2C9%2Cd%3B2%2C5%2C5%2Cd%3B2%2C1%2C8%2Cd%3B2%2C12%2C4%2Cd%3B3%2C2%2C10%2Cd%3B3%2C1%2C5%2Cd%3B3%2C6%2C2%2Cd%3B3%2C9%2C8%2Cd%3B4%2C1%2C7%2Cd%3B4%2C13%2C3%2Cd%3B4%2C8%2C4%2Cd%3B4%2C7%2C8%2Cd%3B5%2C4%2C2%2Cd%3B5%2C13%2C7%2Cd%3B5%2C14%2C5%2Cd%3B5%2C3%2C10%2Cd%3B6%2C8%2C5%2Cd%3B6%2C2%2C5%2Cd%3B6%2C0%2C7%2Cd%3B6%2C11%2C2%2Cd%3B7%2C8%2C8%2Cd%3B7%2C13%2C4%2Cd%3B7%2C6%2C7%2Cd%3B7%2C12%2C6%2Cd%3B8%2C11%2C10%2Cd%3B8%2C13%2C3%2Cd%3B8%2C14%2C8%2Cd%3B8%2C3%2C1%2Cd%3B9%2C4%2C9%2Cd%3B9%2C11%2C3%2Cd%3B9%2C7%2C8%2Cd%3B9%2C6%2C4%2Cd%3B10%2C5%2C3%2Cd%3B10%2C13%2C3%2Cd%3B10%2C6%2C3%2Cd%3B10%2C7%2C4%2Cd%3B11%2C5%2C5%2Cd%3B11%2C12%2C8%2Cd%3B11%2C3%2C7%2Cd%3B11%2C0%2C8%2Cd%3B12%2C6%2C10%2Cd%3B12%2C13%2C2%2Cd%3B12%2C4%2C9%2Cd%3B12%2C14%2C10%2Cd%3B13%2C0%2C9%2Cd%3B13%2C3%2C10%2Cd%3B13%2C9%2C6%2Cd%3B13%2C2%2C1%2Cd%3B14%2C0%2C2%2Cd%3B14%2C11%2C1%2Cd%3B14%2C7%2C10%2Cd%3B14%2C2%2C6%2Cd&from=1&to=15&step=13",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "resize": [
+            375,
+            557
+          ]
+        },
+        {
+          "wait": 700
+        },
+        {
+          "click": "button.nb-tally"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": ".nb-grab"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "click": "role=tab[name='State']"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "click": "[aria-label='Copy link to this step']"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "button.nb-tally[aria-expanded='true']",
+        "ul.nb-checks",
+        ".nb-sheet-body:not([inert]) [role='tab'][aria-selected='true']:has-text('State')",
+        ".nb-dock:not(:has([role='slider']))",
+        ".nb-dock:not(:has([aria-label='Key moments']))"
+      ],
+      "expectText": [
+        "13 / 29",
+        "Link copied"
+      ]
+    },
+    {
       "name": "run fit: a phone run zooms out so the 6-node graph's badges show",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu",
       "devices": [
@@ -1174,7 +1300,7 @@
         ".nb-table tr[data-changed] s"
       ],
       "expectText": [
-        "B's distance drops to 3"
+        "B's distance drops from 4 to 3"
       ]
     },
     {
@@ -1204,7 +1330,7 @@
         ".nb-table tr[data-changed] s"
       ],
       "expectText": [
-        "B's distance drops to 3"
+        "B's distance drops from 4 to 3"
       ]
     },
     {
@@ -1390,7 +1516,8 @@
       ],
       "expectText": [
         "19 / 23",
-        "Round 2: 14 edges are no better; 7 → 8 costs 3"
+        "Round 2: 8's distance drops from 14 to 11",
+        "Checks 15 edges; 7 → 8: 8 + 3 = 11"
       ]
     },
     {
@@ -1415,7 +1542,8 @@
       ],
       "expectText": [
         "12 / 13",
-        "6 → 1 leads back to 1, which is still in progress, so there is a cycle"
+        "1 is still in progress, so there is a cycle",
+        "Checks 2 edges; 6 → 1: still in progress"
       ]
     },
     {
@@ -1443,7 +1571,7 @@
       ]
     },
     {
-      "name": "timeline: dijkstra marks the destination found and the answer (phone: the sheet opened first)",
+      "name": "phones: the sheet has no timeline; the step keys jump to the end and count (phone: the sheet opened first)",
       "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C5%2Cu%3B2%2C4%2C9%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu&from=A&to=F&step=1",
       "devices": [
         "phone"
@@ -1459,17 +1587,20 @@
           "wait": 300
         },
         {
-          "click": "[aria-label='Key moments'] button[aria-label='Destination found, step 14']"
+          "press": "End"
         },
         {
           "wait": 300
         }
       ],
       "expect": [
-        "[aria-label='Key moments'] button[aria-label='Answer, step 15']"
+        ".nb-sheet-body:not([inert]) [role='tablist']",
+        ".nb-dock:not(:has([role='slider']))",
+        ".nb-dock:not(:has([aria-label='Key moments']))"
       ],
       "expectText": [
-        "14 / 15"
+        "15 / 15",
+        "Walk back from F to read the route, total distance 11"
       ]
     },
     {
@@ -2310,7 +2441,8 @@
       ],
       "expectText": [
         "6 / 15",
-        "C → B costs 1: 2 + 1 = 3 beats 4, so B's distance drops to 3"
+        "B's distance drops from 4 to 3",
+        "Checks 2 edges; C → B: 2 + 1 = 3"
       ]
     },
     {
@@ -2508,7 +2640,8 @@
         }
       ],
       "expectText": [
-        "The queue is empty, so every node reachable from 4 is visited, in the order 4, 8, 12, 11; 1, 2, 3, 5, 6, 7, 9 and 10 cannot be reached from 4",
+        "The queue is empty, so every node reachable from 4 is visited",
+        "In the order 4, 8, 12, 11; 1, 2, 3, 5, 6, 7, 9 and 10 cannot be reached from 4",
         "Link copied"
       ]
     },
@@ -2526,7 +2659,8 @@
       ],
       "expectText": [
         "9 / 9",
-        "The queue is empty, so every node reachable from 4 is visited, in the order 4, 8, 12, 11; 1, 2, 3, 5, 6, 7, 9 and 10 cannot be reached from 4"
+        "The queue is empty, so every node reachable from 4 is visited",
+        "In the order 4, 8, 12, 11; 1, 2, 3, 5, 6, 7, 9 and 10 cannot be reached from 4"
       ]
     },
     {
@@ -3165,7 +3299,8 @@
       ],
       "expectText": [
         "16 / 16",
-        "The ready list is empty and every node is in the order: A, B, C, D, E, F"
+        "The ready list is empty and every node is in the order",
+        "A, B, C, D, E, F; every edge points forwards along it"
       ]
     },
     {
@@ -3187,7 +3322,8 @@
       ],
       "expectText": [
         "8 / 16",
-        "B → D no longer counts, so nothing points into D any more and it is ready",
+        "Nothing points into D any more, so it is ready",
+        "Checks B → D: no longer counts",
         "Edges in"
       ]
     },
@@ -3523,7 +3659,8 @@
       ],
       "expectText": [
         "11 / 11",
-        "Every edge has been looked at, so the tree is done: B – C, A – C, D – E, D – F and B – D, total weight 18"
+        "Every edge has been looked at, so the tree is done, total weight 18",
+        "B – C, A – C, D – E, D – F and B – D"
       ]
     },
     {
@@ -3541,6 +3678,12 @@
         },
         {
           "wait": 300
+        },
+        {
+          "click": "button.nb-tally"
+        },
+        {
+          "wait": 300
         }
       ],
       "expect": [
@@ -3548,7 +3691,8 @@
       ],
       "expectText": [
         "7 / 11",
-        "A – B is next, at 5, but A and B are already in one group, joined by A – C – B, so it would close a loop; skip it",
+        "A – B would close a loop, so skip it",
+        "already joined by A – C – B",
         "{A, B, C} {D, E, F}"
       ]
     },
@@ -3585,7 +3729,8 @@
       ],
       "expectText": [
         "6 / 6",
-        "the graph is in 2 pieces, so this is a forest of 2 trees: D – E, A – B and B – C, total weight 9"
+        "the graph is in 2 pieces, so this is a forest of 2 trees, total weight 9",
+        "D – E, A – B and B – C"
       ]
     },
     {
@@ -3760,7 +3905,7 @@
         }
       ],
       "expectText": [
-        "A – B is next, at 5"
+        "A – B would close a loop, so skip it"
       ],
       "expect": [
         "main svg[role='application']"
@@ -4172,7 +4317,7 @@
         }
       ],
       "expectText": [
-        "D → F costs 4"
+        "F joins the queue with g 8, f = 8 + 2 = 10"
       ],
       "expect": [
         "main svg[role='application']"
@@ -4351,7 +4496,8 @@
       ],
       "expectText": [
         "1 / 11",
-        "Count the edges pointing into each node; a node with none left is ready to go in the order"
+        "Count the edges pointing into each node",
+        "A node with none left is ready to go in the order"
       ]
     },
     {
@@ -4533,7 +4679,8 @@
       ],
       "expectText": [
         "8 / 16",
-        "B → D no longer counts, so nothing points into D any more and it is ready"
+        "Nothing points into D any more, so it is ready",
+        "Checks B → D: no longer counts"
       ]
     },
     {
@@ -4627,7 +4774,7 @@
       ]
     },
     {
-      "name": "phones: Bellman-Ford's timeline keeps only the answer mark, no rounds or negative edge",
+      "name": "phones: a phone on its side has no timeline in the notebook (Bellman-Ford, its last step)",
       "path": "/?algorithm=bellman-ford&graph=240%2C0%2C10%3B194%2C100%2C9%3B74%2C162%2C8%3B-74%2C162%2C7%3B-194%2C100%2C6%3B-240%2C0%2C5%3B-194%2C-100%2C4%3B-74%2C-162%2C3%3B74%2C-162%2C2%3B194%2C-100%2C1%7C1%2C0%2C-5%2Cd%3B3%2C2%2C-2%2Cd%3B4%2C2%2C-2%2Cd%3B5%2C3%2C-6%2Cd%3B6%2C5%2C-4%2Cd%3B6%2C3%2C1%2Cd%3B6%2C1%2C-1%2Cd%3B6%2C0%2C-5%2Cd%3B7%2C6%2C7%2Cd%3B7%2C5%2C-1%2Cd%3B7%2C2%2C0%2Cd%3B8%2C5%2C7%2Cd%3B8%2C2%2C6%2Cd%3B9%2C6%2C-5%2Cd%3B9%2C5%2C-6%2Cd%3B9%2C4%2C0%2Cd%3B9%2C0%2C-6%2Cd&from=1&to=10&step=16",
       "devices": [
         "landscape"
@@ -4638,12 +4785,16 @@
         }
       ],
       "expect": [
-        "[aria-label='Key moments']:not(:has([data-kind='round'])):not(:has([data-kind='negative']))",
-        "[aria-label='Key moments'] [data-kind='answer']"
+        ".nb-dock[data-place='full-side'] [role='tablist']",
+        ".nb-dock:not(:has([role='slider']))",
+        ".nb-dock:not(:has([aria-label='Key moments']))"
+      ],
+      "expectText": [
+        "Walk back from 10 to read the route, total distance −11"
       ]
     },
     {
-      "name": "phones: Bellman-Ford's timeline keeps only the answer mark, no rounds or negative edge (phone: the sheet opened first)",
+      "name": "phones: an upright phone's sheet has no timeline (Bellman-Ford, its last step, the sheet opened)",
       "path": "/?algorithm=bellman-ford&graph=240%2C0%2C10%3B194%2C100%2C9%3B74%2C162%2C8%3B-74%2C162%2C7%3B-194%2C100%2C6%3B-240%2C0%2C5%3B-194%2C-100%2C4%3B-74%2C-162%2C3%3B74%2C-162%2C2%3B194%2C-100%2C1%7C1%2C0%2C-5%2Cd%3B3%2C2%2C-2%2Cd%3B4%2C2%2C-2%2Cd%3B5%2C3%2C-6%2Cd%3B6%2C5%2C-4%2Cd%3B6%2C3%2C1%2Cd%3B6%2C1%2C-1%2Cd%3B6%2C0%2C-5%2Cd%3B7%2C6%2C7%2Cd%3B7%2C5%2C-1%2Cd%3B7%2C2%2C0%2Cd%3B8%2C5%2C7%2Cd%3B8%2C2%2C6%2Cd%3B9%2C6%2C-5%2Cd%3B9%2C5%2C-6%2Cd%3B9%2C4%2C0%2Cd%3B9%2C0%2C-6%2Cd&from=1&to=10&step=16",
       "devices": [
         "phone"
@@ -4660,12 +4811,16 @@
         }
       ],
       "expect": [
-        "[aria-label='Key moments']:not(:has([data-kind='round'])):not(:has([data-kind='negative']))",
-        "[aria-label='Key moments'] [data-kind='answer']"
+        ".nb-sheet-body:not([inert]) [role='tablist']",
+        ".nb-dock:not(:has([role='slider']))",
+        ".nb-dock:not(:has([aria-label='Key moments']))"
+      ],
+      "expectText": [
+        "Walk back from 10 to read the route, total distance −11"
       ]
     },
     {
-      "name": "phones: cycle detection's timeline has no loop mark, only the answer",
+      "name": "phones: cycle detection's sheet has no timeline, and its tabs and Copy link are in reach",
       "path": "/?algorithm=cycle-detection&from=1&step=1",
       "devices": [
         "phone"
@@ -4682,8 +4837,9 @@
         }
       ],
       "expect": [
-        ".nb-scrub:not(:has([data-kind='loop']))",
-        "[aria-label='Key moments'] [data-kind='answer']"
+        ".nb-sheet-body:not([inert]) [aria-label='Copy link to this step']",
+        ".nb-dock:not(:has([role='slider']))",
+        ".nb-dock:not(:has([aria-label='Key moments']))"
       ]
     },
     {
@@ -4916,7 +5072,7 @@
         ".nb-table tr[data-changed] s"
       ],
       "expectText": [
-        "B's distance drops to 3"
+        "B's distance drops from 4 to 3"
       ]
     },
     {
@@ -5030,7 +5186,7 @@
         }
       ],
       "expect": [
-        "svg[aria-label='Graph canvas'][viewBox='-244.25 -388.5 390 844']",
+        "svg[aria-label='Graph canvas'][viewBox='-244.25 -398.5 390 844']",
         ".nb-grab[aria-expanded='false']"
       ]
     },
@@ -5080,7 +5236,7 @@
         }
       ],
       "expect": [
-        "svg[aria-label='Graph canvas'][viewBox='-244.25 -388.5 390 844']",
+        "svg[aria-label='Graph canvas'][viewBox='-244.25 -398.5 390 844']",
         ".nb-grab[aria-expanded='false']"
       ]
     },
@@ -5104,7 +5260,7 @@
       ],
       "expectText": [
         "6 / 15",
-        "B's distance drops to 3"
+        "B's distance drops from 4 to 3"
       ]
     },
     {
@@ -5147,7 +5303,7 @@
       ],
       "expect": [
         ".nb-dock[data-place='sheet'] .nb-grab[aria-expanded='false']",
-        "svg[aria-label='Graph canvas'][viewBox='-207.5 -432.16666666666663 433.3333333333333 937.7777777777777']"
+        "svg[aria-label='Graph canvas'][viewBox='-207.5 -443.27777777777777 433.3333333333333 937.7777777777777']"
       ],
       "expectText": [
         "6 / 15"
@@ -5187,7 +5343,7 @@
       ],
       "expect": [
         ".nb-dock[data-place='sheet'] .nb-grab[aria-expanded='false']",
-        "svg[aria-label='Graph canvas'][viewBox='-207.5 -432.16666666666663 433.3333333333333 937.7777777777777']"
+        "svg[aria-label='Graph canvas'][viewBox='-207.5 -443.27777777777777 433.3333333333333 937.7777777777777']"
       ],
       "expectText": [
         "6 / 15"
@@ -6744,7 +6900,7 @@
         }
       ],
       "expect": [
-        "svg[aria-label='Graph canvas'][viewBox='-526.25 -454 1440 900'], svg[aria-label='Graph canvas'][viewBox='-373.65 -780.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-392.08333333333337 -274.66666666666663 1406.6666666666667 650']"
+        "svg[aria-label='Graph canvas'][viewBox='-526.25 -454 1440 900'], svg[aria-label='Graph canvas'][viewBox='-373.65 -800.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-392.08333333333337 -274.66666666666663 1406.6666666666667 650']"
       ],
       "expectText": [
         "2 / 15",
@@ -6765,7 +6921,8 @@
       ],
       "expectText": [
         "17 / 17",
-        "every node is in the order: C, A, E, B, D, F"
+        "every node is in the order",
+        "C, A, E, B, D, F; every edge points forwards along it"
       ]
     },
     {
@@ -6782,7 +6939,7 @@
       ],
       "expectText": [
         "7 / 11",
-        "A – B is next, at 5, but A and B are already in one group"
+        "A – B would close a loop, so skip it"
       ]
     },
     {
@@ -6892,11 +7049,12 @@
         }
       ],
       "expect": [
-        "svg[aria-label='Graph canvas'][viewBox='-526.25 -454 1440 900'], svg[aria-label='Graph canvas'][viewBox='-373.65 -780.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-392.08333333333337 -274.66666666666663 1406.6666666666667 650']"
+        "svg[aria-label='Graph canvas'][viewBox='-526.25 -454 1440 900'], svg[aria-label='Graph canvas'][viewBox='-373.65 -800.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-392.08333333333337 -274.66666666666663 1406.6666666666667 650']"
       ],
       "expectText": [
         "15 / 15",
-        "A → E → F → G, total distance 10; A* settled 5 nodes, Dijkstra would settle 7"
+        "Walk back from G to read the route, total distance 10",
+        "A → E → F → G; A* settled 5 nodes, Dijkstra would settle 7"
       ]
     },
     {
@@ -6916,7 +7074,7 @@
         }
       ],
       "expect": [
-        "svg[aria-label='Graph canvas'][viewBox='-524.5 -454 1440 900'], svg[aria-label='Graph canvas'][viewBox='-370.5 -780.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-370.99206349206355 -261.37301587301585 1339.6825396825398 619.047619047619']"
+        "svg[aria-label='Graph canvas'][viewBox='-524.5 -454 1440 900'], svg[aria-label='Graph canvas'][viewBox='-370.5 -800.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-370.99206349206355 -261.37301587301585 1339.6825396825398 619.047619047619']"
       ],
       "expectText": [
         "1 / 15",
@@ -6946,11 +7104,12 @@
         }
       ],
       "expect": [
-        "svg[aria-label='Graph canvas'][viewBox='-524.5 -454 1440 900'], svg[aria-label='Graph canvas'][viewBox='-370.5 -780.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-370.99206349206355 -261.37301587301585 1339.6825396825398 619.047619047619']"
+        "svg[aria-label='Graph canvas'][viewBox='-524.5 -454 1440 900'], svg[aria-label='Graph canvas'][viewBox='-370.5 -800.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-370.99206349206355 -261.37301587301585 1339.6825396825398 619.047619047619']"
       ],
       "expectText": [
         "15 / 15",
-        "A → C → B → D → F, total distance 11"
+        "Walk back from F to read the route, total distance 11",
+        "A → C → B → D → F"
       ]
     },
     {
@@ -6992,7 +7151,7 @@
         }
       ],
       "expect": [
-        "svg[aria-label='Graph canvas'][viewBox='-370.5 -820.5 780 1688']"
+        "svg[aria-label='Graph canvas'][viewBox='-370.5 -800.5 780 1688']"
       ],
       "expectText": [
         "1 / 12",

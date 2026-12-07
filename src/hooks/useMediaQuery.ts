@@ -61,8 +61,8 @@ export const useIsRoomyScreen = (): boolean => {
 export const PHONE_SCREEN = "(max-width: 767.98px), (max-height: 500px)";
 
 /**
- * A phone (`PHONE_SCREEN`), for the extras phones go without (D79): the notebook's Storage page, the
- * timeline's marks other than found and answer, the speed control and the edge list (D89).
+ * A phone (`PHONE_SCREEN`), for the extras phones go without (D79): the notebook's Storage page, its
+ * timeline (owner, 2026-12-07), the speed control and the edge list (D89).
  */
 export const useIsPhone = (): boolean => {
   return useMediaQuery(PHONE_SCREEN);

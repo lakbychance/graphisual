@@ -21,15 +21,15 @@ copy, session or passing situation: those go in the job's `STATUS.md`. Backgroun
 - Phones hold at most 15 nodes (the Generate maximum); a 16th is refused with a note; bigger linked graphs open but runs are refused.
 - No Edge list on phones: no button, no panel; graphs are edited on the canvas only.
 - Run it is off on phones: Watch only.
-- Phones: no Storage tab, timeline keeps only the found/answer marks, no speed control (Auto/Step stay).
-- Phone State tab shows the key lines only, scrolling as one page with a bottom fade; the sentence above stays whole.
-- Phone sheet has two heights (fixed peek during a run; timeline and Copy link only at half); toolbar and settings hide during a Step run.
+- (2026-12-07) Phones: no Storage tab, no timeline slider (the step bar steps, jumps and counts), no speed control (Auto/Step stay).
+- (2026-12-07) Phone State tab shows the key lines only, scrolling as one page with a bottom fade; the headline above stays whole.
+- (2026-12-07) Phone sheet has two heights (fixed peek during a run, as tall as the run's longest headline and tally line, or its longest list while that is open; Code/State and Copy link only at half); toolbar and settings hide during a Step run.
 - Sideways phones: full-height side Notebook clear of every bar; "Generate graph" pinned; graph below the "Select a node" hint.
 - Small sideways phones may zoom below 50% so the step's change is never under the Notebook.
 
 ## Runs and narration (app and landing pages share one engine)
-- One step per state change, plus a Start step and an answer step; checks that change nothing are named in their step's sentence.
-- Narration: calm, present tense, one sentence per step, no full stops, plain words ("final", "unreached"); steps show their sums.
+- (2026-12-07) One step per state change, plus a Start step and an answer step; checks that change nothing are counted in their step's tally line and listed in its list of edges.
+- (2026-12-07) Narration: calm, present tense, each step a short headline (a second line for the route, order or tree) and one line per edge checked, no full stops, plain words ("final", "unreached"); steps show their sums, lined up in columns; the tally says "edges", with "none shorter / none cheaper / none new".
 - Pathfinding stops at the destination; the answer lights all at once; the answer step shows only the answer.
 - Depth-first search is textbook: a waiting node moves to the top of the stack, no duplicate pushes.
 - The graph shows distance badges (∞ until reached), waiting rings and the state colours as built; no edge-class words, d/f times or place numbers.
@@ -39,7 +39,7 @@ copy, session or passing situation: those go in the job's `STATUS.md`. Backgroun
 - Unreached nodes are listed in name order. Parallel-edge sentences use plain counts, never "both" or "all".
 - Cycle detection: backtracking, restarts and the loop-closing road (cycle colour) are steps; mixed-graph loops read the right way round.
 - Kruskal (a forest) dashes a skipped road with its loop lit; topological sort (Kahn's) and Kruskal start on pick; A*'s guess is whole numbers.
-- Notebook: sentence, then Code or State (Storage on bigger screens), plus the scrubber; Step mode only; opens on the Start step.
+- (2026-12-07) Notebook: headline, then a tally line that opens the list of edges checked (it stays open from step to step until closed), then Code or State (Storage on bigger screens), plus the scrubber on bigger screens; Step mode only; opens on the Start step.
 - Timeline: ruler-like round labels ("R3"); the answer and found marks are always kept.
 
 ## Run it

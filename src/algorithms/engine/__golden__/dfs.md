@@ -121,3 +121,47 @@ From F. Edges: A–B, A–C, C–B, B–D, C–E, D–E, D–F, E–F
 20. D has no edges left to follow, so it is done; go back to F
 21. F has no edges left to follow, so it is done
 22. The stack is empty, so every node reachable from F is visited, in the order F, D, B, A, C, E
+
+## Standard graph, in parts
+
+From A. Edges: A–B, A–C, C–B, B–D, C–E, D–E, D–F, E–F
+
+ 1. Start at A: it goes on the stack, and every other node is unvisited for now
+ 2. A is on top of the stack, so visit it
+ 3. C is new, so push it onto the stack
+    + A → C   new
+ 4. B is new, so push it onto the stack
+    + A → B   new
+ 5. B is on top of the stack, so visit it
+ 6. D is new, so push it onto the stack
+    + B → D   new
+ 7. C moves to the top of the stack
+    + B → C   on the stack, not visited yet
+    · B → A   already visited, skipped
+ 8. C is on top of the stack, so visit it
+ 9. E is new, so push it onto the stack
+    + C → E   new
+    · C → B   already visited, skipped
+    · C → A   already visited, skipped
+10. E is on top of the stack, so visit it
+11. F is new, so push it onto the stack
+    + E → F   new
+12. D moves to the top of the stack
+    + E → D   on the stack, not visited yet
+    · E → C   already visited, skipped
+13. D is on top of the stack, so visit it
+14. F moves to the top of the stack
+    + D → F   on the stack, not visited yet
+    · D → E   already visited, skipped
+    · D → B   already visited, skipped
+15. F is on top of the stack, so visit it
+16. F has no edges left to follow, so it is done; go back to D
+    · F → E   already visited, skipped
+    · F → D   already visited, skipped
+17. D has no edges left to follow, so it is done; go back to E
+18. E has no edges left to follow, so it is done; go back to C
+19. C has no edges left to follow, so it is done; go back to B
+20. B has no edges left to follow, so it is done; go back to A
+21. A has no edges left to follow, so it is done
+22. The stack is empty, so every node reachable from A is visited
+    In the order A, B, C, E, D, F

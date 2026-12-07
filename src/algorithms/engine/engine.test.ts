@@ -28,7 +28,7 @@ import { turnFrom } from "@/utils/visualization/runIt";
 import { createRun, runMarksAt, storageAt } from "@/utils/visualization/runView";
 import {
   accepted, applyEvent, asks, CATALOGUE, changes, choiceName, clue, edgeQuestion, edgeQuestions, edgeReply, emptyFrame, familyOf, frameAt, GAP, hint,
-  misconception, MOST, narrate, picksEdges, stepEnds, steer, turnSentence, type AlgorithmEvent, type AnswerEvent, type ChoicePolicy, type DecideEvent, type Frame,
+  misconception, MOST, narrate, narrateParts, picksEdges, stepEnds, steer, turnSentence, type AlgorithmEvent, type AnswerEvent, type ChoicePolicy, type DecideEvent, type Frame,
 } from ".";
 import { nid } from "../traceHelpers";
 import { graphFacts, unmetNeed } from "../facts";
@@ -40,7 +40,7 @@ import {
 } from "./__tests__/oracles";
 import {
   addsLightestCrossingEdge, aStarIsTruthful, bfsDepthNeverDecreases, decisionsAreHonest, dfsTimesNest, doneStaysDone, edgeClassesMatchTimes, groupsOnlyIncrease, oneChangePerStep,
-  kahnReadyIsExact, keyMomentsMatchEvents, kruskalGroupsAreTrue, pointsAtPseudocode, parentLinksFormTree, relaxOnlyLowers, settlesOnceInOrder, storageLightsTheStep, type Rule,
+  kahnReadyIsExact, keyMomentsMatchEvents, kruskalGroupsAreTrue, pointsAtPseudocode, parentLinksFormTree, partsNameTheSentence, relaxOnlyLowers, settlesOnceInOrder, storageLightsTheStep, type Rule,
 } from "./__tests__/rules";
 
 const suite = [...randomGraphs(200), largeGraph()];
@@ -60,17 +60,17 @@ const kruskalSuite = [...undirectedSuite, ...undirectedSuite.map(withNegativeWei
 
 /** Algorithms on the event engine, with the graphs they run on and the rules their event streams obey. */
 const ported: Array<{ adapter: AlgorithmAdapter; graphs: RandomGraph[]; rules: Record<string, Rule> }> = [
-  { adapter: dijkstraAdapter, graphs: suite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, relaxOnlyLowers, settlesOnceInOrder } },
-  { adapter: aStarAdapter, graphs: aStarSuite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, relaxOnlyLowers, aStarIsTruthful } },
-  { adapter: bellmanFordAdapter, graphs: signedSuite, rules: { pointsAtPseudocode, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, relaxOnlyLowers } },
-  { adapter: bfsAdapter, graphs: suite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, bfsDepthNeverDecreases } },
-  { adapter: bfsPathfindingAdapter, graphs: suite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, bfsDepthNeverDecreases } },
-  { adapter: dfsAdapter, graphs: suite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, dfsTimesNest, edgeClassesMatchTimes, doneStaysDone } },
-  { adapter: dfsPathfindingAdapter, graphs: suite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, dfsTimesNest, edgeClassesMatchTimes, doneStaysDone } },
-  { adapter: cycleDetectionAdapter, graphs: suite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, dfsTimesNest, edgeClassesMatchTimes, doneStaysDone } },
-  { adapter: primsAdapter, graphs: undirectedSuite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, relaxOnlyLowers, addsLightestCrossingEdge } },
-  { adapter: topologicalSortAdapter, graphs: dagSuite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, relaxOnlyLowers, settlesOnceInOrder, kahnReadyIsExact } },
-  { adapter: kruskalAdapter, graphs: kruskalSuite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, kruskalGroupsAreTrue } },
+  { adapter: dijkstraAdapter, graphs: suite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, partsNameTheSentence, relaxOnlyLowers, settlesOnceInOrder } },
+  { adapter: aStarAdapter, graphs: aStarSuite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, partsNameTheSentence, relaxOnlyLowers, aStarIsTruthful } },
+  { adapter: bellmanFordAdapter, graphs: signedSuite, rules: { pointsAtPseudocode, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, partsNameTheSentence, relaxOnlyLowers } },
+  { adapter: bfsAdapter, graphs: suite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, partsNameTheSentence, bfsDepthNeverDecreases } },
+  { adapter: bfsPathfindingAdapter, graphs: suite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, partsNameTheSentence, bfsDepthNeverDecreases } },
+  { adapter: dfsAdapter, graphs: suite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, partsNameTheSentence, dfsTimesNest, edgeClassesMatchTimes, doneStaysDone } },
+  { adapter: dfsPathfindingAdapter, graphs: suite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, partsNameTheSentence, dfsTimesNest, edgeClassesMatchTimes, doneStaysDone } },
+  { adapter: cycleDetectionAdapter, graphs: suite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, partsNameTheSentence, dfsTimesNest, edgeClassesMatchTimes, doneStaysDone } },
+  { adapter: primsAdapter, graphs: undirectedSuite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, partsNameTheSentence, relaxOnlyLowers, addsLightestCrossingEdge } },
+  { adapter: topologicalSortAdapter, graphs: dagSuite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, partsNameTheSentence, relaxOnlyLowers, settlesOnceInOrder, kahnReadyIsExact } },
+  { adapter: kruskalAdapter, graphs: kruskalSuite, rules: { pointsAtPseudocode, decisionsAreHonest, keyMomentsMatchEvents, groupsOnlyIncrease, oneChangePerStep, parentLinksFormTree, storageLightsTheStep, partsNameTheSentence, kruskalGroupsAreTrue } },
 ];
 
 const eventsOf = (adapter: AlgorithmAdapter, input: AlgorithmInput) => adapter.events(input);
@@ -1221,6 +1221,32 @@ function transcript(
   return lines.join("\n");
 }
 
+/**
+ * A run's steps in parts (`narrateParts`): each headline, its detail indented under it, then a line
+ * per edge checked, its sum and result in columns; "+" marks an edge that changed something, "·" one
+ * that did not. The parts must name all their sentences name (`partsNameTheSentence`).
+ */
+function partsTranscript(adapter: AlgorithmAdapter, title: string, graph: Lettered) {
+  const { input, label = (id) => LABELS[id] } = graph;
+  const plain = (message: string) => message.replace(/\{n:(\d+)\}/g, (_, id) => label(Number(id)));
+  const events = eventsOf(adapter, input);
+  const context = { algorithmId: adapter.metadata.id, pseudocode: adapter.pseudocode, input };
+  expect(partsNameTheSentence(events, context), title).toBeNull();
+  const lines = [transcript(adapter, `${title}, in parts`, graph, false), ""];
+  narrateParts(events, adapter.metadata.id).forEach(({ headline, detail, checks }, i) => {
+    lines.push(`${String(i + 1).padStart(2)}. ${plain(headline)}`);
+    if (detail) lines.push(`    ${plain(detail)}`);
+    const rows = checks.map(({ road, sum, result, changed }) => [changed ? "+" : "·", plain(road), plain(sum), plain(result)]);
+    const width = (col: number) => Math.max(0, ...rows.map((row) => row[col].length));
+    // Columns: the edge, the sum (when any line has one) and the result.
+    for (const [mark, road, sum, result] of rows) {
+      const columns = [road.padEnd(width(1)), ...(width(2) > 0 ? [sum.padEnd(width(2))] : []), result];
+      lines.push(`    ${mark} ${columns.join("   ")}`);
+    }
+  });
+  return lines.join("\n");
+}
+
 /** Where Bellman-Ford's Run it stops to ask, and what Yes and No get back. */
 function questionTranscript(title: string, { input, edgeList, label = (id) => LABELS[id] }: Lettered) {
   const plain = (message: string) => message.replace(/\{n:(\d+)\}/g, (_, id) => label(Number(id)));
@@ -1268,6 +1294,8 @@ describe("golden narration", () => {
       transcript(dijkstraAdapter, "Start is the destination", lettered([[0, 1, 3]], 2, 0, 0)),
       transcript(dijkstraAdapter, "Parallel edges", lettered([[0, 1, 6], [0, 1, 9], [0, 1, 5], [0, 2, 1], [2, 1, 1], [2, 1, 9]], 3, 0, 1)),
       transcript(dijkstraAdapter, "Parallel edges that cost the same", lettered([[0, 1, 3], [0, 2, 1], [2, 1, 9], [2, 1, 9], [2, 3, 1], [2, 3, 4], [2, 3, 4]], 4, 0, 1)),
+      // The standard run again, step by step in parts.
+      partsTranscript(dijkstraAdapter, "Standard graph", lettered(STANDARD, 6, 0, 5)),
     );
     await expect(text).toMatchFileSnapshot("./__golden__/dijkstra.md");
   });
@@ -1297,6 +1325,8 @@ describe("golden narration", () => {
       // The landing page's graph is the standard graph at three quarters of its size: the same guesses.
       transcript(aStarAdapter, "The landing page's graph", placedAsPage(pageGraph(landing.aStar, landing.aStar.points!))),
       transcript(aStarAdapter, "The landing page's experiment: A – B weighs 0", placedAsPage(landing.aStar.limits.experiment.graph(true))),
+      // The standard run again, step by step in parts.
+      partsTranscript(aStarAdapter, "Standard graph: the one the app opens with", standard),
     );
     await expect(text).toMatchFileSnapshot("./__golden__/astar.md");
   });
@@ -1323,6 +1353,8 @@ describe("golden narration", () => {
       transcript(bellmanFordAdapter, "Start is the destination, on a negative cycle", lettered([[0, 1, 2], [1, 0, -3]], 2, 0, 0, { directed: true })),
       transcript(bellmanFordAdapter, "The graph the app generates", generated(generateWeighted(), 1, 12)),
       questionTranscript("The graph the app generates", generated(generateWeighted(), 1, 12)),
+      // The standard run again, step by step in parts.
+      partsTranscript(bellmanFordAdapter, "Standard graph", lettered(STANDARD, 6, 0, 5)),
     );
     await expect(text).toMatchFileSnapshot("./__golden__/bellman-ford.md");
   });
@@ -1335,6 +1367,8 @@ describe("golden narration", () => {
       transcript(bfsAdapter, "Disconnected graph", lettered([[0, 1, 1], [2, 3, 1]], 4, 0, undefined, unweighted)),
       transcript(bfsAdapter, "Same graph, two orders: from A", experiment(landing.bfs, false)),
       transcript(bfsAdapter, "Same graph, two orders: from F", experiment(landing.bfs, true)),
+      // The standard run again, step by step in parts.
+      partsTranscript(bfsAdapter, "Standard graph", lettered(STANDARD, 6, 0, undefined, unweighted)),
     );
     await expect(text).toMatchFileSnapshot("./__golden__/bfs.md");
   });
@@ -1347,6 +1381,8 @@ describe("golden narration", () => {
       transcript(dfsAdapter, "Disconnected graph", lettered([[0, 1, 1], [2, 3, 1]], 4, 0, undefined, unweighted)),
       transcript(dfsAdapter, "Same graph, two orders: from A", experiment(landing.dfs, false)),
       transcript(dfsAdapter, "Same graph, two orders: from F", experiment(landing.dfs, true)),
+      // The standard run again, step by step in parts.
+      partsTranscript(dfsAdapter, "Standard graph", lettered(STANDARD, 6, 0, undefined, unweighted)),
     );
     await expect(text).toMatchFileSnapshot("./__golden__/dfs.md");
   });
@@ -1358,6 +1394,8 @@ describe("golden narration", () => {
       transcript(bfsPathfindingAdapter, "Weights it does not see", experiment(landing.bfsPathfinding, true)),
       transcript(bfsPathfindingAdapter, "No route", lettered([[0, 1, 1], [2, 1, 1]], 3, 0, 2, { directed: true, weighted: false })),
       transcript(bfsPathfindingAdapter, "Start is the destination", lettered([[0, 1, 1]], 2, 0, 0, unweighted)),
+      // The standard run again, step by step in parts.
+      partsTranscript(bfsPathfindingAdapter, "Standard graph", lettered(STANDARD, 6, 0, 5, unweighted)),
     );
     await expect(text).toMatchFileSnapshot("./__golden__/bfs-pathfinding.md");
   });
@@ -1368,6 +1406,8 @@ describe("golden narration", () => {
       transcript(dfsPathfindingAdapter, "Standard graph", lettered(STANDARD, 6, 0, 5, unweighted)),
       transcript(dfsPathfindingAdapter, "A longer route than needed", experiment(landing.dfsPathfinding, true)),
       transcript(dfsPathfindingAdapter, "No route", lettered([[0, 1, 1], [2, 1, 1]], 3, 0, 2, { directed: true, weighted: false })),
+      // The standard run again, step by step in parts.
+      partsTranscript(dfsPathfindingAdapter, "Standard graph", lettered(STANDARD, 6, 0, 5, unweighted)),
     );
     await expect(text).toMatchFileSnapshot("./__golden__/dfs-pathfinding.md");
   });
@@ -1397,6 +1437,8 @@ describe("golden narration", () => {
         cycleDetectionAdapter, "Mixed: no cycle",
         lettered([[0, 1, 1, "undirected"], [1, 2, 1, "directed"], [0, 2, 1, "directed"]], 3, 0, undefined, unweighted),
       ),
+      // The standard run again, step by step in parts.
+      partsTranscript(cycleDetectionAdapter, "Standard graph", lettered(CYCLE_STANDARD, 6, 0, undefined, { directed: true, weighted: false })),
     );
     await expect(text).toMatchFileSnapshot("./__golden__/cycle-detection.md");
   });
@@ -1410,6 +1452,8 @@ describe("golden narration", () => {
       transcript(primsAdapter, "Parallel edges that cost the same", lettered([[0, 1, 3], [0, 2, 1], [2, 1, 9], [2, 1, 9], [2, 3, 1], [2, 3, 4], [2, 3, 4]], 4, 0)),
       transcript(primsAdapter, "A long tree: counted, not named", lettered([[0, 1, 2], [1, 2, 2], [2, 3, 2], [3, 4, 2], [4, 5, 2], [5, 6, 2], [0, 6, 3]], 7, 0)),
       transcript(primsAdapter, "Directed edges", lettered([[0, 1, 3]], 2, 0, undefined, { directed: true }), false),
+      // The standard run again, step by step in parts.
+      partsTranscript(primsAdapter, "Standard graph", lettered(STANDARD, 6, 0)),
     );
     await expect(text).toMatchFileSnapshot("./__golden__/prims.md");
   });
@@ -1432,6 +1476,8 @@ describe("golden narration", () => {
       ),
       transcript(topologicalSortAdapter, "The landing page's graph", ownGraph(landing.topologicalSort)),
       transcript(topologicalSortAdapter, "The landing page's experiment: an edge from F back to B", experiment(landing.topologicalSort, true)),
+      // The standard run again, step by step in parts.
+      partsTranscript(topologicalSortAdapter, "Standard DAG", dag),
     );
     await expect(text).toMatchFileSnapshot("./__golden__/topological-sort.md");
   });
@@ -1456,6 +1502,8 @@ describe("golden narration", () => {
       transcript(kruskalAdapter, "Mixed edges", lettered([[0, 1, 3, "undirected"], [1, 2, 2, "directed"]], 3, 0), false),
       transcript(kruskalAdapter, "The landing page's graph", ownGraph(landing.kruskal)),
       transcript(kruskalAdapter, "The landing page's experiment: the graph cut in two", experiment(landing.kruskal, true)),
+      // The standard run again, step by step in parts.
+      partsTranscript(kruskalAdapter, "Standard graph", standard),
     );
     await expect(text).toMatchFileSnapshot("./__golden__/kruskal.md");
   });

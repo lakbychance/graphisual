@@ -131,3 +131,32 @@ Edges: A→B, C→A, C→B, B→D, C→E, E→D, D→F, E→F, F→B
 12. The ready list is empty, but B, D and F still have edges pointing into them, so the graph has a cycle and there is no topological order
 
 The app says: Topological Sort needs a graph with no cycle, but B → D → F → B goes round
+
+## Standard DAG, in parts
+
+Edges: A→C, A→D, B→D, C→E, D→E, D→F
+
+ 1. Count the edges pointing into each node
+    A node with none left is ready to go in the order
+ 2. Nothing points into A, so it is ready
+ 3. Nothing points into B, so it is ready
+ 4. A and B are both ready; take A and add it to the order
+ 5. Nothing points into C any more, so it is ready
+    + A → C   no longer counts
+ 6. D has 1 edge left pointing into it
+    + A → D   no longer counts
+ 7. B and C are both ready; take B and add it to the order
+ 8. Nothing points into D any more, so it is ready
+    + B → D   no longer counts
+ 9. C and D are both ready; take C and add it to the order
+10. E has 1 edge left pointing into it
+    + C → E   no longer counts
+11. D is the only node ready, so take it and add it to the order
+12. Nothing points into E any more, so it is ready
+    + D → E   no longer counts
+13. Nothing points into F any more, so it is ready
+    + D → F   no longer counts
+14. E and F are both ready; take E and add it to the order
+15. F is the only node ready, so take it and add it to the order
+16. The ready list is empty and every node is in the order
+    A, B, C, D, E, F; every edge points forwards along it
