@@ -1,16 +1,17 @@
 /**
  * The notebook on an upright phone: a sheet along the bottom with two heights (a phone on its side keeps
- * the full-height side panel, D36). Peek shows its head whole: the grabber and the step's sentence, as
- * tall as the run's longest sentence so the sheet stays still from step to step. Half adds the Code /
- * State pages and the timeline under it. A run opens at peek.
+ * the full-height side panel, D36). Peek shows its head whole: the grabber and the step's text (its
+ * headline and tally line, see `StepText`), as tall as the run's longest so the sheet stays still from
+ * step to step; the tally line's list, opened, grows the head. Half adds the Code / State pages under
+ * it (a phone has no timeline: its step keys step, jump and count). A run opens at peek.
  *
  * The head opens and closes it: drag it up or down (it settles on the nearer height, or the one it was
- * flicked towards), or tap the grabber or the sentence. The grabber is a button: Enter or Space opens or
+ * flicked towards), or tap the grabber or the headline. The grabber is a button: Enter or Space opens or
  * closes it, the up and down arrows open and close it. Dragging the sheet never moves the graph, nor
  * the other way round: the graph listens only on itself. With reduced motion the sheet snaps at once.
  *
- * Open, the sheet tells the run fit how far up it reaches (`useSheetRoom`), so the graph makes room for
- * it as it opens and takes it back as it closes.
+ * Open, or at peek with the step's list of edges open, the sheet tells the run fit how far up it reaches
+ * (`useSheetRoom`), so the graph makes room for it as it opens and takes it back as it closes.
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import * as m from "motion/react-m";
@@ -23,6 +24,8 @@ import { Notebook } from "./Notebook";
 const HALF_SHARE = 0.45;
 /** The least height of the open sheet along the bottom, in pixels. */
 const HALF_LEAST = 300;
+/** The least room the open sheet keeps under its head for the Code / State tabs and a few lines of the page, in pixels. */
+const PAGES_LEAST = 100;
 /** Room kept clear at the top of an upright phone, where the step keys sit, in pixels. */
 const STEP_KEYS_ROOM = 88;
 /** How far a finger moves before a press on the head is a drag, not a tap, in pixels. */
@@ -34,19 +37,34 @@ const HELD = 100;
 
 /**
  * The sheet's two heights now: peek, its head whole; open (half), a share of the window, short of the
- * step keys above. Half depends on the window alone, so the graph's room stays put from step to step.
+ * step keys above. Half depends on the window alone, so the graph's room stays put from step to step,
+ * unless a long list of edges opened in the head leaves the pages too little room under it: then half
+ * reaches up far enough to keep their tabs and a few lines of the page in sight.
  */
 function heightsOf(dock: HTMLElement, head: HTMLElement) {
   const peek = Math.ceil(head.offsetTop + head.offsetHeight);
   // The sheet's foot is fixed to the window, whatever its height.
   const foot = dock.offsetTop + dock.offsetHeight;
-  const half = Math.min(foot - STEP_KEYS_ROOM, Math.max(HALF_SHARE * window.innerHeight, HALF_LEAST));
+  const half = Math.min(foot - STEP_KEYS_ROOM, Math.max(HALF_SHARE * window.innerHeight, HALF_LEAST, peek + PAGES_LEAST));
   return { peek, half: Math.max(peek, Math.round(half)), foot };
 }
 
-/** Whether a press lands on a control in the head other than the grabber, which keeps its own tap and never drags the sheet. */
+/**
+ * How far up from the window's foot the sheet takes room from the graph (see `useSheetRoom`): open, up to
+ * half; at peek only while the step's list of edges is open in the head (it keeps room for the run's
+ * longest, so this stays put from step to step), else none: the graph was fitted above the head at rest.
+ */
+function roomAt(opened: boolean, head: HTMLElement, { peek, half, foot }: ReturnType<typeof heightsOf>) {
+  if (opened) return window.innerHeight - foot + half;
+  return head.querySelector(".nb-tally[aria-expanded='true']") ? window.innerHeight - foot + peek : null;
+}
+
+/**
+ * Whether a press lands on a control in the head other than the grabber (the tally line, say), which keeps
+ * its own tap and never drags the sheet, or on the step's opened list of edges, which scrolls on its own.
+ */
 const onControl = (target: EventTarget) =>
-  target instanceof Element && !!target.closest("button:not(.nb-grab), a, input, [role='slider']");
+  target instanceof Element && !!target.closest("button:not(.nb-grab), a, input, [role='slider'], .nb-checks");
 
 export interface NotebookSheetProps {
   run: Run;
@@ -70,7 +88,7 @@ export function NotebookSheet({ run, index, onScrub }: NotebookSheetProps) {
   // Leaving (its exit playing, say as the phone turns), the sheet no longer takes room from the graph.
   const present = useIsPresent();
 
-  // The sheet's height: peek or half, kept up to date as the sentence's room or the window changes
+  // The sheet's height: peek or half, kept up to date as the step text's room or the window changes
   // (never in the middle of a drag). Set before the first paint, so the run fit measures it at rest.
   useLayoutEffect(() => {
     const el = dock.current;
@@ -78,9 +96,9 @@ export function NotebookSheet({ run, index, onScrub }: NotebookSheetProps) {
     if (!el || !top) return;
     const fit = () => {
       if (drag.current?.moved) return;
-      const { peek, half, foot } = heightsOf(el, top);
-      el.style.height = `${open ? half : peek}px`;
-      useSheetRoom.setState({ room: open && present ? window.innerHeight - foot + half : null });
+      const heights = heightsOf(el, top);
+      el.style.height = `${open ? heights.half : heights.peek}px`;
+      useSheetRoom.setState({ room: present ? roomAt(open, top, heights) : null });
     };
     fit();
     const watch = new ResizeObserver(fit);
@@ -123,13 +141,14 @@ export function NotebookSheet({ run, index, onScrub }: NotebookSheetProps) {
     if (!d.moved || !el || !head.current) return;
     dragged.current = true;
     delete el.dataset.dragging;
-    const { peek, half, foot } = heightsOf(el, head.current);
+    const heights = heightsOf(el, head.current);
+    const { peek, half } = heights;
     // A finger held still before it lets go has not flicked.
     const speed = e.timeStamp - d.at > HELD ? 0 : d.speed;
     const opens = speed > FLICK || (speed >= -FLICK && d.height - peek > (half - peek) / 2);
     // It glides on from where the finger left it (the layout effect does this too when the height changes).
     el.style.height = `${opens ? half : peek}px`;
-    useSheetRoom.setState({ room: opens ? window.innerHeight - foot + half : null });
+    useSheetRoom.setState({ room: roomAt(opens, head.current, heights) });
     setOpenRun(opens ? run : null);
   };
 

@@ -224,3 +224,39 @@ After step 14: Does 8 → 12 lower 12's distance?
 After step 18: Does 7 → 8 lower 8's distance?
 - Yes: Right, it does — 8 + 3 = 11, which beats 14
 - No: It does — 8 + 3 = 11, which beats 14
+
+## Standard graph, in parts
+
+From A to F. Edges: A–B 4, A–C 2, C–B 1, B–D 5, C–E 9, D–E 2, D–F 3, E–F 6
+
+ 1. Start at A with distance 0; every other node is unreached (∞) for now
+ 2. Round 1: B gets 4
+    + A → B   0 + 4 = 4   now 4
+ 3. Round 1: C gets 2
+    + A → C   0 + 2 = 2   now 2
+ 4. Round 1: D gets 9
+    · B → A and B → C               no better
+    + B → D             4 + 5 = 9   now 9
+ 5. Round 1: B's distance drops from 4 to 3
+    · C → A               no better
+    + C → B   2 + 1 = 3   now 3
+ 6. Round 1: E gets 11
+    + C → E   2 + 9 = 11   now 11
+ 7. Round 1: F gets 12
+    · D → B and D → E                no better
+    + D → F             9 + 3 = 12   now 12
+    · 5 edges                        no better
+ 8. Round 2: D's distance drops from 9 to 8
+    · 4 edges               no better
+    + B → D     3 + 5 = 8   now 8
+ 9. Round 2: E's distance drops from 11 to 10
+    · 4 edges                no better
+    + D → E     8 + 2 = 10   now 10
+10. Round 2: F's distance drops from 12 to 11
+    + D → F     8 + 3 = 11   now 11
+    · 5 edges                no better
+11. Round 3 improves nothing, so every distance is final
+    There is no negative cycle
+    · 16 edges   no better
+12. Walk back from F to read the route, total distance 11
+    A → C → B → D → F

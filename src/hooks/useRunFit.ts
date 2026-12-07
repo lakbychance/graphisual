@@ -212,8 +212,9 @@ function barInsets(size: Size, only: (bar: HTMLElement) => boolean = () => true,
 }
 
 /**
- * How far up from the bottom of the window a phone's notebook sheet reaches while it is open (half),
- * in pixels; null while it shows only the step's sentence (peek), and in a short window, where it sits
+ * How far up from the bottom of the window a phone's notebook sheet reaches while it is open (half), or
+ * at peek while the step's list of edges is open, in pixels; null while it shows only the step's headline
+ * and tally line (peek), and in a short window, where it sits
  * beside the graph. The run fit makes room for it (see `useRunFit`). Set by `NotebookSheet` to where
  * the sheet comes to rest, so the graph moves with the sheet rather than after it.
  */

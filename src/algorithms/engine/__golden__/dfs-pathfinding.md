@@ -49,3 +49,39 @@ From A to C. Edges: A→B, C→B
  7. The stack is empty and C was never reached, so there is no route from A to C
 
 The app says: No path found between the selected nodes.
+
+## Standard graph, in parts
+
+From A to F. Edges: A–B, A–C, C–B, B–D, C–E, D–E, D–F, E–F
+
+ 1. Start at A: it goes on the stack, and every other node is unvisited for now
+ 2. A is on top of the stack, so visit it
+ 3. C is new, so push it onto the stack, with A as its parent
+    + A → C   new
+ 4. B is new, so push it onto the stack, with A as its parent
+    + A → B   new
+ 5. B is on top of the stack, so visit it
+ 6. D is new, so push it onto the stack, with B as its parent
+    + B → D   new
+ 7. C moves to the top of the stack, with B as its parent
+    + B → C   on the stack, not visited yet
+    · B → A   already visited, skipped
+ 8. C is on top of the stack, so visit it
+ 9. E is new, so push it onto the stack, with C as its parent
+    + C → E   new
+    · C → B   already visited, skipped
+    · C → A   already visited, skipped
+10. E is on top of the stack, so visit it
+11. F is new, so push it onto the stack, with E as its parent
+    + E → F   new
+12. D moves to the top of the stack, with E as its parent
+    + E → D   on the stack, not visited yet
+    · E → C   already visited, skipped
+13. D is on top of the stack, so visit it
+14. F moves to the top of the stack, with D as its parent
+    + D → F   on the stack, not visited yet
+    · D → E   already visited, skipped
+    · D → B   already visited, skipped
+15. F is on top of the stack: the destination, so the search stops
+16. Walk back from F along the parents to read the route, 5 edges
+    A → B → C → E → D → F

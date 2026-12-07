@@ -113,3 +113,38 @@ From A to B. Edges: A–B 3, A–C 1, C–B 9, C–B 9, C–D 1, C–D 4, C–D 
  7. D is the closest node in the queue, at 2, so its distance is final; 3 D → C edges: C's distance is already final, so skip them
  8. B is the closest node in the queue, at 3, so its distance is final; it is the destination, so the search stops
  9. Walk back from B to read the route: A → B, total distance 3
+
+## Standard graph, in parts
+
+From A to F. Edges: A–B 4, A–C 2, C–B 1, B–D 5, C–E 9, D–E 2, D–F 3, E–F 6
+
+ 1. Start at A with distance 0; every other node is unreached (∞) for now
+ 2. A is the closest node in the queue, at 0, so its distance is final
+ 3. B joins the queue at 4
+    + A → B   0 + 4 = 4   now 4
+ 4. C joins the queue at 2
+    + A → C   0 + 2 = 2   now 2
+ 5. C is the closest node in the queue, at 2, so its distance is final
+ 6. B's distance drops from 4 to 3
+    · C → A               already final, skipped
+    + C → B   2 + 1 = 3   now 3
+ 7. E joins the queue at 11
+    + C → E   2 + 9 = 11   now 11
+ 8. B is the closest node in the queue, at 3, so its distance is final
+ 9. D joins the queue at 8
+    · B → A               already final, skipped
+    · B → C               already final, skipped
+    + B → D   3 + 5 = 8   now 8
+10. D is the closest node in the queue, at 8, so its distance is final
+11. E's distance drops from 11 to 10
+    · D → B                already final, skipped
+    + D → E   8 + 2 = 10   now 10
+12. F joins the queue at 11
+    + D → F   8 + 3 = 11   now 11
+13. E is the closest node in the queue, at 10, so its distance is final
+    · E → C                 already final, skipped
+    · E → D                 already final, skipped
+    · E → F   10 + 6 = 16   keeps 11
+14. F is the closest, at 11, and it is the destination, so the search stops
+15. Walk back from F to read the route, total distance 11
+    A → C → B → D → F

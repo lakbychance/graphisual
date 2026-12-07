@@ -1,14 +1,15 @@
 /**
- * The notebook: what a step-mode run says beside the graph. First the step in words (the engine's
- * narration), then one page at a time, the learner's choice: Code (the algorithm's pseudocode with
+ * The notebook: what a step-mode run says beside the graph. First the step in words (`StepText`: a
+ * headline, a tally line of the edges it checked that opens their list), then one page at a time, the
+ * learner's choice: Code (the algorithm's pseudocode with
  * the step's line lit), State (the table of distances or costs, or the queue / stack) or Storage
  * (the graph as an adjacency list or matrix, the row of the node being worked on lit). A plain
  * scrubber moves through the run, its key moments marked above the track (see `keyMoments`). On
  * desktop and on a phone on its side it is a side panel whose head carries the step keys; on an upright
  * phone a sheet along the bottom (`NotebookSheet`), view-only (the step keys stay along the top), whose
- * head (a grabber and the sentence) opens and closes it over the pages and the timeline. Phones (`useIsPhone`) go without
- * Storage, which shows as State there, and mark only where the run finds its destination and its
- * answer (D79).
+ * head (a grabber and the step's text) opens and closes it over the pages. Phones (`useIsPhone`) go without
+ * Storage, which shows as State there, and without the scrubber: their step keys step, jump and count
+ * (D79; owner, 2026-12-07).
  *
  * On desktop the head also switches between watching the run and running it yourself (Run it, see
  * `runIt.ts`): the run plays on its own to each decision a learner could get wrong, and below the
@@ -26,7 +27,7 @@
  *
  * The rework lab's notebook variant is this component too.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { useShallow } from "zustand/shallow";
 import { toast } from "sonner";
 import { Check, Flag, Link, RotateCcw, type LucideIcon } from "lucide-react";
@@ -37,7 +38,8 @@ import {
 import { cn } from "@/lib/utils";
 import { algorithmRegistry } from "../../algorithms";
 import {
-  clue, edgeQuestion, edgeQuestions, frameAt, hint, narrate, picksEdges, question, turnSentence, type DecideEvent, type Frame,
+  clue, edgeQuestion, edgeQuestions, frameAt, hint, narrateParts, picksEdges, question, turnSentence, type DecideEvent, type Frame,
+  type StepParts,
 } from "../../algorithms/engine";
 import { num } from "../Graph/runMarkShapes";
 import type { GraphNode } from "../Graph/types";
@@ -52,17 +54,13 @@ import { useIsPhone, useIsRoomyScreen } from "../../hooks/useMediaQuery";
 import { DataStructureVis } from "./DataStructureVis";
 import { keepShowing } from "./keepInView";
 import { StorageFormSwitch, StorageView } from "./StorageView";
+import { StepRoom, StepText } from "./StepText";
 import "./notebook.css";
 
 const nameOf = (nodes: readonly GraphNode[], id: number) => nodes.find((n) => n.id === id)?.label || String(id);
 
 /** Text with node ids marked (`nid`), each shown as its node's label. */
 const named = (nodes: readonly GraphNode[], text: string) => text.replace(/\{n:(\d+)\}/g, (_, id) => nameOf(nodes, Number(id)));
-
-/** The step in words, announced politely when it changes. */
-export function Narration({ text, className }: { text: string; className?: string }) {
-  return <p className={cn("nb-words", className)} aria-live="polite">{text}</p>;
-}
 
 /** The pseudocode, the step's line lit and kept in view, on every step, when the page scrolls. */
 export function CodeList({ lines, lit, step }: { lines: string[]; lit: number | null; step?: number }) {
@@ -630,14 +628,11 @@ function ShareStep({ run, index, runIt, side }: { run: Run; index: number; runIt
   );
 }
 
-/** The only key moments a phone marks (D79). */
-const PHONE_MOMENTS = new Set<MomentKind>(["found", "answer"]);
-
 /** What an upright phone's sheet (`NotebookSheet`) gives the notebook: its head, which opens and closes it, and whether it is open. */
 export interface NotebookSheetParts {
-  /** Half: the pages and the timeline show under the sentence. Otherwise peek: the head alone, the rest out of reach. */
+  /** Half: the pages show under the step's text. Otherwise peek: the head alone, the rest out of reach. */
   open: boolean;
-  /** The id the pages and timeline go by, for the grabber's `aria-controls`. */
+  /** The id the pages go by, for the grabber's `aria-controls`. */
   bodyId: string;
   /** The head's box, measured for the sheet's peek height. */
   headRef: RefObject<HTMLDivElement | null>;
@@ -663,6 +658,13 @@ export interface NotebookProps {
   onScrub: (index: number) => void;
 }
 
+/** A step's parts with node names filled in. */
+const namedParts = (nodes: readonly GraphNode[], { headline, detail, checks }: StepParts): StepParts => ({
+  headline: named(nodes, headline),
+  detail: named(nodes, detail),
+  checks: checks.map((line) => ({ ...line, road: named(nodes, line.road), sum: named(nodes, line.sum), result: named(nodes, line.result) })),
+});
+
 export function Notebook({ run, index, desktop, runItHere = false, controls, shareable = false, sheet, onScrub }: NotebookProps) {
   const roomy = useIsRoomyScreen();
   const nodes = useGraphStore(useShallow((s) => s.data.nodes));
@@ -675,7 +677,6 @@ export function Notebook({ run, index, desktop, runItHere = false, controls, sha
   const storageForm = useSettingsStore((s) => s.storageForm);
   const setStorageForm = useSettingsStore((s) => s.setStorageForm);
   const adapter = algorithmRegistry.get(run.algorithmId);
-  const narration = useMemo(() => narrate(run.events, run.algorithmId), [run]);
   const runIt = useGraphStore(selectRunIt);
   // At the learner's Run it turn, topological sort's storage lights no entry, as the graph marks no change (D81).
   const atRunItTurn = runIt?.turn?.limit === index;
@@ -683,12 +684,18 @@ export function Notebook({ run, index, desktop, runItHere = false, controls, sha
   const allMoments = useMemo(() => keyMoments(run), [run]);
   // In Run it the run past the learner's turn is not decided yet: its moments are left off.
   const limit = runIt?.turn?.limit;
-  const moments = allMoments.filter((m) => (limit === undefined || m.index <= limit) && (!phone || PHONE_MOMENTS.has(m.kind)));
-  // At the learner's turn a sentence that would name the pick gives way to where the run stands (`turnSentence`).
+  const moments = allMoments.filter((m) => limit === undefined || m.index <= limit);
+  // At the learner's turn a step that would name the pick gives way to where the run stands (`turnSentence`), alone.
   const turn = runIt?.turn;
   const atTurn = turn != null && index === turn.limit && !asksYesNo(run);
-  const sentence = named(nodes, (atTurn ? turnSentence(run.algorithmId, frameAt(run.events, turn.event)) : null) ?? narration[index] ?? "");
+  const said = atTurn ? turnSentence(run.algorithmId, frameAt(run.events, turn.event)) : null;
   const lit = lineAt(run, index);
+  const allParts = useMemo(() => narrateParts(run.events, run.algorithmId).map((p) => namedParts(nodes, p)), [run, nodes]);
+  const parts: StepParts = said !== null ? { headline: named(nodes, said), detail: "", checks: [] } : allParts[index] ?? { headline: "", detail: "", checks: [] };
+  // The list opened under the tally line stays open from step to step, until it is tapped closed.
+  const [listOpen, setListOpen] = useState(false);
+  const listId = useId();
+  const stepText = <StepText step={parts} algorithm={run.algorithmId} listOpen={listOpen} onListOpen={setListOpen} listId={listId} />;
 
   const pages = (
     <>
@@ -716,7 +723,8 @@ export function Notebook({ run, index, desktop, runItHere = false, controls, sha
           />
         </TabsPanel>}
       </Tabs>
-      <Scrubber index={index} total={run.ends.length} onScrub={onScrub} moments={moments} />
+      {/* Phones step, jump and count with the step keys alone (owner, 2026-12-07). */}
+      {!phone && <Scrubber index={index} total={run.ends.length} onScrub={onScrub} moments={moments} />}
     </>
   );
 
@@ -725,22 +733,22 @@ export function Notebook({ run, index, desktop, runItHere = false, controls, sha
       <Panel className="nb nb-sheet" role="region" aria-label="Notebook">
         <div className="nb-sheet-head" ref={sheet.headRef} {...sheet.head}>
           {sheet.grabber}
-          {/* At peek the sentence has room for the run's longest one, so the sheet stays still from step to
-              step; open, the page under it takes up the difference, as on desktop. */}
+          {/* At peek the step's headline and tally line have room for the run's longest ones, and an opened
+              list for the run's longest list (up to the head's cap; then it scrolls), so the sheet stays still
+              from step to step; open, the page under it takes up the difference, as on desktop. */}
           <div className="nb-words-room">
-            <Narration text={sentence} />
-            {/* Each unseen one's words are drawn by CSS from `data-room`, so no search for the step's words finds them. */}
-            {!sheet.open && narration.map((text, i) => <p key={i} className="nb-words" data-room={named(nodes, text)} aria-hidden="true" />)}
+            {stepText}
+            {!sheet.open && allParts.map((p, i) => <StepRoom key={i} step={p} algorithm={run.algorithmId} list={listOpen} />)}
           </div>
         </div>
-        {/* At peek the pages and the timeline are out of sight and out of reach. */}
+        {/* At peek the pages are out of sight and out of reach. */}
         <div className="nb-sheet-body" id={sheet.bodyId} inert={!sheet.open}>{pages}</div>
       </Panel>
     );
   }
 
   return (
-    <Panel className="nb" role="region" aria-label="Notebook">
+    <Panel className="nb" role="region" aria-label="Notebook" data-phone={phone || undefined}>
       {desktop && (
         <header className="nb-head">
           <div className="nb-head-row">
@@ -753,7 +761,7 @@ export function Notebook({ run, index, desktop, runItHere = false, controls, sha
           {controls}
         </header>
       )}
-      <Narration text={sentence} />
+      {stepText}
       {runItHere && runIt && <Turn run={run} index={index} runIt={runIt} nodes={nodes} />}
       {pages}
     </Panel>
