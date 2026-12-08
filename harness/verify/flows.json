@@ -6195,7 +6195,7 @@
         {
           "tap": [
             360,
-            270
+            213
           ]
         },
         {
@@ -6238,7 +6238,7 @@
         {
           "tap": [
             346,
-            255
+            198
           ]
         },
         {
@@ -6248,6 +6248,544 @@
       "expect": [
         "body:not(:has([aria-label='Generate a graph']))",
         "circle.node-hit-area[cx='173.20508075688772'][cy='-100']"
+      ]
+    },
+    {
+      "name": "generate menu: on an upright phone (375×667) the menu opens upward with its tab row at the bottom, 26px above the Generate button on both tabs and while Custom options appear, the divider between the tab row and the contents; each tab ends right at its contents (a tap just inside the top edge keeps it open, just outside closes it); the tabs still come first in reading order",
+      "path": "/",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "resize": [
+            375,
+            667
+          ]
+        },
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] [role=separator]:above([aria-label='Generator mode'], 8.5):not(:above([aria-label='Generator mode'], 7.5))"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] [aria-label^='Weighted:']:above([aria-label='Generate a graph'] [role=separator], 13.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+        },
+        {
+          "tap": [
+            205,
+            254
+          ]
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+        },
+        {
+          "tap": [
+            205,
+            248
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] [role=separator]:above([aria-label='Generator mode'], 8.5):not(:above([aria-label='Generator mode'], 7.5))"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] button:has-text('Generate graph'):above([aria-label='Generate a graph'] [role=separator], 12.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+        },
+        {
+          "tap": [
+            205,
+            231
+          ]
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+        },
+        {
+          "tap": [
+            205,
+            225
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Generate a graph'] label:has-text('Weighted')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] button:has-text('Generate graph'):above([aria-label='Generate a graph'] [role=separator], 12.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+        },
+        {
+          "tap": [
+            205,
+            156
+          ]
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+        },
+        {
+          "tap": [
+            205,
+            150
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Generator mode'] button:has-text('Templates')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] [aria-label^='Weighted:']:above([aria-label='Generate a graph'] [role=separator], 13.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+        }
+      ],
+      "expect": [
+        "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')",
+        "[aria-label='Generate a graph'] [role=separator]:above([aria-label='Generator mode'], 8.5):not(:above([aria-label='Generator mode'], 7.5))",
+        "[aria-label='Generate a graph'] [aria-label^='Weighted:']:above([aria-label='Generate a graph'] [role=separator], 13.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))",
+        "[aria-label='Generate a graph'] div:has(> [aria-label='Generator mode']) ~ [role=tabpanel]:not([hidden])"
+      ]
+    },
+    {
+      "name": "generate menu: on a sideways phone (667×375) the menu opens upward with its tab row at the bottom, 26px above the Generate button on both tabs, while Custom options appear and scroll, and while the templates scroll (the last one, reached by keyboard, makes its graph); nothing spills over the toolbar and a tap just outside closes it",
+      "path": "/",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "resize": [
+            667,
+            375
+          ]
+        },
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] [role=separator]:above([aria-label='Generator mode'], 8.5):not(:above([aria-label='Generator mode'], 7.5))"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph']:above([aria-label='Generate graph'], 18.5)"
+        },
+        {
+          "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] [role=separator]:above([aria-label='Generator mode'], 8.5):not(:above([aria-label='Generator mode'], 7.5))"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] button:has-text('Generate graph'):above([aria-label='Generate a graph'] [role=separator], 12.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+        },
+        {
+          "click": "[aria-label='Generate a graph'] label:has-text('Weighted')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Generate a graph'] [aria-label='Increase Maximum weight']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] button:has-text('Generate graph'):above([aria-label='Generate a graph'] [role=separator], 12.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph']:above([aria-label='Generate graph'], 18.5)"
+        },
+        {
+          "tap": [
+            360,
+            4
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+        },
+        {
+          "press": "Tab",
+          "times": 8
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] [aria-label^='Weighted:']:focus"
+        },
+        {
+          "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] [aria-label^='Weighted:']:above([aria-label='Generate a graph'] [role=separator], 13.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        "body:not(:has([aria-label='Generate a graph']))",
+        "[aria-label='Undo']:not([aria-disabled='true'])"
+      ]
+    },
+    {
+      "name": "generate menu: on a sideways phone with the toolbar on top (844×390) the menu opens downward with its tab row at the top, 26px below the Generate button on both tabs and while Custom options appear and scroll, the divider under the tab row",
+      "path": "/",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))"
+        },
+        {
+          "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))"
+        },
+        {
+          "click": "[aria-label='Generate a graph'] label:has-text('Weighted')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Generate a graph'] [aria-label='Increase Maximum weight']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] button:has-text('Generate graph')"
+        },
+        {
+          "click": "[aria-label='Generator mode'] button:has-text('Templates')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+        }
+      ],
+      "expect": [
+        "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')",
+        "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))",
+        "[aria-label='Generate a graph'] div:has(> [aria-label='Generator mode']) ~ [role=tabpanel]:not([hidden])"
+      ]
+    },
+    {
+      "name": "generate menu: on desktop the menu opens downward with its tab row at the top, 26px below the Generate button on both tabs and while Custom options appear, the divider under the tab row; each tab ends right under its contents (a tap just inside the bottom edge keeps it open, just outside closes it)",
+      "path": "/",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] [aria-label^='Path:']:below([aria-label='Generate a graph'] [role=separator], 12.5):not(:below([aria-label='Generate a graph'] [role=separator], 11.5))"
+        },
+        {
+          "tap": [
+            711,
+            420
+          ]
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+        },
+        {
+          "tap": [
+            711,
+            426
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] [aria-label='Layout']:below([aria-label='Generate a graph'] [role=separator], 34.9):not(:below([aria-label='Generate a graph'] [role=separator], 33.9))"
+        },
+        {
+          "tap": [
+            711,
+            443
+          ]
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+        },
+        {
+          "tap": [
+            711,
+            449
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Generate a graph'] label:has-text('Weighted')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] [aria-label='Layout']:below([aria-label='Generate a graph'] [role=separator], 34.9):not(:below([aria-label='Generate a graph'] [role=separator], 33.9))"
+        },
+        {
+          "tap": [
+            711,
+            515
+          ]
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+        },
+        {
+          "tap": [
+            711,
+            520
+          ]
+        },
+        {
+          "wait": 400
+        },
+        {
+          "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+        },
+        {
+          "click": "[aria-label='Generate graph']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Generator mode'] button:has-text('Templates')"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+        },
+        {
+          "waitFor": "[aria-label='Generate a graph'] [aria-label^='Path:']:below([aria-label='Generate a graph'] [role=separator], 12.5):not(:below([aria-label='Generate a graph'] [role=separator], 11.5))"
+        }
+      ],
+      "expect": [
+        "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')",
+        "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))",
+        "[aria-label='Generate a graph'] [aria-label^='Path:']:below([aria-label='Generate a graph'] [role=separator], 12.5):not(:below([aria-label='Generate a graph'] [role=separator], 11.5))",
+        "[aria-label='Generate a graph'] div:has(> [aria-label='Generator mode']) ~ [role=tabpanel]:not([hidden])"
       ]
     },
     {

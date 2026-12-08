@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Shuffle, Sparkles } from "lucide-react";
 import {
   Button, CardButton, Checkbox, Label, Popover, PopoverContent, PopoverTrigger, SegmentedControl, SegmentedControlItem,
-  Slider, Stepper, Switch, Tabs, TabsList, TabsPanel, TabsTab, ToolbarButton,
+  Slider, Stepper, Switch, Tabs, TabsList, TabsPanel, TabsTab, ToolbarButton, useOpenedSide,
 } from "@/components/ui-sdk";
 import { TEMPLATES } from "./mock";
 import { TemplateGlyph } from "./IconAction";
@@ -30,6 +30,8 @@ export function GraphGenerator({ disabled, inToolbar = true, booleans = "checkbo
   const [weighted, setWeighted] = useState(true);
   const [minW, setMinW] = useState<number | null>(1);
   const [maxW, setMaxW] = useState<number | null>(10);
+  /** The side of its button the menu opened on (above on phones, below on desktop), kept while open. */
+  const [openedSide, watchOpenedSide] = useOpenedSide(open);
 
   const trigger = inToolbar ? (
     <ToolbarButton render={<PopoverTrigger />} variant="default" size="sm" disabled={disabled} className="md:w-[110px]">
@@ -59,15 +61,26 @@ export function GraphGenerator({ disabled, inToolbar = true, booleans = "checkbo
   return (
     <Popover open={open} onOpenChange={setOpen} modal>
       {trigger}
-      <PopoverContent side="bottom" align="center" sideOffset={12} className="w-[300px] p-0" aria-label="Generate a graph">
-        <Tabs defaultValue="templates">
-          <div className="p-2 border-b border-(--color-divider)">
+      <PopoverContent
+        side={openedSide}
+        align="center"
+        sideOffset={12}
+        className="group/generator flex max-h-[calc(var(--available-height)-1px)] w-[300px] flex-col p-0"
+        aria-label="Generate a graph"
+      >
+        {/* The menu fits each tab. Its tab row, and the divider between it and the contents, sit on the
+            side nearest the Generate button: at the bottom when the menu opens upward, at the top when it
+            opens downward. That edge stays put, so the tab row never moves when a tab or an option changes
+            the menu's height. Only the look flips: the tabs still come first for the keyboard and screen
+            readers. On a short screen the contents scroll next to the tab row. */}
+        <Tabs ref={watchOpenedSide} defaultValue="templates" className="min-h-0 group-data-[side=top]/generator:flex-col-reverse">
+          <div className="shrink-0 p-2 border-b border-(--color-divider) group-data-[side=top]/generator:border-t group-data-[side=top]/generator:border-b-0">
             <TabsList aria-label="Generator mode">
               <TabsTab value="templates">Templates</TabsTab>
               <TabsTab value="custom">Custom</TabsTab>
             </TabsList>
           </div>
-          <div className="p-3">
+          <div className="min-h-0 overflow-y-auto overscroll-contain p-3">
             <TabsPanel value="templates" className="grid grid-cols-3 gap-3">
               {TEMPLATES.map((t) => (
                 <CardButton

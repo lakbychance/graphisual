@@ -6,7 +6,7 @@ import {
   PopoverTitle as UIPopoverTitle,
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 import { POPUP_CLEARANCE } from "./popup-clearance";
@@ -50,6 +50,36 @@ function standOnBottomEdge(el: HTMLElement | null) {
     observer.disconnect();
     moved.disconnect();
   };
+}
+
+/**
+ * The side of its button a popover opened on: above when there is no room below (phones, where the
+ * toolbar is at the bottom), else below. Returns `[side, watchSide]`: pass `side` to PopoverContent
+ * and `watchSide` as the ref of an element inside it. The side is kept while the popover is open, so
+ * content that grows or shrinks never tips it over to the other side, and it is found afresh each
+ * time the popover opens. A menu with tabs puts its tab row on the side it actually stands on
+ * (`group-data-[side=top]`), the edge that stays put.
+ */
+export function useOpenedSide(open: boolean) {
+  const [opened, setOpened] = useState<"top" | "bottom">();
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setOpened(undefined);
+  }
+  const watchSide = (el: HTMLElement | null) => {
+    const popup = el?.closest<HTMLElement>(".gs-popover");
+    if (!popup) return;
+    const lock = () => {
+      const side = popup.dataset.side;
+      if (side === "top" || side === "bottom") setOpened((locked) => locked ?? side);
+    };
+    lock();
+    const observer = new MutationObserver(lock);
+    observer.observe(popup, { attributeFilter: ["data-side"] });
+    return () => observer.disconnect();
+  };
+  return [opened ?? "bottom", watchSide] as const;
 }
 
 /** PopoverContent — raised panel with the skin's texture; animates via starting/ending styles. */

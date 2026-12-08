@@ -7,7 +7,7 @@ export { Slider } from "./slider";
 export { Switch } from "./switch";
 export { Checkbox } from "./checkbox";
 export { Tooltip, TooltipTrigger, TooltipContent } from "./tooltip";
-export { Popover, PopoverTrigger, PopoverContent, PopoverTitle, PopoverClose, PopoverDescription } from "./popover";
+export { Popover, PopoverTrigger, PopoverContent, PopoverTitle, PopoverClose, PopoverDescription, useOpenedSide } from "./popover";
 export {
   Menu, MenuTrigger, MenuContent, MenuItem, MenuCheckboxItem, MenuRadioGroup, MenuRadioItem, MenuItemIcon,
   MenuItemIndicator, MenuGroup, MenuGroupLabel, MenuSeparator, MenuShortcut,

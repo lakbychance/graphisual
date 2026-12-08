@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Info, Workflow } from "lucide-react";
 import {
   Button, CardButton, Popover, PopoverContent, PopoverTrigger, Tabs, TabsList, TabsPanel, TabsTab,
-  ToolbarButton, Tooltip, TooltipContent, TooltipTrigger,
+  ToolbarButton, Tooltip, TooltipContent, TooltipTrigger, useOpenedSide,
 } from "@/components/ui-sdk";
 import { algorithmRegistry, AlgorithmType } from "@/algorithms";
 
@@ -35,30 +35,12 @@ export function AlgorithmPicker({ value, onChange, disabled, inToolbar = true }:
     setTab(next as AlgorithmType);
   };
 
-  /**
-   * The side of its button the menu opened on (above on phones, below on desktop). It keeps that side
-   * while open, so a taller or shorter tab never flips it over and the tab row stays put.
-   */
-  const [openedSide, setOpenedSide] = useState<"top" | "bottom">();
-  const watchOpenedSide = (el: HTMLElement | null) => {
-    const popup = el?.closest<HTMLElement>(".gs-popover");
-    if (!popup) return;
-    const lock = () => {
-      const side = popup.dataset.side;
-      if (side === "top" || side === "bottom") setOpenedSide((locked) => locked ?? side);
-    };
-    lock();
-    const observer = new MutationObserver(lock);
-    observer.observe(popup, { attributeFilter: ["data-side"] });
-    return () => observer.disconnect();
-  };
+  /** The side of its button the menu opened on (above on phones, below on desktop), kept while open. */
+  const [openedSide, watchOpenedSide] = useOpenedSide(open);
 
   /** The menu opens on the current algorithm's tab (Traversal when none is chosen). */
   const handleOpenChange = (next: boolean) => {
-    if (next) {
-      setTab(selected?.metadata.type ?? AlgorithmType.TRAVERSAL);
-      setOpenedSide(undefined);
-    }
+    if (next) setTab(selected?.metadata.type ?? AlgorithmType.TRAVERSAL);
     setOpen(next);
   };
 
@@ -109,7 +91,7 @@ export function AlgorithmPicker({ value, onChange, disabled, inToolbar = true }:
     <Popover open={open} onOpenChange={handleOpenChange} modal>
       {trigger}
       <PopoverContent
-        side={openedSide ?? "bottom"}
+        side={openedSide}
         align="center"
         sideOffset={12}
         className="group/picker flex max-h-[calc(var(--available-height)-1px)] w-[320px] flex-col"
