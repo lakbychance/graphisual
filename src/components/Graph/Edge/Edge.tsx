@@ -4,6 +4,7 @@ import { dashOf, useEdgeBow } from "@/physics/graphMotion";
 import { GraphEdge } from "../types";
 import { cn } from "@/lib/utils";
 import { useGraphStore, selectIsEdgeFocused, selectIsAwaitingEdgePick } from "../../../store/graphStore";
+import { useShallow } from "zustand/shallow";
 import { EDGE } from "../../../constants/graph";
 
 /** An edge's weight on a plate. `passThrough`: a click on it reaches the edge (while Kruskal's Run it waits for an edge). */
@@ -43,10 +44,11 @@ export const Edge = memo(function Edge({
   isVisualizing,
   onEdgeClick,
 }: EdgeProps) {
-  // Subscribe to THIS edge's visualization flags only
-  const visFlags = useGraphStore((state) =>
+  // Subscribe to THIS edge's visualization flags only. Each step rebuilds every flags object, so
+  // compare their contents: an edge whose look this step leaves alone is not redrawn.
+  const visFlags = useGraphStore(useShallow((state) =>
     state.visualization.trace.edges.get(`${sourceNodeId}-${edge.to}`)
-  );
+  ));
 
   // Subscribe to keyboard focus state for this edge
   const isFocused = useGraphStore(selectIsEdgeFocused(sourceNodeId, edge.to));
