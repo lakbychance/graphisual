@@ -20,12 +20,18 @@ export { PopoverTrigger, PopoverClose, PopoverDescription };
  * two after its content changes height, so for those frames it would grow
  * downward over its trigger and then jump back up. This moves the top in the
  * same frame the height changes, before anything is painted; ui-sdk then
- * arrives at the same position.
+ * arrives at the same position. Each time ui-sdk moves it, that place is
+ * remembered, so a later height change is measured from where it really
+ * stands and not from an older spot.
  */
 function standOnBottomEdge(el: HTMLElement | null) {
   if (!el || typeof ResizeObserver === "undefined") return;
   let lastHeight = 0;
   let lastBottom = NaN;
+  const remember = (top: number, height: number) => {
+    lastHeight = height;
+    lastBottom = top + height;
+  };
   const observer = new ResizeObserver(() => {
     let top = parseFloat(el.style.top);
     const height = el.offsetHeight;
@@ -35,11 +41,15 @@ function standOnBottomEdge(el: HTMLElement | null) {
       top = lastBottom - height;
       el.style.top = `${top}px`;
     }
-    lastHeight = height;
-    lastBottom = top + height;
+    remember(top, height);
   });
+  const moved = new MutationObserver(() => remember(parseFloat(el.style.top), el.offsetHeight));
   observer.observe(el);
-  return () => observer.disconnect();
+  moved.observe(el, { attributeFilter: ["style"] });
+  return () => {
+    observer.disconnect();
+    moved.disconnect();
+  };
 }
 
 /** PopoverContent — raised panel with the skin's texture; animates via starting/ending styles. */

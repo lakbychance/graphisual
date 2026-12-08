@@ -14,7 +14,7 @@ copy, session or passing situation: those go in the job's `STATUS.md`. Backgroun
 - Not in the app unless the owner reopens it: compare mode, example-graph presets, 3D, gesture mode, two-finger undo.
 - Algorithms not added: Tarjan SCC, bridges and articulation points, Floyd–Warshall.
 - (2026-12-08) The algorithm menu has three tabs: Traversal (BFS, DFS, cycle detection, topological sort), Pathfinding (BFS path, DFS path, Dijkstra's, A*, Bellman-Ford), Spanning tree (Prim's, Kruskal's).
-- (2026-12-08) The algorithm menu keeps one height on every tab and opens on the current algorithm's tab.
+- (2026-12-08) The algorithm menu fits each tab's cards; its tab row sits on the side nearest the menu button (bottom when it opens upward on phones), so it never moves; it opens on the current algorithm's tab.
 
 ## Small screens
 - Limit or hide a feature on small screens rather than build layout workarounds.
