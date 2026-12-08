@@ -6,7 +6,7 @@ import {
   PopoverTitle as UIPopoverTitle,
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 import { POPUP_CLEARANCE } from "./popup-clearance";
@@ -20,12 +20,18 @@ export { PopoverTrigger, PopoverClose, PopoverDescription };
  * two after its content changes height, so for those frames it would grow
  * downward over its trigger and then jump back up. This moves the top in the
  * same frame the height changes, before anything is painted; ui-sdk then
- * arrives at the same position.
+ * arrives at the same position. Each time ui-sdk moves it, that place is
+ * remembered, so a later height change is measured from where it really
+ * stands and not from an older spot.
  */
 function standOnBottomEdge(el: HTMLElement | null) {
   if (!el || typeof ResizeObserver === "undefined") return;
   let lastHeight = 0;
   let lastBottom = NaN;
+  const remember = (top: number, height: number) => {
+    lastHeight = height;
+    lastBottom = top + height;
+  };
   const observer = new ResizeObserver(() => {
     let top = parseFloat(el.style.top);
     const height = el.offsetHeight;
@@ -35,11 +41,45 @@ function standOnBottomEdge(el: HTMLElement | null) {
       top = lastBottom - height;
       el.style.top = `${top}px`;
     }
-    lastHeight = height;
-    lastBottom = top + height;
+    remember(top, height);
   });
+  const moved = new MutationObserver(() => remember(parseFloat(el.style.top), el.offsetHeight));
   observer.observe(el);
-  return () => observer.disconnect();
+  moved.observe(el, { attributeFilter: ["style"] });
+  return () => {
+    observer.disconnect();
+    moved.disconnect();
+  };
+}
+
+/**
+ * The side of its button a popover opened on: above when there is no room below (phones, where the
+ * toolbar is at the bottom), else below. Returns `[side, watchSide]`: pass `side` to PopoverContent
+ * and `watchSide` as the ref of an element inside it. The side is kept while the popover is open, so
+ * content that grows or shrinks never tips it over to the other side, and it is found afresh each
+ * time the popover opens. A menu with tabs puts its tab row on the side it actually stands on
+ * (`group-data-[side=top]`), the edge that stays put.
+ */
+export function useOpenedSide(open: boolean) {
+  const [opened, setOpened] = useState<"top" | "bottom">();
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setOpened(undefined);
+  }
+  const watchSide = (el: HTMLElement | null) => {
+    const popup = el?.closest<HTMLElement>(".gs-popover");
+    if (!popup) return;
+    const lock = () => {
+      const side = popup.dataset.side;
+      if (side === "top" || side === "bottom") setOpened((locked) => locked ?? side);
+    };
+    lock();
+    const observer = new MutationObserver(lock);
+    observer.observe(popup, { attributeFilter: ["data-side"] });
+    return () => observer.disconnect();
+  };
+  return [opened ?? "bottom", watchSide] as const;
 }
 
 /** PopoverContent — raised panel with the skin's texture; animates via starting/ending styles. */

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Info, Workflow } from "lucide-react";
 import {
   CardButton, Popover, PopoverContent, PopoverTrigger, Tabs, TabsList, TabsPanel, TabsTab,
-  ToolbarButton, Tooltip, TooltipContent, TooltipTrigger,
+  ToolbarButton, Tooltip, TooltipContent, TooltipTrigger, useOpenedSide,
 } from "@/components/ui-sdk";
 import { algorithmRegistry, AlgorithmType } from "@/algorithms";
 
@@ -18,7 +18,6 @@ interface AlgorithmPickerProps {
 }
 
 const CATEGORIES = [AlgorithmType.TRAVERSAL, AlgorithmType.PATHFINDING, AlgorithmType.TREE];
-const PANEL_CLASS = "grid grid-cols-2 content-start gap-3";
 
 /** Algorithm picker: a toolbar button opening tabs of selectable cards. */
 export const AlgorithmPicker = ({ selectedAlgo, onSelect, disabled }: AlgorithmPickerProps) => {
@@ -35,6 +34,9 @@ export const AlgorithmPicker = ({ selectedAlgo, onSelect, disabled }: AlgorithmP
     if (cardsScrollRef.current) cardsScrollRef.current.scrollTop = 0;
     setActiveTab(next as AlgorithmType);
   };
+
+  /** The side of its button the menu opened on (above on phones, below on desktop), kept while open. */
+  const [openedSide, watchOpenedSide] = useOpenedSide(open);
 
   /** The menu opens on the current algorithm's tab (Traversal when none is chosen). */
   const handleOpenChange = (next: boolean) => {
@@ -92,29 +94,33 @@ export const AlgorithmPicker = ({ selectedAlgo, onSelect, disabled }: AlgorithmP
         <TriggerIcon className="h-4 w-4 shrink-0" />
         <span className="hidden md:inline">{selectedAlgo ? selectedAlgo.text : "Algorithm"}</span>
       </ToolbarButton>
-      <PopoverContent align="center" sideOffset={12} className="flex w-[320px] flex-col" aria-label="Choose an algorithm">
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="min-h-0">
+      <PopoverContent
+        side={openedSide}
+        align="center"
+        sideOffset={12}
+        className="group/picker flex max-h-[calc(var(--available-height)-1px)] w-[320px] flex-col"
+        aria-label="Choose an algorithm"
+      >
+        {/* The tab row sits on the side nearest the menu button: at the bottom when the menu opens
+            upward (phones), at the top when it opens downward. That edge stays put, so the tab row
+            never moves when a tab changes the menu's height. Only the look flips: the tabs still come
+            before the cards for the keyboard and screen readers. A pixel short of the room on its side,
+            so rounding never tips a tall tab over to the other side. */}
+        <Tabs ref={watchOpenedSide} value={activeTab} onValueChange={handleTabChange} className="min-h-0 group-data-[side=top]/picker:flex-col-reverse">
           {/* Narrow tab padding: three labels fit one row in the mono-caps themes too. */}
           <TabsList aria-label="Algorithm category" className="shrink-0 [&>.gs-tab]:px-1.5">
             <TabsTab value={AlgorithmType.TRAVERSAL}>Traversal</TabsTab>
             <TabsTab value={AlgorithmType.PATHFINDING}>Pathfinding</TabsTab>
             <TabsTab value={AlgorithmType.TREE}>Spanning tree</TabsTab>
           </TabsList>
-          {/* One height on every tab, so the tab row never moves: the selected panel shares one grid
-              cell with invisible, inert copies of the other tabs' cards, and the cell takes the
-              tallest one's height. When the screen is too short for it (a phone on its side), the
-              cards scroll inside the menu under the tab row; the negative margin and matching
-              padding keep the cards' shadows inside the scroll area. */}
-          <div ref={cardsScrollRef} className="-m-3 grid min-h-0 overflow-y-auto overscroll-contain p-3 [&>*]:[grid-area:1/1] [&>:not([data-selected])]:invisible">
+          {/* The menu fits the selected tab's cards. On short screens (a phone on its side) they scroll
+              inside the menu; the negative margin and matching padding keep the cards' shadows inside the
+              scroll area. */}
+          <div ref={cardsScrollRef} className="-m-3 min-h-0 overflow-y-auto overscroll-contain p-3">
             {CATEGORIES.map((category) => (
-              <TabsPanel key={category} value={category} className={PANEL_CLASS}>
+              <TabsPanel key={category} value={category} className="grid grid-cols-2 gap-3">
                 {cards(category)}
               </TabsPanel>
-            ))}
-            {CATEGORIES.filter((category) => category !== activeTab).map((category) => (
-              <div key={`sizer-${category}`} aria-hidden inert className={PANEL_CLASS}>
-                {cards(category)}
-              </div>
             ))}
           </div>
         </Tabs>
