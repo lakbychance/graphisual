@@ -47,20 +47,13 @@ class AlgorithmRegistry {
   }
 
   /**
-   * Get algorithms by category (for tab-based UI).
-   * Filters by algorithm type directly.
+   * Get algorithms by category (for tab-based UI): one tab per algorithm type.
    *
    * @param category The algorithm category to filter by
    * @returns Array of algorithm adapters for this category
    */
-  getByCategory(category: "traversal" | "pathfinding"): AlgorithmAdapter[] {
-    return Array.from(this.algorithms.values()).filter((adapter) => {
-      if (category === "traversal") {
-        return adapter.metadata.type === AlgorithmType.TRAVERSAL ||
-               adapter.metadata.type === AlgorithmType.TREE;
-      }
-      return adapter.metadata.type === AlgorithmType.PATHFINDING;
-    });
+  getByCategory(category: AlgorithmType): AlgorithmAdapter[] {
+    return Array.from(this.algorithms.values()).filter((adapter) => adapter.metadata.type === category);
   }
 }
 

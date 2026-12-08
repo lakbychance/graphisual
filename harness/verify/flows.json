@@ -2576,6 +2576,12 @@
           "wait": 300
         },
         {
+          "click": "role=tab[name=\"Traversal\"]"
+        },
+        {
+          "wait": 300
+        },
+        {
           "click": "text=Explore level by level"
         },
         {
@@ -2610,6 +2616,12 @@
         },
         {
           "click": "text=Dijkstra's"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name=\"Traversal\"]"
         },
         {
           "wait": 300
@@ -4518,6 +4530,12 @@
           "wait": 300
         },
         {
+          "click": "role=tab[name=\"Spanning tree\"]"
+        },
+        {
+          "wait": 300
+        },
+        {
           "click": "[aria-label='Choose an algorithm'] button:has-text(\"Kruskal\")"
         },
         {
@@ -4559,6 +4577,12 @@
         },
         {
           "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name=\"Spanning tree\"]"
         },
         {
           "wait": 300
@@ -4626,6 +4650,12 @@
           "wait": 300
         },
         {
+          "click": "role=tab[name=\"Spanning tree\"]"
+        },
+        {
+          "wait": 300
+        },
+        {
           "click": "[aria-label='Choose an algorithm'] button:has-text(\"Kruskal\")"
         },
         {
@@ -4651,6 +4681,12 @@
         },
         {
           "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name=\"Spanning tree\"]"
         },
         {
           "wait": 300
@@ -5976,6 +6012,12 @@
           "wait": 300
         },
         {
+          "click": "role=tab[name=\"Spanning tree\"]"
+        },
+        {
+          "wait": 300
+        },
+        {
           "click": "button:has-text(\"Kruskal\")"
         },
         {
@@ -6976,7 +7018,7 @@
       ]
     },
     {
-      "name": "picker: topological sort and Kruskal's link to their pages",
+      "name": "picker: topological sort links to its page (Traversal tab)",
       "path": "/?algorithm=bfs&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B0%2C3%2C1%2Cd%3B3%2C2%2C1%2Cd",
       "devices": [
         "desktop",
@@ -6994,7 +7036,34 @@
         }
       ],
       "expect": [
-        "a[href='/algorithm/topological-sort']",
+        "a[href='/algorithm/topological-sort']"
+      ]
+    },
+    {
+      "name": "picker: Kruskal's links to its page (Spanning tree tab)",
+      "path": "/?algorithm=bfs&graph=-150%2C0%2CA%3B0%2C-100%2CB%3B150%2C0%2CC%3B0%2C100%2CD%7C0%2C1%2C1%2Cd%3B1%2C2%2C1%2Cd%3B0%2C3%2C1%2Cd%3B3%2C2%2C1%2Cd",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=tab[name=\"Spanning tree\"]"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
         "a[href='/algorithm/kruskal']"
       ]
     },
@@ -7284,6 +7353,484 @@
       ],
       "expectText": [
         "Select a node"
+      ]
+    },
+    {
+      "name": "algorithm menu: three tabs in order, Traversal holds exactly BFS, DFS, Cycle Detection, Topological Sort",
+      "path": "/?algorithm=bfs",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "[aria-label='Algorithm category'] > [role=tab]:nth-child(2):has-text('Traversal') + [role=tab]:has-text('Pathfinding') + [role=tab]:has-text('Spanning tree'):last-child",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(4):last-child",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) button:has-text('BFS')",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) button:has-text('DFS')",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) button:has-text('Cycle Detection')",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) button:has-text('Topological Sort')"
+      ]
+    },
+    {
+      "name": "algorithm menu: Pathfinding holds exactly BFS Path, DFS Path, Dijkstra's, A* search, Bellman-Ford",
+      "path": "/?algorithm=dijkstra",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name=\"Pathfinding\"]"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(5):last-child",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) button:has-text('BFS Path')",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) button:has-text('DFS Path')",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) button:has-text(\"Dijkstra's\")",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) button:has-text('A* search')",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) button:has-text('Bellman-Ford')"
+      ]
+    },
+    {
+      "name": "algorithm menu: the arrow key moves on to Spanning tree, which holds exactly Prim's MST and Kruskal's MST",
+      "path": "/?algorithm=dijkstra",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name=\"Pathfinding\"]"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "press": "ArrowRight"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "[aria-label='Algorithm category'] > [role=tab][aria-selected='true']:has-text('Spanning tree')",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(2):last-child",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) button:has-text(\"Prim's MST\")",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) button:has-text(\"Kruskal's MST\")"
+      ]
+    },
+    {
+      "name": "algorithm menu: Prim's picked from the Spanning tree tab runs from the tapped start node",
+      "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name=\"Spanning tree\"]"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Choose an algorithm'] button:has-text(\"Prim's MST\")"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "click": "svg circle[id='1']"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "press": "End"
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        ".nb"
+      ],
+      "expectText": [
+        "the tree is done, total weight 3",
+        "A – C and C – B"
+      ]
+    },
+    {
+      "name": "algorithm menu: the tab row stays put when the tab changes (tap where Pathfinding sat on Traversal, after Spanning tree), upright phone",
+      "path": "/?algorithm=bfs",
+      "devices": [
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name=\"Spanning tree\"]"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "tap": [
+            168,
+            407
+          ]
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "[aria-label='Algorithm category'] > [role=tab][aria-selected='true']:has-text('Pathfinding')",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(5):last-child"
+      ]
+    },
+    {
+      "name": "algorithm menu: the tab row stays put when the tab changes (tap where Pathfinding sat on Traversal, after Spanning tree), sideways phone",
+      "path": "/?algorithm=bfs",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name=\"Spanning tree\"]"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "tap": [
+            353,
+            111
+          ]
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "[aria-label='Algorithm category'] > [role=tab][aria-selected='true']:has-text('Pathfinding')",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(5):last-child"
+      ]
+    },
+    {
+      "name": "algorithm menu: opened on ?algorithm=dfs, it shows the Traversal tab with DFS marked",
+      "path": "/?algorithm=dfs",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "[aria-label='Algorithm category'] > [role=tab][aria-selected='true']:has-text('Traversal')",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) button[aria-pressed='true']:has-text(\"DFS\")"
+      ]
+    },
+    {
+      "name": "algorithm menu: opened on ?algorithm=dijkstra, it shows the Pathfinding tab with Dijkstra's marked",
+      "path": "/?algorithm=dijkstra",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "[aria-label='Algorithm category'] > [role=tab][aria-selected='true']:has-text('Pathfinding')",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) button[aria-pressed='true']:has-text(\"Dijkstra's\")"
+      ]
+    },
+    {
+      "name": "algorithm menu: opened on ?algorithm=prims, it shows the Spanning tree tab with Prim's MST marked",
+      "path": "/?algorithm=prims",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "[aria-label='Algorithm category'] > [role=tab][aria-selected='true']:has-text('Spanning tree')",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) button[aria-pressed='true']:has-text(\"Prim's MST\")"
+      ]
+    },
+    {
+      "name": "algorithm menu: reopened after picking Prim's, it shows the Spanning tree tab with Prim's MST marked",
+      "path": "/?algorithm=bfs",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name=\"Spanning tree\"]"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Choose an algorithm'] button:has-text(\"Prim's MST\")"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        "[aria-label='Algorithm category'] > [role=tab][aria-selected='true']:has-text('Spanning tree')",
+        "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) button[aria-pressed='true']:has-text(\"Prim's MST\")"
+      ]
+    },
+    {
+      "name": "algorithm menu: on a phone on its side the cards stay inside the menu, so a tap just below its edge (where Bellman-Ford used to spill) closes it and keeps Dijkstra's",
+      "path": "/?algorithm=dijkstra",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "tap": [
+            233,
+            385
+          ]
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "expect": [
+        "[aria-label='Select algorithm'][aria-expanded='false']:has-text(\"Dijkstra's\")"
+      ]
+    },
+    {
+      "name": "algorithm menu: on a phone on its side Bellman-Ford scrolls into view inside the menu and can be picked",
+      "path": "/?algorithm=dijkstra",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) button:has-text('Bellman-Ford')"
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        "[aria-label='Select algorithm'][aria-expanded='false']:has-text('Bellman-Ford')"
+      ]
+    },
+    {
+      "name": "algorithm menu: on a phone on its side, cards scrolled to the bottom of Pathfinding go back to the top on Spanning tree, so Prim's MST sits fully in view (a tap just inside its bottom edge picks it)",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "press": "Tab"
+        },
+        {
+          "press": "End"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name=\"Spanning tree\"]"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "tap": [
+            215,
+            232
+          ]
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expect": [
+        "[aria-label='Select algorithm'][aria-expanded='false']:has-text(\"Prim's MST\")"
+      ]
+    },
+    {
+      "name": "algorithm menu: on a phone on its side, cards scrolled to the bottom of Pathfinding go back to the top on Spanning tree, so Kruskal's MST sits fully in view (a tap just inside its bottom edge picks it and its run starts)",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C4%2Cu%3B0%2C2%2C2%2Cu%3B2%2C1%2C1%2Cu%3B3%2C4%2C2%2Cu%3B3%2C5%2C3%2Cu%3B4%2C5%2C6%2Cu",
+      "devices": [
+        "landscape"
+      ],
+      "actions": [
+        {
+          "wait": 700
+        },
+        {
+          "click": "[aria-label='Select algorithm']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "press": "Tab"
+        },
+        {
+          "press": "End"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "role=tab[name=\"Spanning tree\"]"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "tap": [
+            491,
+            232
+          ]
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "expectText": [
+        "Sort the edges by weight, cheapest first"
       ]
     }
   ]
