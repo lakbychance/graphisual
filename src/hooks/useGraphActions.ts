@@ -2,8 +2,7 @@ import { useCallback, useEffect } from "react";
 import { useGraphStore, selectIsInStepMode, selectCanStepForward, selectCanStepBackward } from "../store/graphStore";
 import { isModKey } from "../utils/keyboard";
 import { isAnyPopupOpen, isElementInPopup, isTooltipOpen } from "../utils/dom";
-import { fitTidied, tidyRoom } from "./useRunFit";
-import { prepareTidy, tidyLayoutOffThread } from "../utils/graph/tidyOffThread";
+import { requestTidy } from "../utils/graph/tidyRequest";
 import { ZOOM } from "../constants/ui";
 import { VisualizationState } from "../constants/visualization";
 
@@ -32,10 +31,6 @@ const SHORTCUTS: Record<string, ShortcutConfig> = {
   tidy:                { key: ["t", "T"],                modKey: false,                 preventDefault: true },
 };
 
-/** The Tidy being worked out: the graph and room it was pressed on, and which press it was. */
-let tidying: { graph: string; room: string; press: number } | null = null;
-let tidyPresses = 0;
-
 // ---------------------------------------------------------------------------
 // Hook
 // ---------------------------------------------------------------------------
@@ -62,36 +57,8 @@ export function useGraphActions() {
     s.deleteNodes(Array.from(s.selection.nodeIds));
   }, []);
 
-  // Tidy: the nodes move apart and the view fits them, in one glide (not during a run). When no node
-  // moves, nothing happens: the view stays where the learner put it (D96). Where they go is worked
-  // out off the main thread, so the page stays responsive meanwhile; if the graph, a run or the
-  // screen's room changes before the answer comes, nothing moves.
-  const tidy = useCallback(() => {
-    const s = useGraphStore.getState();
-    if (s.data.nodes.length < 2 || s.visualization.state === VisualizationState.RUNNING) return;
-    const room = tidyRoom();
-    const plan = s.planTidy(room);
-    if (!plan) return;
-    const roomSeen = JSON.stringify(room);
-    // Pressed again on the same graph while it is still being worked out: the answer on its way does.
-    if (tidying && tidying.graph === plan.graph && tidying.room === roomSeen) return;
-    const press = ++tidyPresses;
-    tidying = { graph: plan.graph, room: roomSeen, press };
-    void tidyLayoutOffThread(plan.nodes, plan.edges, plan.room, plan.drawn).then(
-      (to) => {
-        // A later press, on a graph changed since, has taken over.
-        if (tidying?.press !== press) return;
-        tidying = null;
-        if (JSON.stringify(tidyRoom()) !== roomSeen) return;
-        const tidied = useGraphStore.getState().applyTidy(plan, to);
-        if (tidied) fitTidied(tidied);
-      },
-      (error: unknown) => {
-        if (tidying?.press === press) tidying = null;
-        throw error;
-      },
-    );
-  }, []);
+  // Tidy: the nodes move apart and the view fits them, in one glide (not during a run); see `requestTidy`.
+  const tidy = useCallback(() => requestTidy(), []);
 
   const zoomIn = useCallback(() => {
     const s = useGraphStore.getState();
@@ -264,8 +231,7 @@ export function useGraphActions() {
 }
 
 /**
- * Registers the keyboard listener for graph actions, and starts Tidy's worker once the page is idle,
- * so the first press of Tidy does not wait for it to load.
+ * Registers the keyboard listener for graph actions.
  * Call this exactly once at the top of the component tree (Board.tsx).
  * handleKeyDown is stable, so the listener is registered once and never torn down.
  */
@@ -274,13 +240,4 @@ export function useGraphKeyboardShortcuts(handleKeyDown: (e: KeyboardEvent) => v
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [handleKeyDown]);
-
-  useEffect(() => {
-    if (typeof requestIdleCallback === "function") {
-      const idle = requestIdleCallback(prepareTidy, { timeout: 3000 });
-      return () => cancelIdleCallback(idle);
-    }
-    const later = setTimeout(prepareTidy, 1500);
-    return () => clearTimeout(later);
-  }, []);
 }

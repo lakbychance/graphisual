@@ -137,11 +137,10 @@ interface GraphActions {
    */
   tidyGraph: (room?: Room) => GraphNode[] | null;
   /**
-   * Tidy in two halves, so the layout can be worked out off the main thread between them:
-   * `planTidy` ends a glide still going and says what to lay out (`tidyLayout`'s arguments; null
-   * during a run or with fewer than two nodes), and `applyTidy` puts the nodes where the layout says,
-   * exactly as `tidyGraph` does, unless the graph has changed since the plan or a run has started
-   * (then nothing moves, and it returns null).
+   * `tidyGraph` in two halves, so the layout can be worked out off the main thread between them (see
+   * `tidyRequest.ts`): `planTidy` says what to lay out (null during a run or with fewer than two
+   * nodes) and ends a glide still going; `applyTidy` puts the nodes where the layout says, as
+   * `tidyGraph` does. Its caller makes sure the graph is still the one planned for.
    */
   planTidy: (room?: Room) => TidyPlan | null;
   applyTidy: (plan: TidyPlan, to: ReadonlyMap<number, { x: number; y: number }>) => GraphNode[] | null;
@@ -224,13 +223,12 @@ interface GraphActions {
 
 type GraphStore = GraphState & GraphActions;
 
-/** What Tidy lays out (`tidyLayout`'s arguments), and the graph it was planned on (`graphOf`). */
+/** What Tidy lays out: `tidyLayout`'s arguments. */
 export interface TidyPlan {
   nodes: GraphNode[];
   edges: Map<number, GraphEdge[]>;
   room?: Room;
   drawn: GraphNode[];
-  graph: string;
 }
 
 // ============================================================================
@@ -240,9 +238,6 @@ export interface TidyPlan {
 /** How a graph looks on the canvas: two graphs that look the same have the same look. */
 const lookOf = ({ nodes, edges }: Pick<GraphData, "nodes" | "edges">) =>
   JSON.stringify([nodes.map((n) => [n.x, n.y, n.label]), [...edges].map(([id, list]) => [id, list.map((e) => [e.to, e.weight, e.type])])]);
-
-/** The graph in full, every node and edge as it is: equal only when nothing about it has changed. */
-const graphOf = ({ nodes, edges }: Pick<GraphData, "nodes" | "edges">) => JSON.stringify([nodes, [...edges]]);
 
 /**
  * The looks of the fresh graphs Run it has put on the canvas: a graph that looks like one is a fresh
@@ -842,17 +837,15 @@ export const useGraphStore = create<GraphStore>()(
         },
 
         planTidy: (room) => {
+          if (get().visualization.state === VisualizationState.RUNNING || get().data.nodes.length < 2) return null;
           settle();
-          const { data, visualization } = get();
-          if (visualization.state === VisualizationState.RUNNING || data.nodes.length < 2) return null;
+          const { data } = get();
           const drawn = lastTidy?.look === lookOf(data) ? lastTidy.drawn : data.nodes;
-          return { nodes: data.nodes, edges: data.edges, room, drawn, graph: graphOf(data) };
+          return { nodes: data.nodes, edges: data.edges, room, drawn };
         },
 
         applyTidy: (plan, to) => {
-          const { data, visualization } = get();
-          // Laid out for a graph that has changed since (or with a run started): nothing moves.
-          if (visualization.state === VisualizationState.RUNNING || graphOf(data) !== plan.graph) return null;
+          const { data } = get();
           // A graph Tidy cannot make tidier stays as it is, and adds no undo step.
           if (data.nodes.every((n) => to.get(n.id)!.x === n.x && to.get(n.id)!.y === n.y)) return null;
           const tidied = withPositions(data.nodes, data.edges, to);
