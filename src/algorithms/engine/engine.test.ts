@@ -686,6 +686,9 @@ describe("steering check: the misconception catalogue", STEERING, () => {
     });
     const run = (choose: ChoicePolicy) => bfsAdapter.events(tree.input, choose);
     const { events, rejected } = steer(run, [1, 3]);
+    // With the clue under it, the message leaves "first in, first out" to the clue.
+    expect(misconception("bfs", events, rejected!, tree.input.adjacencyList, tree.label, true).text)
+      .toBe(`${nid(3)} came from ${nid(1)} too, but ${nid(2)} joined the queue before it and is at the front`);
     const frame = frameAt(events, rejected!.event);
     expect(clue("bfs", rejected!.decide, frame)).toBe("A hint: first in, first out — the node at the front of the queue goes next");
     expect(hint("bfs", rejected!.decide, frame)).toBe(`A hint: BFS can take ${nid(2)} here`);
@@ -704,9 +707,23 @@ describe("steering check: the misconception catalogue", STEERING, () => {
     });
     const run = (choose: ChoicePolicy) => dfsAdapter.events(tree.input, choose);
     const { events, rejected } = steer(run, [1, 3]);
+    // With the clue under it, the message leaves "last in, first out" to the clue.
+    expect(misconception("dfs", events, rejected!, tree.input.adjacencyList, tree.label, true).text)
+      .toBe(`${nid(3)} came from ${nid(1)} too, but ${nid(2)} went on the stack after it and is on top`);
     const frame = frameAt(events, rejected!.event);
     expect(clue("dfs", rejected!.decide, frame)).toBe("A hint: last in, first out — the node on top of the stack goes next");
     expect(hint("dfs", rejected!.decide, frame)).toBe(`A hint: DFS can take ${nid(2)} here`);
+  });
+
+  it("DFS: when the node that pushed the pick then moved a waiting node up to the top, the message says it moved", () => {
+    // B pushes C, then moves D (waiting from A) to the top: C and D both came from B.
+    const graph = named("A-B A-D B-D B-C", "A");
+    expect(missed(dfsAdapter, graph, "A B C")).toEqual({
+      kind: "pushed-with", text: `${nid(3)} came from ${nid(2)} too, but ${nid(4)} moved to the top after it — last in, first out`,
+    });
+    const { events, rejected } = steer((choose) => dfsAdapter.events(graph.input, choose), [1, 2, 3]);
+    expect(misconception("dfs", events, rejected!, graph.input.adjacencyList, graph.label, true).text)
+      .toBe(`${nid(3)} came from ${nid(2)} too, but ${nid(4)} moved to the top after it`);
   });
 
   it("Cycle detection: the edge it came in on, a node it already finished, a finished node elsewhere, no edge, a one-way edge, itself, and a restart at a searched node", () => {

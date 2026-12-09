@@ -670,10 +670,18 @@ export function Notebook({ run, index, desktop, runItHere = false, controls, sha
   const nodes = useGraphStore(useShallow((s) => s.data.nodes));
   const edges = useGraphStore((s) => s.data.edges);
   const phone = useIsPhone();
-  const chosen = useSettingsStore((s) => s.notebookPage);
+  // The run's own page (BFS's and DFS's Run it opens on State) over the one the learner last chose.
+  const remembered = useSettingsStore((s) => s.notebookPage);
+  const runPage = useGraphStore((s) => s.visualization.notebookPage);
+  const chosen = runPage ?? remembered;
   // Storage chosen on a bigger screen stays chosen, and shows again there.
   const page = phone && chosen === "storage" ? "state" : chosen;
-  const setPage = useSettingsStore((s) => s.setNotebookPage);
+  const setRemembered = useSettingsStore((s) => s.setNotebookPage);
+  const pickRunPage = useGraphStore((s) => s.pickRunNotebookPage);
+  const setPage = (next: NotebookPage) => {
+    setRemembered(next);
+    pickRunPage(next);
+  };
   const storageForm = useSettingsStore((s) => s.storageForm);
   const setStorageForm = useSettingsStore((s) => s.setStorageForm);
   const adapter = algorithmRegistry.get(run.algorithmId);

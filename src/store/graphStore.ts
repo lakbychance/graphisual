@@ -15,11 +15,12 @@ import { emptyRun, emptyTrace, highlightsAt, type Run } from "../utils/visualiza
 import { asksYesNo, canRunIt, decidedBy, steerRun, takenAt, turnFrom, type Turn } from "../utils/visualization/runIt";
 import { freshGraph } from "../utils/visualization/freshGraph";
 import { buildRun } from "../utils/visualization/buildRun";
-import { accepted, edgeQuestions, edgeReply, frameAt, misconception, picksEdges, type DecideEvent } from "../algorithms/engine";
+import { accepted, edgeQuestions, edgeReply, familyOf, frameAt, misconception, picksEdges, type DecideEvent } from "../algorithms/engine";
 import { TIMING } from "../constants/ui";
 import { NODE, EDGE, EDGE_TYPE, type EdgeType } from "../constants/graph";
 import { VisualizationState, VisualizationMode } from "../constants/visualization";
 import { STORE_NAME } from "../constants/store";
+import type { NotebookPage } from "./settingsStore";
 import { useGraphHistoryStore, createGraphSnapshot, withGraphAutoHistory, withGraphBatchedAutoHistory } from "./graphHistoryStore";
 import { applyEdgeList, freeId, meaningOf, meaningOfList, nameOf, readEdgeList, whyNotWritable, type LineProblem } from "../utils/graph/edgeList";
 import type { GeneratedGraph } from "../utils/graph/graphGenerator";
@@ -70,6 +71,12 @@ interface Visualization {
   mode: VisualizationMode;
   step: StepState;
   runIt: RunItState | null;
+  /**
+   * The notebook page this run shows over the one the learner last chose (`notebookPage` in the
+   * settings), or null for that one. BFS's and DFS's Run it opens on State, where the order they take
+   * nodes in shows; a page the learner picks from then on holds for the rest of the run.
+   */
+  notebookPage: NotebookPage | null;
 }
 
 // Viewport state (zoom + pan)
@@ -202,6 +209,8 @@ interface GraphActions {
   answerQuestion: (answer: boolean | null) => void;
   /** Run it again from the start, with no picks. */
   restartRunIt: () => void;
+  /** The learner picks a notebook page during a run: it holds for the rest of the run while the run has its own (`Visualization.notebookPage`) or is in Run it. */
+  pickRunNotebookPage: (page: NotebookPage) => void;
   /**
    * Run it on a fresh graph of the run's algorithm, made from `seed` (see `freshGraph.ts`): it
    * replaces the graph (one undo step) and the run plays on to the learner's first turn. Returns
@@ -296,6 +305,7 @@ const initialVisualization: Visualization = {
   mode: VisualizationMode.AUTO,
   step: initialStep,
   runIt: null,
+  notebookPage: null,
 };
 
 const initialViewport: Viewport = {
@@ -1072,6 +1082,7 @@ export const useGraphStore = create<GraphStore>()(
               input: null,
               step: initialStep,
               runIt: null,
+              notebookPage: null,
             },
           });
         },
@@ -1127,6 +1138,7 @@ export const useGraphStore = create<GraphStore>()(
               state: VisualizationState.RUNNING,
               step: { ...initialStep, run },
               runIt: null,
+              notebookPage: null,
             },
           });
           goToStep(0);
@@ -1141,6 +1153,7 @@ export const useGraphStore = create<GraphStore>()(
               input: null,
               step: initialStep,
               runIt: null,
+              notebookPage: null,
             },
           });
         },
@@ -1185,7 +1198,11 @@ export const useGraphStore = create<GraphStore>()(
           const picks = takenAt(step.run).slice(0, decidedBy(step.run, index));
           const turn = turnFrom(step.run, asksYesNo(step.run) ? decidedBy(step.run, index) : picks.length);
           const runIt: RunItState = { picks, turn, tries: 0, said: null };
-          set({ visualization: { ...visualization, runIt, trace: trace(true), step: { ...step, isAutoPlaying: index < lastShown({ ...visualization, runIt }) } } });
+          // BFS and DFS take only the front of the queue or the top of the stack, as State shows them:
+          // their Run it opens there, unless the learner picked a page in an earlier Run it of this run.
+          const family = familyOf(step.run.algorithmId);
+          const notebookPage = visualization.notebookPage ?? (family === "bfs" || family === "dfs" ? "state" : null);
+          set({ visualization: { ...visualization, runIt, notebookPage, trace: trace(true), step: { ...step, isAutoPlaying: index < lastShown({ ...visualization, runIt }) } } });
         },
 
         pickNode: (nodeId) => {
@@ -1237,6 +1254,12 @@ export const useGraphStore = create<GraphStore>()(
           // Whatever the answer, show what the edge does, then play on to the next question.
           set({ visualization: { ...shown, step: { ...step, isAutoPlaying: step.index + 1 < lastShown(shown) } } });
           goToStep(step.index + 1);
+        },
+
+        pickRunNotebookPage: (page) => {
+          const { visualization } = get();
+          if (visualization.notebookPage === null && visualization.runIt === null) return;
+          set({ visualization: { ...visualization, notebookPage: page } });
         },
 
         restartRunIt: () => {

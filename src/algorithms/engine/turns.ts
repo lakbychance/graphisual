@@ -356,7 +356,7 @@ function depth(frame: Frame, id: number): number {
   return n;
 }
 
-const bfs: Classify = ({ frame, pick, decision }) => {
+const bfs: Classify = ({ frame, pick, decision, withClue }) => {
   const P = nid(pick);
   const O = nid(decision.options[0]);
   if (frame.settled.includes(pick)) return { kind: "visited", text: `${P} was already visited — BFS takes each node once` };
@@ -365,7 +365,8 @@ const bfs: Classify = ({ frame, pick, decision }) => {
   const front = queue[0];
   // One that joined the queue with the front, from the same node: the queue still serves the front first.
   if (frame.prev.get(pick) === frame.prev.get(front)) {
-    return { kind: "joined-with", text: `${P} came from ${nid(frame.prev.get(pick) as number)} too, but ${O} joined the queue before it and is at the front — first in, first out` };
+    // The clue, when it shows under this, starts with "first in, first out", so this leaves it to the clue.
+    return { kind: "joined-with", text: `${P} came from ${nid(frame.prev.get(pick) as number)} too, but ${O} joined the queue before it and is at the front${withClue ? "" : " — first in, first out"}` };
   }
   if (depth(frame, pick) > depth(frame, front)) {
     return { kind: "deeper", text: `${P} is a level further out than ${O} — BFS finishes every node at one distance before going deeper` };
@@ -376,7 +377,16 @@ const bfs: Classify = ({ frame, pick, decision }) => {
   return null;
 };
 
-const dfs: Classify = ({ frame, pick, decision }) => {
+/** Whether `node` last joined the stack before event `at` by moving up from further down (`EnqueueEvent.moved`). */
+function movedUp(events: readonly AlgorithmEvent[], at: number, node: number): boolean {
+  for (let k = at - 1; k >= 0; k--) {
+    const event = events[k];
+    if (event.type === "enqueue" && event.node === node) return event.moved === true;
+  }
+  return false;
+}
+
+const dfs: Classify = ({ frame, pick, decision, events, at, withClue }) => {
   const P = nid(pick);
   const O = nid(decision.options[0]);
   if (frame.settled.includes(pick)) return { kind: "visited", text: `${P} was already visited — DFS takes each node once` };
@@ -384,9 +394,15 @@ const dfs: Classify = ({ frame, pick, decision }) => {
   if (!stack.includes(pick)) return { kind: "unseen", text: `Nothing has pushed ${P} yet — DFS only takes a node waiting on the stack` };
   const from = frame.prev.get(pick);
   if (from === undefined) return null;
-  // One pushed with the top, by the same node: the stack still gives the top first.
-  if (from === frame.prev.get(stack[stack.length - 1])) {
-    return { kind: "pushed-with", text: `${P} came from ${nid(from)} too, but ${O} went on the stack after it and is on top — last in, first out` };
+  // One pushed with the top, by the same node: the stack still gives the top first. The top may have
+  // been waiting already, and that node moved it up after pushing the pick. The clue, when it shows
+  // under this, starts with "last in, first out", so this leaves it to the clue.
+  const top = stack[stack.length - 1];
+  if (from === frame.prev.get(top)) {
+    const rule = withClue ? "" : " — last in, first out";
+    return movedUp(events, at, top)
+      ? { kind: "pushed-with", text: `${P} came from ${nid(from)} too, but ${O} moved to the top after it${rule}` }
+      : { kind: "pushed-with", text: `${P} came from ${nid(from)} too, but ${O} went on the stack after it and is on top${rule}` };
   }
   return { kind: "wide", text: `${P} waits from ${nid(from)}, further up, but DFS goes deep first — it takes ${O}, the newest node on the stack` };
 };
