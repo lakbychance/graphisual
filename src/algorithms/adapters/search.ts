@@ -13,14 +13,11 @@
  * cross edge when it is done; an edge pushed along whose node a deeper node took over is a forward
  * edge once that node is visited.
  *
- * Which node to take next is a decision. Neither search fixes the order a node's neighbours are
- * checked in, so any order is valid; it shows up as a choice among the nodes waiting together. The
- * nodes one node added are next to each other in the frontier (each node adds once, when it is
- * visited, and a node another one takes over leaves its place), so the valid choices are the waiting
- * nodes that came from the same node as the one the frontier would give next: the front of the queue,
- * or the top of the stack. Taking another of them is the same search with that node's neighbours
- * checked in another order. Nothing else is valid: any other waiting node would break first in,
- * first out (queue) or last in, first out (stack).
+ * Which node to take next is a decision, with one valid option: the front of the queue, or the top
+ * of the stack, exactly as the waiting order shows it. Neither search fixes the order a node's
+ * neighbours are checked in, but this one checks them in the order the graph lists them, and the
+ * queue or stack on screen shows the result: any other waiting node would break first in, first out
+ * (queue) or last in, first out (stack) as shown.
  */
 import { decide, firstOption, type AlgorithmEvent, type ChoicePolicy } from "../engine";
 import type { AlgorithmInput } from "../types";
@@ -44,8 +41,8 @@ export interface SearchLines {
 /**
  * Everything the search does on this input, as events. With a `target` it stops when the target
  * is taken from the frontier and answers with the route; without one it visits everything reachable.
- * `choose` picks the node taken next among the valid ones (by default the front of the queue or the
- * top of the stack).
+ * `choose` picks the node taken next; the only valid one is the front of the queue or the top of the
+ * stack.
  */
 export function searchEvents(
   input: AlgorithmInput, kind: FrontierKind, lines: SearchLines, target?: number, choose: ChoicePolicy = firstOption,
@@ -70,10 +67,9 @@ export function searchEvents(
 
   for (;;) {
     group += 1;
-    // The nodes that came from the same node as the next one, front to back (queue) or top down (stack).
-    const order = kind === "queue" ? frontier : [...frontier].reverse();
-    const together = order.filter((id) => parent.get(id) === parent.get(order[0]));
-    if (together.length === 0) {
+    // The front of the queue, or the top of the stack.
+    const next = kind === "queue" ? frontier[0] : frontier[frontier.length - 1];
+    if (next === undefined) {
       if (target === undefined) {
         const unreached = nameOrder(input).filter((id) => !visited.includes(id));
         events.push({ type: "answer", kind: "order", start, order: visited, unreached, line: lines.loop, group });
@@ -83,9 +79,8 @@ export function searchEvents(
       return events;
     }
 
-    const node = decide(events, choose, "next", together, { line: lines.take, group });
+    const node = decide(events, choose, "next", [next], { line: lines.take, group });
     frontier.splice(frontier.indexOf(node), 1);
-    const ties = together.length > 1 ? { ties: together } : {};
     visited.push(node);
     count(parent.get(node), -1);
     // Edges other nodes pushed this one along, before a deeper node took it over, lead down the branch.
@@ -93,13 +88,13 @@ export function searchEvents(
       if (from !== parent.get(node)) events.push({ type: "classify", from, to: node, kind: "forward", line: lines.take, group });
     }
     if (node === target) {
-      events.push({ type: "settle", node, via: parent.get(node), target: true, line: lines.stop ?? lines.take, group, ...ties, ...tick() });
+      events.push({ type: "settle", node, via: parent.get(node), target: true, line: lines.stop ?? lines.take, group, ...tick() });
       const path = [node];
       for (let at = parent.get(node); at !== undefined; at = parent.get(at)) path.unshift(at);
       events.push({ type: "answer", kind: "route", start, target, path, line: lines.walk ?? lines.loop, group: group + 1 });
       return events;
     }
-    events.push({ type: "settle", node, via: parent.get(node), line: lines.take, group, ...ties, ...tick() });
+    events.push({ type: "settle", node, via: parent.get(node), line: lines.take, group, ...tick() });
 
     const edges = adjacencyList.get(node) ?? [];
     if (kind === "queue") {

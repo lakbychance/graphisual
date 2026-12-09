@@ -1997,6 +1997,352 @@
       ]
     },
     {
+      "name": "run it: bfs is strict — a node that joined the queue with the front is turned down, naming the front",
+      "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='3']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-turn[data-waiting]"
+      ],
+      "expectText": [
+        "Which node does BFS take from the queue next?",
+        "C came from A too, but B joined the queue before it and is at the front — first in, first out",
+        "4 / 13"
+      ]
+    },
+    {
+      "name": "run it: dfs is strict — a node pushed with the top is turned down, then the clue names only the top of the stack and the message leaves \"last in, first out\" to it",
+      "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='3']"
+        },
+        {
+          "wait": 250
+        },
+        {
+          "click": "svg circle[id='3']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-turn[data-waiting]"
+      ],
+      "expectText": [
+        "C came from A too, but B went on the stack after it and is on top",
+        "A hint: last in, first out — the node on top of the stack goes next",
+        "4 / 22"
+      ]
+    },
+    {
+      "name": "run it: bfs opens the Notebook on State, where the queue shows, whichever page was open before (Code)",
+      "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=1",
+      "devices": [
+        "desktop",
+        "laptop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=tab[name='Code']"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "wait": 200
+        }
+      ],
+      "expect": [
+        ".nb-turn[data-waiting]",
+        ".nb [role='tab'][aria-selected='true']:has-text('State')"
+      ],
+      "expectText": [
+        "Queue:"
+      ]
+    },
+    {
+      "name": "run it: dfs opens the Notebook on State, where the stack shows, whichever page was open before (Storage)",
+      "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=1",
+      "devices": [
+        "desktop",
+        "laptop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=tab[name='Storage']"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "wait": 200
+        }
+      ],
+      "expect": [
+        ".nb-turn[data-waiting]",
+        ".nb [role='tab'][aria-selected='true']:has-text('State')"
+      ],
+      "expectText": [
+        "Stack:"
+      ]
+    },
+    {
+      "name": "run it: bfs path opens the Notebook on State, where the queue shows, whichever page was open before (Code)",
+      "path": "/?algorithm=bfs-pathfinding&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop",
+        "laptop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=tab[name='Code']"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "wait": 200
+        }
+      ],
+      "expect": [
+        ".nb-turn[data-waiting]",
+        ".nb [role='tab'][aria-selected='true']:has-text('State')"
+      ],
+      "expectText": [
+        "Queue:"
+      ]
+    },
+    {
+      "name": "run it: dfs path opens the Notebook on State, where the stack shows, whichever page was open before (Code)",
+      "path": "/?algorithm=dfs-pathfinding&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop",
+        "laptop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=tab[name='Code']"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "wait": 200
+        }
+      ],
+      "expect": [
+        ".nb-turn[data-waiting]",
+        ".nb [role='tab'][aria-selected='true']:has-text('State')"
+      ],
+      "expectText": [
+        "Stack:"
+      ]
+    },
+    {
+      "name": "run it: dfs — a learner who switches to Code in Run it keeps Code at the next question",
+      "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "role=tab[name='Code']"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "click": "svg circle[id='2']"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "wait": 200
+        }
+      ],
+      "expect": [
+        ".nb-turn[data-waiting]",
+        ".nb [role='tab'][aria-selected='true']:has-text('Code')"
+      ],
+      "expectText": [
+        "Yes, B",
+        "Which node does DFS take from the stack next?",
+        "7 / 22"
+      ]
+    },
+    {
+      "name": "run it: dfs — when the node that pushed the pick then moved a waiting node to the top, the message says it moved (and leaves \"last in, first out\" to the clue at the second try)",
+      "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='2']"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='4']"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "svg circle[id='4']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-turn[data-waiting]"
+      ],
+      "expectText": [
+        "D came from B too, but C moved to the top after it",
+        "A hint: last in, first out — the node on top of the stack goes next",
+        "7 / 22"
+      ]
+    },
+    {
+      "name": "run it: dijkstra opens on the page that was open (Code), as before",
+      "path": "/?algorithm=dijkstra&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&to=F&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=tab[name='Code']"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "wait": 1500
+        }
+      ],
+      "expect": [
+        ".nb [role='tab'][aria-selected='true']:has-text('Code')"
+      ],
+      "expectText": []
+    },
+    {
+      "name": "watch: bfs opens on the page last chosen (Code by default), as before",
+      "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 600
+        }
+      ],
+      "expect": [
+        ".nb [role='tab'][aria-selected='true']:has-text('Code')"
+      ],
+      "expectText": []
+    },
+    {
       "name": "run it: new graph — pressed twice, Bring it back still returns the learner's own graph",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [

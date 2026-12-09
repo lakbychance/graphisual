@@ -10,7 +10,8 @@
  * topological sort's a DAG, every edge pointing rightwards or down a column), and whatever the
  * learner picks, every run of it meets at
  * least one tie (a turn with more than one valid pick) and one lure: a wrong pick a learner is likely
- * to make there (`LURES`).
+ * to make there (`LURES`). BFS and DFS have no ties (only the front of the queue or the top of the
+ * stack is valid, `STRICT`), so theirs need only the lure.
  *
  * Cycle detection's graphs mix it up (D53): about one in three has no loop; the others have one the
  * search from the start can reach, or one behind a dead end that only a new search finds.
@@ -57,6 +58,9 @@ const LURES: Record<string, readonly MisconceptionKind[]> = {
   "topological-sort": ["next-door", "label-order"],
   kruskal: ["loop"],
 };
+
+/** The algorithms whose every decision has one valid pick: their graphs need no tie. */
+const STRICT: ReadonlySet<string> = new Set(["bfs", "dfs"]);
 
 /** mulberry32: a tiny seeded generator. */
 function random(seed: number) {
@@ -361,8 +365,8 @@ function luresAt(algorithmId: string, events: readonly AlgorithmEvent[], at: num
 }
 
 /**
- * Whether every run of the input meets a tie and a lure at turns where the run waits for the learner
- * (and, for cycle detection, shows the kind of graph asked for).
+ * Whether every run of the input meets a tie (BFS and DFS: none needed) and a lure at turns where the
+ * run waits for the learner (and, for cycle detection, shows the kind of graph asked for).
  */
 function interesting(algorithmId: string, input: AlgorithmInput, loop: Loop): boolean {
   const adapter = algorithmRegistry.get(algorithmId)!;
@@ -371,9 +375,10 @@ function interesting(algorithmId: string, input: AlgorithmInput, loop: Loop): bo
   if (algorithmId === "cycle-detection" && runs.some((events) => loopIn(events) !== loop)) return false;
   const graph = input.adjacencyList;
   const ids = input.nodes.map((n) => n.id);
+  const tied = !STRICT.has(familyOf(algorithmId) ?? "");
   return runs.every((events) => {
     const turns = events.flatMap((e, at) => (e.type === "decide" && asks(algorithmId, events, at, graph) ? [at] : []));
-    return turns.some((at) => (events[at] as DecideEvent).options.length > 1)
+    return (!tied || turns.some((at) => (events[at] as DecideEvent).options.length > 1))
       && turns.some((at) => luresAt(algorithmId, events, at, graph, ids).length > 0);
   });
 }

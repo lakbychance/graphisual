@@ -121,8 +121,10 @@ function closesWithTree(input: AlgorithmInput, frame: Frame, to: number): boolea
  * The valid choices at a decision, read from what the learner sees just before it (see the adapters):
  * - Dijkstra's and Prim's: every waiting node at the least value;
  * - A*: every waiting node at the least f, its value (g) plus its guess (h);
- * - BFS and DFS: every node some textbook search from the start visits next, after the nodes visited
- *   so far in this order (`nextInSomeSearch`: any order of each node's neighbours is a valid search);
+ * - BFS and DFS: only the front of the queue or the top of the stack, as the learner sees it (BFS and
+ *   DFS are strict), and only when some textbook search from the start visits it next, after the
+ *   nodes visited so far in this order (`nextInSomeSearch`: any order of each node's neighbours is a
+ *   valid search), so the order shown is itself a textbook one;
  * - cycle detection: every neighbour of the node being worked on that is unvisited, and every one
  *   already seen that closes a cycle with the search's tree (`closesWithTree`). Each such edge is
  *   still to check: checking it would have gone into the node or ended the run. To start again:
@@ -154,8 +156,12 @@ function validChoices(algorithmId: string, { kind }: DecideEvent, frame: Frame, 
     case "bfs":
     case "bfs-pathfinding":
     case "dfs":
-    case "dfs-pathfinding":
-      return [...(nextInSomeSearch(input, algorithmId.startsWith("bfs")).get(frame.settled.join(",")) ?? [])];
+    case "dfs-pathfinding": {
+      const breadth = algorithmId.startsWith("bfs");
+      const shown = frame.queue[breadth ? 0 : frame.queue.length - 1]?.id;
+      const textbook = nextInSomeSearch(input, breadth).get(frame.settled.join(",")) ?? new Set<number>();
+      return shown !== undefined && textbook.has(shown) ? [shown] : [];
+    }
     case "cycle-detection": {
       const unvisited = (adjacencyList.size > 0 ? [...adjacencyList.keys()] : []).filter((id) => !frame.settled.includes(id));
       if (kind === "restart") return unvisited;
