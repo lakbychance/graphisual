@@ -497,15 +497,8 @@ const stack = (parents: boolean): Frontier => ({
 const alreadyVisited = ({ from, to }: { from: number; to: number }) => `${arrow(from, to)}: ${nid(to)} is already visited, so skip it`;
 
 function frontierVoice(frontier: Frontier): Voice {
-  const visitSentence = ({ node, target, via, ties = [] }: SettleEvent) => {
+  const visitSentence = ({ node, target, via }: SettleEvent) => {
     if (target && via === undefined) return sameStartAndEnd(node);
-    // A node taken from among those that came from the same node, though another was next: any of them can be.
-    if (via !== undefined && ties.length > 1 && ties[0] !== node) {
-      const choice = `${names(ties)} came from ${nid(via)}, so ${ties.length === 2 ? "either" : "any of them"} can be ${frontier.front}`;
-      return target
-        ? `${choice}; take ${nid(node)}, and it is the destination, so the search stops`
-        : `${choice}; ${frontier.takes(nid(node))}`;
-    }
     if (target) return `${nid(node)} is ${frontier.front} and it is the destination, so the search stops`;
     return `${nid(node)} is ${frontier.front}, so ${frontier.takes("it")}`;
   };
@@ -546,11 +539,7 @@ function frontierVoice(frontier: Frontier): Voice {
           return { headline: moved ? `${nid(node)} moves to the top of the stack${parent}` : `${nid(node)} is new, so ${frontier.joins}${parent}` };
         }
         case "settle": {
-          const { node, target, via, ties = [] } = event;
-          if (via !== undefined && ties.length > 1 && ties[0] !== node) {
-            const choice = `${names(ties)} came from ${nid(via)}, so ${ties.length === 2 ? "either" : "any of them"} can be next`;
-            return { headline: target ? `${choice}; take ${nid(node)}, the destination, so the search stops` : `${choice}; ${frontier.takes(nid(node))}` };
-          }
+          const { node, target, via } = event;
           if (target && via !== undefined) return { headline: `${nid(node)} is ${frontier.front}: the destination, so the search stops` };
           return null;
         }

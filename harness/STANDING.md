@@ -46,7 +46,8 @@ copy, session or passing situation: those go in the job's `STATUS.md`. Backgroun
 
 ## Run it
 - Two modes, Watch and Run it; no Predict tab; runs start in Watch; asks at every choice with more than one waiting node.
-- Hints: a clue after the second wrong try, a valid node named after the third. BFS is strict: front of the queue or its batch.
+- Hints: a clue after the second wrong try, a valid node named after the third.
+- (2026-12-09) BFS and DFS are strict in Run it: only the front of the queue or the top of the stack, as shown; real ties stay accepted in the other algorithms.
 - Run it works on every graph, mixed cycle-detection graphs included; topological sort's Run it hides the ready rings.
 - Bellman-Ford's Run it asks Yes/No "does this road lower the distance?" at decisive moments; the reply clears once the run moves on.
 - Fresh practice graphs always offer a tempting wrong choice; about a third of cycle-detection ones have no loop.

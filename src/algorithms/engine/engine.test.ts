@@ -25,10 +25,10 @@ import { linkPoints } from "@/utils/graph/graphLink";
 import { buildRun, nodeInfo } from "@/utils/visualization/buildRun";
 import { FRESH_ALGORITHMS, freshGraph } from "@/utils/visualization/freshGraph";
 import { turnFrom } from "@/utils/visualization/runIt";
-import { createRun, runMarksAt, storageAt } from "@/utils/visualization/runView";
+import { createRun, runMarksAt, storageAt, traceAt } from "@/utils/visualization/runView";
 import {
   accepted, applyEvent, asks, CATALOGUE, changes, choiceName, clue, edgeQuestion, edgeQuestions, edgeReply, emptyFrame, familyOf, frameAt, GAP, hint,
-  misconception, MOST, narrate, narrateParts, picksEdges, stepEnds, steer, turnSentence, type AlgorithmEvent, type AnswerEvent, type ChoicePolicy, type DecideEvent, type Frame,
+  misconception, MOST, narrate, narrateParts, picksEdges, question, stepEnds, steer, turnSentence, type AlgorithmEvent, type AnswerEvent, type ChoicePolicy, type DecideEvent, type Frame,
 } from ".";
 import { nid } from "../traceHelpers";
 import { graphFacts, unmetNeed } from "../facts";
@@ -679,10 +679,34 @@ describe("steering check: the misconception catalogue", STEERING, () => {
     });
   });
 
+  it("BFS: a node that joined the queue with the front is turned down, naming the front; the clue and hint name only the front", () => {
+    const tree = named("A-B A-C B-D C-E", "A");
+    expect(missed(bfsAdapter, tree, "A C")).toEqual({
+      kind: "joined-with", text: `${nid(3)} came from ${nid(1)} too, but ${nid(2)} joined the queue before it and is at the front — first in, first out`,
+    });
+    const run = (choose: ChoicePolicy) => bfsAdapter.events(tree.input, choose);
+    const { events, rejected } = steer(run, [1, 3]);
+    const frame = frameAt(events, rejected!.event);
+    expect(clue("bfs", rejected!.decide, frame)).toBe("A hint: first in, first out — the node at the front of the queue goes next");
+    expect(hint("bfs", rejected!.decide, frame)).toBe(`A hint: BFS can take ${nid(2)} here`);
+  });
+
   it("DFS: a node waiting from further up instead of the top of the stack", () => {
     expect(missed(dfsAdapter, named("A-B A-C B-D B-E", "A"), "A B C")).toEqual({
       kind: "wide", text: `${nid(3)} waits from ${nid(1)}, further up, but DFS goes deep first — it takes ${nid(4)}, the newest node on the stack`,
     });
+  });
+
+  it("DFS: a node pushed with the top is turned down, naming the top; the clue and hint name only the top", () => {
+    const tree = named("A-B A-C B-D B-E", "A");
+    expect(missed(dfsAdapter, tree, "A C")).toEqual({
+      kind: "pushed-with", text: `${nid(3)} came from ${nid(1)} too, but ${nid(2)} went on the stack after it and is on top — last in, first out`,
+    });
+    const run = (choose: ChoicePolicy) => dfsAdapter.events(tree.input, choose);
+    const { events, rejected } = steer(run, [1, 3]);
+    const frame = frameAt(events, rejected!.event);
+    expect(clue("dfs", rejected!.decide, frame)).toBe("A hint: last in, first out — the node on top of the stack goes next");
+    expect(hint("dfs", rejected!.decide, frame)).toBe(`A hint: DFS can take ${nid(2)} here`);
   });
 
   it("Cycle detection: the edge it came in on, a node it already finished, a finished node elsewhere, no edge, a one-way edge, itself, and a restart at a searched node", () => {
@@ -988,7 +1012,7 @@ describe("steering check: Bellman-Ford's Run it questions", STEERING, () => {
 
 describe("steering check: fresh graphs", STEERING, () => {
   for (const id of FRESH_ALGORITHMS) {
-    it(`${id}: every fresh graph is valid input that the app plays, and every run of it a learner can make matches the oracle and waits for the learner at a tie and at a lure`, () => {
+    it(`${id}: every fresh graph is valid input that the app plays, and every run of it a learner can make matches the oracle and waits for the learner at a tie (none in BFS and DFS, which are strict) and at a lure`, () => {
       const adapter = ported.find((p) => p.adapter.metadata.id === id)!.adapter;
       const family = familyOf(id)!;
       const loops = { none: 0, reachable: 0, behind: 0 };
@@ -1043,7 +1067,7 @@ describe("steering check: fresh graphs", STEERING, () => {
           const at = `seed ${seed}, run ${r}`;
           oracles[id](at, input, events);
           const turns = events.flatMap((e, i) => (e.type === "decide" && asks(id, events, i, input.adjacencyList) ? [i] : []));
-          expect(turns.some((i) => (events[i] as DecideEvent).options.length > 1), `${at}: a tie`).toBe(true);
+          if (family !== "bfs" && family !== "dfs") expect(turns.some((i) => (events[i] as DecideEvent).options.length > 1), `${at}: a tie`).toBe(true);
           const lured = turns.some((i) => choicesOf(id, input, frameAt(events, i)).some((wrong) => !(events[i] as DecideEvent).options.includes(wrong) && lures(events, i, wrong)));
           expect(lured, `${at}: a lure`).toBe(true);
         });
@@ -1053,6 +1077,59 @@ describe("steering check: fresh graphs", STEERING, () => {
         expect(loops.none / seeds, JSON.stringify(loops)).toBeGreaterThan(0.2);
         expect(loops.none / seeds, JSON.stringify(loops)).toBeLessThan(0.5);
         expect(Math.min(loops.reachable, loops.behind), JSON.stringify(loops)).toBeGreaterThan(5);
+      }
+    });
+  }
+});
+
+/** BFS and DFS, with their pathfinding versions: the searches that are strict in Run it. */
+const STRICT_SEARCHES = [bfsAdapter, bfsPathfindingAdapter, dfsAdapter, dfsPathfindingAdapter];
+/** Fresh graphs checked per strict search. */
+const STRICT_SEEDS = 200;
+
+describe("steering check: BFS and DFS are strict", STEERING, () => {
+  /**
+   * At every decision, the one valid pick is the front of the queue (BFS) or the top of the stack
+   * (DFS) as the State and Storage views draw it at the step shown then, and the run waits for the
+   * learner exactly when more than one node is waiting.
+   */
+  const strict = (at: string, run: ReturnType<typeof createRun>) => {
+    const graph = run.input!.adjacencyList;
+    let decisions = 0;
+    run.events.forEach((e, event) => {
+      if (e.type !== "decide") return;
+      decisions += 1;
+      const shownStep = Math.max(0, run.ends.findIndex((end) => end > event) - 1);
+      const shown = traceAt(run, shownStep)?.dataStructure;
+      const where = `${at}: decision at event ${event}`;
+      expect(shown?.type, where).toBe(run.algorithmId.startsWith("bfs") ? "queue" : "stack");
+      const items = shown!.items.map((item) => item.id);
+      const first = shown!.type === "queue" ? items[0] : items[items.length - 1];
+      expect(e.options, `${where}: the one valid pick`).toEqual([first]);
+      expect(asks(run.algorithmId, run.events, event, graph), `${where}: asked`).toBe(items.length > 1);
+    });
+    expect(decisions, `${at}: decisions`).toBeGreaterThan(0);
+  };
+
+  for (const adapter of STRICT_SEARCHES) {
+    const { id, name } = adapter.metadata;
+    it(`${name}: on the curated graphs and ${STRICT_SEEDS} fresh ones, every decision has one valid pick, the front of the queue or the top of the stack as shown, and the run asks whenever more than one node waits`, () => {
+      const page = { bfs: landing.bfs, "bfs-pathfinding": landing.bfsPathfinding, dfs: landing.dfs, "dfs-pathfinding": landing.dfsPathfinding }[id]!;
+      const pathfinding = id.endsWith("pathfinding");
+      const curated: Array<[string, Lettered]> = [
+        ["standard graph", lettered(STANDARD, 6, 0, pathfinding ? 5 : undefined, unweighted)],
+        ["landing page's graph", ownGraph(page)],
+        ["landing page's experiment, off", experiment(page, false)],
+        ["landing page's experiment, on", experiment(page, true)],
+      ];
+      for (const [title, { input }] of curated) strict(title, createRun(id, adapter.events(input), input.nodes.map((n) => n.id), input));
+      for (let seed = 1; seed <= STRICT_SEEDS; seed++) {
+        const fresh = freshGraph(id, seed);
+        expect(fresh, `seed ${seed}`).not.toBeNull();
+        const { graph, from, to } = fresh!;
+        const built = buildRun(id, graph.nodes, graph.edges, from, to ?? undefined, { stepMode: true });
+        expect(built && "run" in built, `seed ${seed}: the app plays it`).toBe(true);
+        strict(`fresh seed ${seed}`, (built as { run: ReturnType<typeof createRun> }).run);
       }
     });
   }
@@ -1222,6 +1299,26 @@ function transcript(
 }
 
 /**
+ * Run it on the graph: the learner makes `picks` (one per decision, forced ones included; the last
+ * one not valid), and what the run says back: the question, why not, then the clue and the hint.
+ */
+function wrongPickTranscript(adapter: AlgorithmAdapter, title: string, { input, edgeList, label = (id) => LABELS[id] }: Lettered, picks: number[]) {
+  const plain = (message: string) => message.replace(/\{n:(\d+)\}/g, (_, id) => label(Number(id)));
+  const id = adapter.metadata.id;
+  const { events, rejected } = steer((choose) => adapter.events(input, choose), picks);
+  expect(rejected?.decision, `${title}: rejected at the last pick`).toBe(picks.length - 1);
+  const frame = frameAt(events, rejected!.event);
+  const ends = input.endNodeId === undefined ? "" : ` to ${label(input.endNodeId)}`;
+  return [
+    `## ${title}, in Run it`, "", `From ${label(input.startNodeId)}${ends}. Edges: ${edgeList}`, "",
+    `Picks ${picks.map(label).join(", ")}. ${plain(question(id, rejected!.decide, frame))}`,
+    `- ${plain(misconception(id, events, rejected!, input.adjacencyList, label).text)}`,
+    `- ${plain(clue(id, rejected!.decide, frame))}`,
+    `- ${plain(hint(id, rejected!.decide, frame))}`,
+  ].join("\n");
+}
+
+/**
  * A run's steps in parts (`narrateParts`): each headline, its detail indented under it, then a line
  * per edge checked, its sum and result in columns; "+" marks an edge that changed something, "·" one
  * that did not. The parts must name all their sentences name (`partsNameTheSentence`).
@@ -1363,7 +1460,7 @@ describe("golden narration", () => {
     const text = golden(
       "BFS",
       transcript(bfsAdapter, "Standard graph", lettered(STANDARD, 6, 0, undefined, unweighted)),
-      transcript(bfsAdapter, "Standard graph, steered to C first", lettered(STANDARD, 6, 0, undefined, unweighted), true, [0, 2]),
+      wrongPickTranscript(bfsAdapter, "Standard graph, C before B", lettered(STANDARD, 6, 0, undefined, unweighted), [0, 2]),
       transcript(bfsAdapter, "Disconnected graph", lettered([[0, 1, 1], [2, 3, 1]], 4, 0, undefined, unweighted)),
       transcript(bfsAdapter, "Same graph, two orders: from A", experiment(landing.bfs, false)),
       transcript(bfsAdapter, "Same graph, two orders: from F", experiment(landing.bfs, true)),
@@ -1377,7 +1474,7 @@ describe("golden narration", () => {
     const text = golden(
       "DFS",
       transcript(dfsAdapter, "Standard graph", lettered(STANDARD, 6, 0, undefined, unweighted)),
-      transcript(dfsAdapter, "Standard graph, steered to C first", lettered(STANDARD, 6, 0, undefined, unweighted), true, [0, 2]),
+      wrongPickTranscript(dfsAdapter, "Standard graph, C before B", lettered(STANDARD, 6, 0, undefined, unweighted), [0, 2]),
       transcript(dfsAdapter, "Disconnected graph", lettered([[0, 1, 1], [2, 3, 1]], 4, 0, undefined, unweighted)),
       transcript(dfsAdapter, "Same graph, two orders: from A", experiment(landing.dfs, false)),
       transcript(dfsAdapter, "Same graph, two orders: from F", experiment(landing.dfs, true)),

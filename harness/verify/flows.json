@@ -1997,6 +1997,76 @@
       ]
     },
     {
+      "name": "run it: bfs is strict — a node that joined the queue with the front is turned down, naming the front",
+      "path": "/?algorithm=bfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='3']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-turn[data-waiting]"
+      ],
+      "expectText": [
+        "Which node does BFS take from the queue next?",
+        "C came from A too, but B joined the queue before it and is at the front — first in, first out",
+        "4 / 13"
+      ]
+    },
+    {
+      "name": "run it: dfs is strict — a node pushed with the top is turned down, then the clue names only the top of the stack",
+      "path": "/?algorithm=dfs&graph=-160%2C0%2CA%3B-58%2C-66%2CB%3B-58%2C66%2CC%3B58%2C-66%2CD%3B58%2C66%2CE%3B160%2C0%2CF%7C0%2C1%2C1%2Cu%3B0%2C2%2C1%2Cu%3B2%2C1%2C1%2Cu%3B1%2C3%2C1%2Cu%3B2%2C4%2C1%2Cu%3B3%2C4%2C1%2Cu%3B3%2C5%2C1%2Cu%3B4%2C5%2C1%2Cu&from=A&step=1",
+      "devices": [
+        "desktop"
+      ],
+      "actions": [
+        {
+          "wait": 400
+        },
+        {
+          "click": "role=radio[name=\"Run it\"]"
+        },
+        {
+          "waitFor": ".nb-turn[data-waiting]"
+        },
+        {
+          "click": "svg circle[id='3']"
+        },
+        {
+          "wait": 250
+        },
+        {
+          "click": "svg circle[id='3']"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "expect": [
+        ".nb-turn[data-waiting]"
+      ],
+      "expectText": [
+        "C came from A too, but B went on the stack after it and is on top — last in, first out",
+        "A hint: last in, first out — the node on top of the stack goes next",
+        "4 / 22"
+      ]
+    },
+    {
       "name": "run it: new graph — pressed twice, Bring it back still returns the learner's own graph",
       "path": "/?algorithm=dijkstra&graph=-200%2C0%2CA%3B-60%2C-160%2CD%3B20%2C70%2CC%3B-60%2C160%2CE%3B20%2C-70%2CB%3B200%2C70%2CF%7C0%2C1%2C10%2Cu%3B0%2C2%2C12%2Cu%3B0%2C3%2C14%2Cu%3B0%2C4%2C14%2Cu%3B2%2C5%2C4%2Cu&from=A&to=F&step=1",
       "devices": [

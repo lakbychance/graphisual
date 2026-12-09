@@ -136,6 +136,8 @@ describe("step link", () => {
 describe("step link: the step on screen", () => {
   // The algorithms with choices to pick in Run it; Bellman-Ford's answers never change its run.
   const STEERED = ALGORITHMS.filter((a) => a !== "bellman-ford");
+  // BFS and DFS are strict: their one valid pick is the front of the queue or the top of the stack, so no pick takes them another way.
+  const STRICT = new Set(["bfs", "bfs-pathfinding", "dfs", "dfs-pathfinding"]);
 
   it.each(STEERED)("links the step on screen while it is the run a link opens, and never once Run it's picks took it another way (%s)", (algorithm) => {
     const pick = random(11);
@@ -172,7 +174,8 @@ describe("step link: the step on screen", () => {
       }
     }
     expect(linked).toBeGreaterThan(50);
-    expect(refused).toBeGreaterThan(5);
+    if (STRICT.has(algorithm)) expect(refused).toBe(0);
+    else expect(refused).toBeGreaterThan(5);
   });
 
   /**
