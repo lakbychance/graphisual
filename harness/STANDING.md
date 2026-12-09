@@ -15,6 +15,7 @@ copy, session or passing situation: those go in the job's `STATUS.md`. Backgroun
 - Algorithms not added: Tarjan SCC, bridges and articulation points, Floyd–Warshall.
 - (2026-12-08) The algorithm menu has three tabs: Traversal (BFS, DFS, cycle detection, topological sort), Pathfinding (BFS path, DFS path, Dijkstra's, A*, Bellman-Ford), Spanning tree (Prim's, Kruskal's).
 - (2026-12-08) Menus with tabs (algorithm, Generate) fit each tab's contents; their tab row sits on the side nearest their button (bottom when they open upward on phones), so it never moves; the algorithm menu opens on the current algorithm's tab.
+- (2026-12-09) Analytics is in Vercel production builds only, decided at build time (no runtime address checks); it loads after the page, and a shared link visit records the full link it opened.
 
 ## Small screens
 - Limit or hide a feature on small screens rather than build layout workarounds.

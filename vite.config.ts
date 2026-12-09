@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
-import { reactScanPlugin, jsonldPlugin, pwaPlugin, bundleAnalyzerPlugin, prerenderPlugin } from "./plugins/vite-plugins";
+import { reactScanPlugin, jsonldPlugin, pwaPlugin, bundleAnalyzerPlugin, prerenderPlugin, analyticsPlugin } from "./plugins/vite-plugins";
 import { AUTHOR_NAME, SITE_NAME, TWITTER_HANDLE } from "./src/utils/constants";
 
 /**
@@ -30,6 +30,12 @@ function reworkLabPage(): Plugin {
   };
 }
 
+/** Google Analytics, on the app page and the algorithm pages alike (see `analytics.ts`). */
+const GA_TRACKING_ID = "G-WG1RN51DBH";
+
+/** Analytics only in Vercel production builds: never the dev server, local builds or preview deploys. */
+const analyticsOn = (command: "build" | "serve") => command === "build" && process.env.VERCEL_ENV === "production";
+
 export default defineConfig(({ command }) => ({
   define: { __REWORK_LAB__: JSON.stringify(reworkLab(command)) },
   plugins: [
@@ -41,10 +47,11 @@ export default defineConfig(({ command }) => ({
     tailwindcss(),
     reactScanPlugin(),
     jsonldPlugin(),
+    analyticsOn(command) && analyticsPlugin({ gaTrackingId: GA_TRACKING_ID }),
     pwaPlugin(),
     bundleAnalyzerPlugin(),
     prerenderPlugin({
-      analytics: { gaTrackingId: "G-WG1RN51DBH" },
+      analytics: analyticsOn(command) ? { gaTrackingId: GA_TRACKING_ID } : undefined,
       fonts: [
         { href: "/fonts/bricolage-grotesque-latin.woff2", type: "font/woff2" },
         { href: "/fonts/outfit-latin.woff2", type: "font/woff2" },

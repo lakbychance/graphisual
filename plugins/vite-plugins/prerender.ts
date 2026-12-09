@@ -6,6 +6,7 @@ import Beasties from "beasties";
 import { z } from "zod";
 import fs from "fs";
 import path from "path";
+import { analyticsHtml } from "./analytics";
 
 const pageMetaSchema = z.object({
   title: z.string().min(1),
@@ -277,25 +278,7 @@ function buildHtml(opts: {
       ].join("\n    ")
     : "";
 
-  const analyticsHtml = options.analytics
-    ? `<script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() { dataLayer.push(arguments); }
-      gtag("js", new Date());
-      gtag("config", "${options.analytics.gaTrackingId}");
-
-      function loadGtag() {
-        var s = document.createElement("script");
-        s.src = "https://www.googletagmanager.com/gtag/js?id=${options.analytics.gaTrackingId}";
-        document.body.appendChild(s);
-      }
-      if (typeof requestIdleCallback === "function") {
-        requestIdleCallback(loadGtag);
-      } else {
-        setTimeout(loadGtag, 3000);
-      }
-    </script>`
-    : "";
+  const analyticsSnippet = options.analytics ? analyticsHtml(options.analytics.gaTrackingId) : "";
 
   const faviconHtml = (options.favicons ?? [])
     .map((f) => {
@@ -335,7 +318,7 @@ function buildHtml(opts: {
   return `<!DOCTYPE html>
 <html lang="en">
   <head>
-    ${analyticsHtml}
+    ${analyticsSnippet}
     <meta charset="UTF-8" />
     ${faviconHtml}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
