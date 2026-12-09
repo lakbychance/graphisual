@@ -7,6 +7,7 @@ import { installPressPhysics } from "./components/ui-sdk/press-physics";
 import { setControlPhysicsEnabled } from "./components/ui-sdk/physics/controls";
 import { setPressSoundEnabled } from "./components/ui-sdk/press-sound";
 import { useSettingsStore } from "./store/settingsStore";
+import { warmUpTidy } from "./utils/graph/tidyRequest";
 
 installPressPhysics();
 // Controls and the graph move as simulated masses in each theme's own material
@@ -15,6 +16,8 @@ setControlPhysicsEnabled(true);
 // Keep the sound engine in step with the persisted setting.
 setPressSoundEnabled(useSettingsStore.getState().soundEnabled);
 useSettingsStore.subscribe((state) => setPressSoundEnabled(state.soundEnabled));
+// Tidy's worker loads once the page is idle, so the first press of Tidy waits for nothing.
+warmUpTidy();
 
 const rootElement = document.getElementById("root");
 

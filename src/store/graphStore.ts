@@ -136,6 +136,14 @@ interface GraphActions {
    * nothing happens at all).
    */
   tidyGraph: (room?: Room) => GraphNode[] | null;
+  /**
+   * `tidyGraph` in two halves, so the layout can be worked out off the main thread between them (see
+   * `tidyRequest.ts`): `planTidy` says what to lay out (null during a run or with fewer than two
+   * nodes) and ends a glide still going; `applyTidy` puts the nodes where the layout says, as
+   * `tidyGraph` does. Its caller makes sure the graph is still the one planned for.
+   */
+  planTidy: (room?: Room) => TidyPlan | null;
+  applyTidy: (plan: TidyPlan, to: ReadonlyMap<number, { x: number; y: number }>) => GraphNode[] | null;
 
   // === History Actions ===
   undo: () => void;
@@ -215,6 +223,14 @@ interface GraphActions {
 
 type GraphStore = GraphState & GraphActions;
 
+/** What Tidy lays out: `tidyLayout`'s arguments. */
+export interface TidyPlan {
+  nodes: GraphNode[];
+  edges: Map<number, GraphEdge[]>;
+  room?: Room;
+  drawn: GraphNode[];
+}
+
 // ============================================================================
 // Helper Functions
 // ============================================================================
@@ -254,7 +270,7 @@ const motionReduced = () =>
 let lastTidy: { look: string; drawn: GraphNode[] } | null = null;
 
 /** Tidy's nodes on their way to where it put them: from, to, when they set off, and the frame to come. */
-let glide: { from: Map<number, { x: number; y: number }>; to: Map<number, { x: number; y: number }>; start: number; frame: number } | null = null;
+let glide: { from: Map<number, { x: number; y: number }>; to: ReadonlyMap<number, { x: number; y: number }>; start: number; frame: number } | null = null;
 
 const snapshotToData = (snapshot: GraphSnapshot): GraphData => ({
   nodes: snapshot.nodes,
@@ -347,7 +363,7 @@ export const useGraphStore = create<GraphStore>()(
       };
 
       // Tidy: the nodes set off for `to` (one undo step), gliding there, or jumping with reduced motion.
-      const tidyTo = autoHistory((to: Map<number, { x: number; y: number }>) => {
+      const tidyTo = autoHistory((to: ReadonlyMap<number, { x: number; y: number }>) => {
         // Like any other edit, it clears what a finished run left on the graph.
         get().clearVisualization();
         const { data } = get();
@@ -816,15 +832,24 @@ export const useGraphStore = create<GraphStore>()(
         },
 
         tidyGraph: (room) => {
+          const plan = get().planTidy(room);
+          return plan && get().applyTidy(plan, tidyLayout(plan.nodes, plan.edges, plan.room, plan.drawn));
+        },
+
+        planTidy: (room) => {
+          if (get().visualization.state === VisualizationState.RUNNING || get().data.nodes.length < 2) return null;
           settle();
-          const { data, visualization } = get();
-          if (visualization.state === VisualizationState.RUNNING || data.nodes.length < 2) return null;
+          const { data } = get();
           const drawn = lastTidy?.look === lookOf(data) ? lastTidy.drawn : data.nodes;
-          const to = tidyLayout(data.nodes, data.edges, room, drawn);
+          return { nodes: data.nodes, edges: data.edges, room, drawn };
+        },
+
+        applyTidy: (plan, to) => {
+          const { data } = get();
           // A graph Tidy cannot make tidier stays as it is, and adds no undo step.
           if (data.nodes.every((n) => to.get(n.id)!.x === n.x && to.get(n.id)!.y === n.y)) return null;
           const tidied = withPositions(data.nodes, data.edges, to);
-          lastTidy = { look: lookOf(tidied), drawn };
+          lastTidy = { look: lookOf(tidied), drawn: plan.drawn };
           tidyTo(to);
           return tidied.nodes;
         },

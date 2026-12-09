@@ -2,7 +2,7 @@ import { useCallback, useEffect } from "react";
 import { useGraphStore, selectIsInStepMode, selectCanStepForward, selectCanStepBackward } from "../store/graphStore";
 import { isModKey } from "../utils/keyboard";
 import { isAnyPopupOpen, isElementInPopup, isTooltipOpen } from "../utils/dom";
-import { fitTidied, tidyRoom } from "./useRunFit";
+import { requestTidy } from "../utils/graph/tidyRequest";
 import { ZOOM } from "../constants/ui";
 import { VisualizationState } from "../constants/visualization";
 
@@ -57,14 +57,8 @@ export function useGraphActions() {
     s.deleteNodes(Array.from(s.selection.nodeIds));
   }, []);
 
-  // Tidy: the nodes move apart and the view fits them, in one glide (not during a run). When no node
-  // moves, nothing happens: the view stays where the learner put it (D96).
-  const tidy = useCallback(() => {
-    const s = useGraphStore.getState();
-    if (s.data.nodes.length < 2 || s.visualization.state === VisualizationState.RUNNING) return;
-    const tidied = s.tidyGraph(tidyRoom());
-    if (tidied) fitTidied(tidied);
-  }, []);
+  // Tidy: the nodes move apart and the view fits them, in one glide (not during a run); see `requestTidy`.
+  const tidy = useCallback(() => requestTidy(), []);
 
   const zoomIn = useCallback(() => {
     const s = useGraphStore.getState();
