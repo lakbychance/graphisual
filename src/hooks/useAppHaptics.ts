@@ -1,16 +1,27 @@
 import { useWebHaptics } from "web-haptics/react";
-import { useMemo } from "react";
+import { useEffect, useRef, useState } from "react";
 
+/**
+ * The app's haptics, with one identity for the life of the component. Callbacks built on them (an
+ * edge's click handler, say) are passed to every edge and node, so if this object changed on each
+ * render, every edge and node would be redrawn with it. `useWebHaptics` returns a new object on
+ * every render, so the object here is made once and calls through to the latest library functions.
+ */
 export function useAppHaptics() {
-  const haptics = useWebHaptics();
+  const { trigger, cancel } = useWebHaptics();
+  const latest = useRef({ trigger, cancel });
+  useEffect(() => {
+    latest.current = { trigger, cancel };
+  });
 
-  return useMemo(() => ({
-    destroy: () => haptics.cancel(),
-    light: () => haptics.trigger("light"),
-    medium: () => haptics.trigger("medium"),
-    selection: () => haptics.trigger("selection"),
-    success: () => haptics.trigger("success"),
-    warning: () => haptics.trigger("warning"),
-    error: () => haptics.trigger("error"),
-  }), [haptics]);
+  const [haptics] = useState(() => ({
+    destroy: () => latest.current.cancel(),
+    light: () => latest.current.trigger("light"),
+    medium: () => latest.current.trigger("medium"),
+    selection: () => latest.current.trigger("selection"),
+    success: () => latest.current.trigger("success"),
+    warning: () => latest.current.trigger("warning"),
+    error: () => latest.current.trigger("error"),
+  }));
+  return haptics;
 }

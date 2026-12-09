@@ -53,8 +53,9 @@ export const Node = memo(function Node(props: NodeProps) {
     state.data.nodes.find((n) => n.id === nodeId)
   ));
 
-  // Subscribe to THIS node's visualization flags only
-  const visFlags = useGraphStore((state) => state.visualization.trace.nodes.get(nodeId));
+  // Subscribe to THIS node's visualization flags only. Each step rebuilds every flags object, so
+  // compare their contents: a node whose look this step leaves alone is not redrawn.
+  const visFlags = useGraphStore(useShallow((state) => state.visualization.trace.nodes.get(nodeId)));
 
   const visualizationInput = useGraphStore((state) => state.visualization.input);
 
