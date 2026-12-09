@@ -136,6 +136,15 @@ interface GraphActions {
    * nothing happens at all).
    */
   tidyGraph: (room?: Room) => GraphNode[] | null;
+  /**
+   * Tidy in two halves, so the layout can be worked out off the main thread between them:
+   * `planTidy` ends a glide still going and says what to lay out (`tidyLayout`'s arguments; null
+   * during a run or with fewer than two nodes), and `applyTidy` puts the nodes where the layout says,
+   * exactly as `tidyGraph` does, unless the graph has changed since the plan or a run has started
+   * (then nothing moves, and it returns null).
+   */
+  planTidy: (room?: Room) => TidyPlan | null;
+  applyTidy: (plan: TidyPlan, to: ReadonlyMap<number, { x: number; y: number }>) => GraphNode[] | null;
 
   // === History Actions ===
   undo: () => void;
@@ -215,6 +224,15 @@ interface GraphActions {
 
 type GraphStore = GraphState & GraphActions;
 
+/** What Tidy lays out (`tidyLayout`'s arguments), and the graph it was planned on (`graphOf`). */
+export interface TidyPlan {
+  nodes: GraphNode[];
+  edges: Map<number, GraphEdge[]>;
+  room?: Room;
+  drawn: GraphNode[];
+  graph: string;
+}
+
 // ============================================================================
 // Helper Functions
 // ============================================================================
@@ -222,6 +240,9 @@ type GraphStore = GraphState & GraphActions;
 /** How a graph looks on the canvas: two graphs that look the same have the same look. */
 const lookOf = ({ nodes, edges }: Pick<GraphData, "nodes" | "edges">) =>
   JSON.stringify([nodes.map((n) => [n.x, n.y, n.label]), [...edges].map(([id, list]) => [id, list.map((e) => [e.to, e.weight, e.type])])]);
+
+/** The graph in full, every node and edge as it is: equal only when nothing about it has changed. */
+const graphOf = ({ nodes, edges }: Pick<GraphData, "nodes" | "edges">) => JSON.stringify([nodes, [...edges]]);
 
 /**
  * The looks of the fresh graphs Run it has put on the canvas: a graph that looks like one is a fresh
@@ -254,7 +275,7 @@ const motionReduced = () =>
 let lastTidy: { look: string; drawn: GraphNode[] } | null = null;
 
 /** Tidy's nodes on their way to where it put them: from, to, when they set off, and the frame to come. */
-let glide: { from: Map<number, { x: number; y: number }>; to: Map<number, { x: number; y: number }>; start: number; frame: number } | null = null;
+let glide: { from: Map<number, { x: number; y: number }>; to: ReadonlyMap<number, { x: number; y: number }>; start: number; frame: number } | null = null;
 
 const snapshotToData = (snapshot: GraphSnapshot): GraphData => ({
   nodes: snapshot.nodes,
@@ -347,7 +368,7 @@ export const useGraphStore = create<GraphStore>()(
       };
 
       // Tidy: the nodes set off for `to` (one undo step), gliding there, or jumping with reduced motion.
-      const tidyTo = autoHistory((to: Map<number, { x: number; y: number }>) => {
+      const tidyTo = autoHistory((to: ReadonlyMap<number, { x: number; y: number }>) => {
         // Like any other edit, it clears what a finished run left on the graph.
         get().clearVisualization();
         const { data } = get();
@@ -816,15 +837,26 @@ export const useGraphStore = create<GraphStore>()(
         },
 
         tidyGraph: (room) => {
+          const plan = get().planTidy(room);
+          return plan && get().applyTidy(plan, tidyLayout(plan.nodes, plan.edges, plan.room, plan.drawn));
+        },
+
+        planTidy: (room) => {
           settle();
           const { data, visualization } = get();
           if (visualization.state === VisualizationState.RUNNING || data.nodes.length < 2) return null;
           const drawn = lastTidy?.look === lookOf(data) ? lastTidy.drawn : data.nodes;
-          const to = tidyLayout(data.nodes, data.edges, room, drawn);
+          return { nodes: data.nodes, edges: data.edges, room, drawn, graph: graphOf(data) };
+        },
+
+        applyTidy: (plan, to) => {
+          const { data, visualization } = get();
+          // Laid out for a graph that has changed since (or with a run started): nothing moves.
+          if (visualization.state === VisualizationState.RUNNING || graphOf(data) !== plan.graph) return null;
           // A graph Tidy cannot make tidier stays as it is, and adds no undo step.
           if (data.nodes.every((n) => to.get(n.id)!.x === n.x && to.get(n.id)!.y === n.y)) return null;
           const tidied = withPositions(data.nodes, data.edges, to);
-          lastTidy = { look: lookOf(tidied), drawn };
+          lastTidy = { look: lookOf(tidied), drawn: plan.drawn };
           tidyTo(to);
           return tidied.nodes;
         },
