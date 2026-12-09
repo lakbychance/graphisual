@@ -9,7 +9,7 @@ copy, session or passing situation: those go in the job's `STATUS.md`. Backgroun
 ## Always
 - Owner decisions are never changed silently (a builder once undid one and it had to be put back).
 - Tests are only the seven kinds in `TESTING.md` (oracle, rule, scrub, steering, link, editor-integrity, golden narration).
-- The full smoke suite passes before every pull request; a flow is removed or weakened only with the owner's yes.
+- (2026-12-09) Before every pull request the independent check runs the full smoke suite, skipped only when the built website is byte-for-byte identical to main's; build rounds run just the flows for the parts touched. A flow is removed or weakened only with the owner's yes.
 - The 11 landing pages (`/algorithm/<id>`) keep their approved design and must not regress; copy matches the engine.
 - Not in the app unless the owner reopens it: compare mode, example-graph presets, 3D, gesture mode, two-finger undo.
 - Algorithms not added: Tarjan SCC, bridges and articulation points, Floyd–Warshall.

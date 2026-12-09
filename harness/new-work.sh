@@ -69,6 +69,7 @@ Job ready.
 Next: read and follow this worktree's own CLAUDE.md and .claude/skills/work/SKILL.md (fresh from
 origin/main; the checkout you started in may be older). Start every shell command with: cd $DEST &&
   - Dev server (in the background): bash harness/verify/serve.sh
-  - Gate:  bash harness/verify/gate.sh      Smoke: node harness/verify/smoke.mjs
+  - Gate:  bash harness/verify/gate.sh      Smoke: node harness/verify/smoke.mjs --changed (build
+    rounds: the flows for the parts touched); the full suite, without --changed, before the PR
   - Records, for a large job or one that spans sessions: bash harness/job-records.sh $slug <small|large>
 EOF

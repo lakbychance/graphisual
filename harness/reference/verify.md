@@ -13,12 +13,25 @@ Read on demand: when running or changing a check. Run everything from inside a j
   file, `harness-port` in the worktree's git directory, a free port `new-work.sh` picked; else
   `$PORT`; with neither it stops and asks for one). It discovers landing pages only when it
   starts: restart it after adding one.
-- `smoke.mjs [flows.json] [--shard k/n]`: every flow in `flows.json` (the full smoke suite) in
-  headless Chrome; fails on console errors or missing elements. Every job keeps all of it passing.
-  The full run takes many minutes, the one allowed long check: run it in the background and
-  read it when it finishes, or as `--shard 1/2` then `--shard 2/2`. If it fails only on page-load
-  timeouts, re-run just those flows and list them; any other failure is real. A job may add flows
-  for what it builds; removing or weakening one needs the owner's yes.
+- `smoke.mjs [flows.json] [--changed] [--shard k/n] [--no-skip]`: every flow in `flows.json` (the
+  full smoke suite) in headless Chrome; fails on console errors or missing elements. It first runs
+  `site-check.mjs`: when the built website is identical to main's (and the suite's own files,
+  `flows.json`, `smoke.mjs`, `browser.mjs`, `site-check.mjs` and `areas.mjs`, are unchanged too), it prints "built site identical to main: smoke skipped"
+  and passes; `--no-skip` runs anyway. `--changed` (build rounds) runs only the flows `areas.mjs`
+  maps this branch's changed files to, plus a core (app loads, one landing page, one app run) and
+  any flow added or changed in `flows.json`, and prints which and why; a file the map doesn't
+  cover runs everything. The inspection before each pull request runs the full suite. The full
+  run takes many minutes, the one allowed long check: run it in the background and read it when
+  it finishes, or as `--shard 1/2` then `--shard 2/2`. If it fails only on page-load timeouts,
+  re-run just those flows and list them; any other failure is real. A job may add flows for what
+  it builds; removing or weakening one needs the owner's yes.
+- `site-check.mjs`: is the built website byte-for-byte identical to `origin/main`'s? Builds both
+  (`vite build` as a Vercel production and a preview deploy) in the OS temp folder, main from
+  `git archive` with this worktree's packages, and compares a hash of every built file; a change
+  to hosting or package files (`vercel.json`, `package.json`, the lockfile) counts as changed
+  without building. About 20 s the first time, instant when cached. Exit 0 identical, 1 changed.
+- `areas.mjs`: the map from source folders and files to flow groups (a flow's name before ":")
+  for `--changed`. Add an entry when a part of the app has its own flows.
 - `shots.mjs <label> [moments.json]`: screenshots in 3 themes × desktop and phone, into
   `<OS temp folder>/graphisual-harness/<worktree-name>/shots/<label>/` (printed at start and end).
 - `test-report.mjs`: every test added or removed since the branch left `origin/main` (or `main`
@@ -33,8 +46,8 @@ which wins over a stray exported `$PORT` so a check never tests another job's se
 `$PORT`; with none of these they stop and say so.
 
 No check writes into the worktree: `gate.sh` logs to `mktemp`, `guard-check.sh` builds its
-test repos in the temp folder, and the rest only read. Build output and `node_modules` are the
-app's own. Keep scratch and logs out of the repo too.
+test repos in the temp folder, `site-check.mjs` builds and caches there, and the rest only read.
+Build output and `node_modules` are the app's own. Keep scratch and logs out of the repo too.
 
 Habits: keep each probe under 10 minutes, one page at a time; never wait with a `pgrep -f` loop
 (when a background command finishes, read its output).

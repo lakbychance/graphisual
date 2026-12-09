@@ -35,7 +35,10 @@ Bash is for running the verify scripts and read-only git commands only.
    them in all three themes, desktop and phone.
 2. **Correctness.** Bugs, edge cases (empty graph, single node, disconnected, negative weights,
    directed vs undirected, ties), and regressions — the landing pages (`/algorithm/<id>`) must still
-   render and run, and the full smoke suite must pass (re-run only page-load timeouts, and list them).
+   render and run, and smoke must pass (re-run only page-load timeouts, and list them): the full
+   suite, `smoke.mjs`, when your brief says this is the last inspection before the pull request (it
+   prints "built site identical to main: smoke skipped" when nothing a visitor gets changed, which
+   counts as a pass); otherwise `smoke.mjs --changed`.
 3. **Scope.** Nothing beyond the task. No unrelated refactors or features.
 4. **Test budget.** Run `node <worktree>/harness/verify/test-report.mjs`. Every added test must be
    one of the kinds in `TESTING.md`; name any that aren't. Flag removed tests that covered a

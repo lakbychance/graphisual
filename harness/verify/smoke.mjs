@@ -1,25 +1,76 @@
 // End-to-end smoke: every flow in flows.json loads with no console/page errors and shows its
 // expected elements (a flow may set "renderMode": "canvas" to load the canvas renderer).
-// Usage: node harness/verify/smoke.mjs [flows.json] [--shard k/n]   (dev server: harness/verify/serve.sh)
+// Usage: node harness/verify/smoke.mjs [flows.json] [--changed] [--shard k/n] [--no-skip]
+//   (dev server: harness/verify/serve.sh)
+// First it asks site-check.mjs whether the built website is byte-for-byte identical to
+// origin/main's; when it is (and the smoke suite's own files, this skip logic included, are
+// unchanged too), it prints "built site identical to main: smoke skipped" and exits 0.
+// --no-skip runs anyway.
+// --changed (build rounds): only the flows for the files changed on this branch, chosen by
+// areas.mjs, plus a small core; a file it doesn't map runs the full suite.
 // The full run takes many minutes: run it in the background, or as shards (--shard 1/2 and
 // --shard 2/2 run the first and second half of the flows; together they cover every flow once).
+import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { areaOf, CORE } from "./areas.mjs";
 import { act, assertServerUp, BASE, launch, openPage } from "./browser.mjs";
+import { siteCheck } from "./site-check.mjs";
 
 const argv = process.argv.slice(2);
+const flag = (name) => (argv.includes(name) ? (argv.splice(argv.indexOf(name), 1), true) : false);
+const noSkip = flag("--no-skip");
+const changedOnly = flag("--changed");
 const shardAt = argv.findIndex((a) => a === "--shard" || a.startsWith("--shard="));
 const shardArg = shardAt < 0 ? null : argv[shardAt].includes("=") ? argv[shardAt].split("=")[1] : argv[shardAt + 1];
 if (shardAt >= 0) argv.splice(shardAt, argv[shardAt].includes("=") ? 1 : 2);
 const file = argv[0] ?? fileURLToPath(new URL("./flows.json", import.meta.url));
 const { flows: allFlows, ignoreErrors = [] } = JSON.parse(await readFile(file, "utf8"));
+
+// Without a git checkout nothing can be compared with main: every check below then fails safe
+// (no skip, the full suite).
+const app = (() => {
+  try {
+    return execFileSync("git", ["-C", path.dirname(fileURLToPath(import.meta.url)), "rev-parse", "--show-toplevel"],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch {
+    console.log("smoke: git can't find this checkout, so nothing can be compared with main: no skip, full suite");
+    return null;
+  }
+})();
+const git = (...args) => {
+  if (!app) throw new Error("no git checkout");
+  return execFileSync("git", ["-C", app, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+};
+const groupOf = (flow) => flow.name.split(":")[0];
+
+// The skip rule (owner, 2026-12-09): nothing to smoke when visitors would get the very same files.
+// The suite's own files count too: a new or changed flow, runner or skip logic must still be shown
+// to pass.
+if (!noSkip) {
+  const site = await siteCheck();
+  const suite = ["flows.json", "smoke.mjs", "browser.mjs", "site-check.mjs", "areas.mjs"].map((f) => `harness/verify/${f}`)
+    // Same blob as main's, or not: catches new (untracked) files and deleted ones too.
+    .filter((f) => { try { return git("rev-parse", `origin/main:${f}`) !== git("hash-object", f); } catch { return true; } });
+  if (site.identical && !suite.length) {
+    console.log(`built site identical to main: smoke skipped (${site.reason}; checked in ${site.seconds}s)`);
+    process.exit(0);
+  }
+  console.log(site.identical
+    ? `built site identical to main, but the smoke suite changed on this branch (${suite.join(", ")}): running it`
+    : `built site changed: ${site.reason} (checked in ${site.seconds}s)`);
+}
+
 let flows = allFlows;
+if (changedOnly) flows = narrow();
 if (shardArg) {
   const [k, n] = shardArg.split("/").map(Number);
   if (!(n >= 1 && k >= 1 && k <= n)) { console.error(`--shard wants k/n with 1 ≤ k ≤ n, got "${shardArg}"`); process.exit(1); }
-  const size = Math.ceil(allFlows.length / n);
-  flows = allFlows.slice((k - 1) * size, k * size);
-  console.log(`shard ${k}/${n}: flows ${(k - 1) * size + 1}–${(k - 1) * size + flows.length} of ${allFlows.length}`);
+  const size = Math.ceil(flows.length / n);
+  const all = flows.length;
+  flows = flows.slice((k - 1) * size, k * size);
+  console.log(`shard ${k}/${n}: flows ${(k - 1) * size + 1}–${(k - 1) * size + flows.length} of ${all}`);
 }
 await assertServerUp();
 const browser = await launch();
@@ -55,3 +106,44 @@ for (const flow of flows) {
 await browser.close();
 console.log(`\n${total - failed}/${total} passed${failed ? `; failed: ${failedNames.join(", ")}` : ""}`);
 process.exit(failed ? 1 : 0);
+
+/** --changed: the flows areas.mjs maps this branch's changed files to, plus CORE; an unmapped file → all. */
+function narrow() {
+  let base;
+  try { base = git("merge-base", "origin/main", "HEAD").trim(); } catch { console.log("--changed: no origin/main to compare with: full suite"); return allFlows; }
+  const files = [...new Set([...git("diff", "--name-only", "--no-renames", base).split("\n"),
+    ...git("ls-files", "--others", "--exclude-standard").split("\n")].filter(Boolean))].sort();
+  const why = new Map(); // group → the changed files that call for it
+  const quiet = [];
+  let edited = [];
+  for (const f of files) {
+    const area = areaOf(f);
+    if (!area) {
+      console.log(`--changed: ${f} is in no area of harness/verify/areas.mjs: full suite`);
+      return allFlows;
+    }
+    if (area.groups === "edited flows") edited = editedFlows(base);
+    else if (!area.groups.length) quiet.push(f);
+    else for (const g of area.groups) why.set(g, [...(why.get(g) ?? []), f]);
+  }
+  // A group or core flow areas.mjs names but flows.json lacks (renamed?) would silently drop flows.
+  const unknown = [...[...why.keys()].filter((g) => !allFlows.some((fl) => groupOf(fl) === g)),
+    ...CORE.filter((n) => !allFlows.some((fl) => fl.name === n))];
+  if (unknown.length) { console.log(`--changed: areas.mjs names flows that flows.json lacks (${unknown.join("; ")}): full suite`); return allFlows; }
+  const picked = allFlows.filter((fl) => CORE.includes(fl.name) || why.has(groupOf(fl)) || edited.includes(fl.name));
+  console.log(`--changed: ${picked.length} of ${allFlows.length} flows, for ${files.length} changed file(s):`);
+  console.log(`  core (always): ${CORE.join("; ")}`);
+  for (const [g, fs] of why) console.log(`  "${g}" (${allFlows.filter((fl) => groupOf(fl) === g).length} flows) for ${fs.join(", ")}`);
+  if (edited.length) console.log(`  added or changed in flows.json: ${edited.join("; ")}`);
+  if (quiet.length) console.log(`  no flows needed for ${quiet.join(", ")}`);
+  return picked;
+}
+
+/** Names of the flows in flows.json that are new or different since the branch point. */
+function editedFlows(base) {
+  const before = new Map();
+  try {
+    for (const fl of JSON.parse(git("show", `${base}:harness/verify/flows.json`)).flows) before.set(fl.name, JSON.stringify(fl));
+  } catch {}
+  return allFlows.filter((fl) => before.get(fl.name) !== JSON.stringify(fl)).map((fl) => fl.name);
+}

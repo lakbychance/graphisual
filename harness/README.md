@@ -59,9 +59,11 @@ safety guard doesn't load), and sign in to GitHub (`gh auth login`; Claude tells
 - **`harness/verify/`**: the checks, run from inside a job worktree: `gate.sh` (guard self-check
   when the harness changed, own dependencies, lint, unit tests, typecheck + build), `serve.sh` (dev
   server), `smoke.mjs` (every flow in headless Chrome, the full smoke suite, the slowest
-  check; **every job keeps all of it passing**), `shots.mjs` (screenshots in 3 themes × desktop and
-  phone), `test-report.mjs` (tests added or removed) and
-  `preview-url.sh` (the Vercel preview). Usage: `harness/reference/verify.md`.
+  check; **the inspection before each pull request runs all of it**, unless the built website is
+  identical to main's; build rounds run only the flows for the parts touched), `site-check.mjs`
+  (is the built website identical to main's?), `areas.mjs` (which flows each part of the app
+  needs), `shots.mjs` (screenshots in 3 themes × desktop and phone), `test-report.mjs` (tests added
+  or removed) and `preview-url.sh` (the Vercel preview). Usage: `harness/reference/verify.md`.
 - **`harness/reference/`**: detail the skill reads only when needed: asking you questions and
   checkpoints (`asking.md`), git and pull requests (`git.md`), the checks (`verify.md`), previews and
   lab routes (`visual-review.md`), the guard (`guard.md`).
@@ -82,9 +84,9 @@ safety guard doesn't load), and sign in to GitHub (`gh auth login`; Claude tells
 ## Two job sizes
 
 - **Small** (a bug fix that restores intended behaviour, wording, removing one control, fixes you
-  wouldn't see): one builder, the gate and full smoke, one inspector, commit, your try-out if
-  you'd notice the change, pull request. Questions only for visual choices, that "Looks right?"
-  included. No plan document.
+  wouldn't see): one builder (the gate and the smoke flows for what it touched), one inspector
+  (full smoke), commit, your try-out if you'd notice the change, pull request. Questions only
+  for visual choices, that "Looks right?" included. No plan document.
 - **Large** (a new feature, or a change to how one behaves for learners, such as how Tidy arranges
   nodes; several tasks): a plan with phases and acceptance criteria that you approve, a checkpoint
   with a try-out link (preview or dev server) after each phase, decisions logged as they come.

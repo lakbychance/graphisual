@@ -58,8 +58,8 @@ them is plain language plus an everyday analogy. Proceeding is the default; ask 
    owner's one step), their copy not updated and why, or main's protection off. Keep working.
 3. **Size the job.** If in doubt, ask the owner which (`harness/reference/asking.md`).
    - **Small** (a bug fix that restores intended behaviour, e.g. Undo after Tidy stopped working;
-     wording; removing one control; non-visual fixes): one builder, gate + full smoke, one fresh
-     inspector, commit, owner try-out if a learner would notice (§5), pull request. Ask the owner
+     wording; removing one control; non-visual fixes): one builder (gate + narrow smoke), one fresh
+     inspector (full smoke), commit, owner try-out if a learner would notice (§5), pull request. Ask the owner
      only visual choices, that "Looks right?" included. No record files: criteria live in the
      briefs and the PR body. If the job will span sessions (e.g. it waits on the owner at session
      end), run `bash <worktree>/harness/job-records.sh <slug> small` and fill the card.
@@ -82,11 +82,14 @@ them is plain language plus an everyday analogy. Proceeding is the default; ask 
    verbatim, the standing rules and job decisions that bear on it (1–5, quoted), anything earlier
    tasks left for it, and its own scratch subfolder. Never invite tests outside the seven kinds.
    (Agents carry their own working habits; don't repeat them in briefs.)
-2. **Gate.** The builder reports `harness/verify/gate.sh` green (for UI also smoke and screenshots).
+2. **Gate.** The builder reports `harness/verify/gate.sh` green and `smoke.mjs --changed` (the
+   flows for the parts touched) passing; for UI also screenshots.
    If not, send it back (a fix round). Three gate failures on one task: it is blocked; tell the
    owner in plain words with a yes/no on how to proceed.
 3. **Inspect.** Spawn a **fresh** `inspector` with only: the task, the criteria, the worktree's
-   absolute path (the change is its uncommitted diff) and its own scratch subfolder.
+   absolute path (the change is its uncommitted diff) and its own scratch subfolder, and whether
+   it is the last inspection before the pull request: that one runs the full smoke suite, the
+   others `smoke.mjs --changed`.
 4. **Grade.** Findings are graded **blocks** (common or visible, which fails the task), **rare** (a
    rare corner case as the criteria define it, listed for the owner) or **polish** (listed briefly).
    On FAIL the builder fixes the numbered blocks findings (fresh over resumed applies), then gate
@@ -132,8 +135,9 @@ At each phase end, update the resume card, then send the owner the checkpoint
 
 ## 5. Finishing: the pull request
 
-1. Gate green and the **full** smoke suite passing on the worktree's dev server (re-run only
-   page-load timeouts, and list them). Landing pages must work.
+1. Gate green and the last inspection's **full** smoke run passing on the worktree's dev server
+   (re-run only page-load timeouts, and list them), or its "built site identical to main: smoke
+   skipped". Landing pages must work.
 2. **Owner try-out** for any job, small or large, that changes what a learner sees or does: push,
    then send the link (`harness/verify/preview-url.sh`; with no preview it prints the job's dev
    server links), the screens to try, and the visual question "Looks right?". No pull request
