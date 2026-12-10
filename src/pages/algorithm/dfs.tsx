@@ -3,12 +3,16 @@ import { dfs as live } from "@/landing/live/configs";
 import { makeJsonLd } from "@/utils/make-json-ld";
 import { BASE_URL, OG_IMAGE } from "@/utils/constants";
 
+// The last significant change to this page: its sitemap date and dateModified. Bump it when you change the page.
+const dateModified = "2026-12-03";
+
 export const meta = {
   title: "DFS Visualizer — Depth-First Search | Graphisual",
   description: "Visualize Depth-First Search step by step. Build a graph, pick a starting node, and watch DFS dive deep into each branch before backtracking.",
   ogDescription: "Visualize Depth-First Search step by step. Build a graph and watch DFS explore each branch before backtracking.",
   canonical: `${BASE_URL}/algorithm/dfs`,
   ogImage: OG_IMAGE,
+  dateModified,
   jsonLd: makeJsonLd({
     name: "DFS Visualizer",
     title: "DFS Visualizer — Depth-First Search | Graphisual",
@@ -18,6 +22,7 @@ export const meta = {
     aboutDescription: "A graph traversal algorithm that explores as far as possible along each branch before backtracking, keeping the nodes still to visit on a stack.",
     sameAs: "https://en.wikipedia.org/wiki/Depth-first_search",
     datePublished: "2026-02-15",
+    dateModified,
     faq: [
       { question: "What is Depth-First Search?", answer: "Depth-First Search (DFS) is a graph traversal algorithm that explores as far as possible along each branch before backtracking. It keeps the nodes still to visit on a stack (or uses recursion) and visits every reachable node exactly once." },
       { question: "What is the time complexity of DFS?", answer: "DFS runs in O(V + E) time, where V is the number of vertices and E is the number of edges. Each vertex is visited at most once, and each edge is checked once from each end it leaves from: once for a one-way edge, twice for a two-way edge." },

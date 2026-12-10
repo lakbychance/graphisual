@@ -3,8 +3,11 @@ import { aStar as live } from "@/landing/live/configs";
 import { makeJsonLd } from "@/utils/make-json-ld";
 import { BASE_URL, OG_IMAGE } from "@/utils/constants";
 
+// The last significant change to this page: its sitemap date and dateModified. Bump it when you change the page.
+const dateModified = "2026-12-10";
+
 const title = "A* Search Visualizer — Pathfinding with a Heuristic | Graphisual";
-const description = "Visualize A* search finding the shortest path step by step. Draw a weighted graph and watch a straight-line guess steer the search toward the target, often settling fewer nodes than Dijkstra's.";
+const description = "Visualize A* search finding the shortest path step by step. Watch a straight-line guess steer it toward the target, often settling fewer nodes than Dijkstra's.";
 
 const faq = [
   { question: "What is A* search?", answer: "A* is a pathfinding algorithm that finds the cheapest route between two nodes. Like Dijkstra's, it takes waiting nodes from a priority queue, but it orders them by f = g + h: the cost so far plus a guess of the cost left to the target. The guess pulls the search toward the target, so it often settles far fewer nodes." },
@@ -20,6 +23,7 @@ export const meta = {
   ogDescription: "Visualize A* search finding the shortest path. Watch a straight-line guess steer the search toward the target.",
   canonical: `${BASE_URL}/algorithm/astar`,
   ogImage: OG_IMAGE,
+  dateModified,
   jsonLd: makeJsonLd({
     name: "A* Search Visualizer",
     title,
@@ -29,6 +33,7 @@ export const meta = {
     aboutDescription: "A best-first search that finds a cheapest path by taking the node with the least f = g + h, where g is the cost so far and h a heuristic guess of the cost left to the target.",
     sameAs: "https://en.wikipedia.org/wiki/A*_search_algorithm",
     datePublished: "2026-12-03",
+    dateModified,
     faq,
   }),
 };

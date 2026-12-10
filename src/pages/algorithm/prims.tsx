@@ -3,12 +3,16 @@ import { prims as live } from "@/landing/live/configs";
 import { makeJsonLd } from "@/utils/make-json-ld";
 import { BASE_URL, OG_IMAGE } from "@/utils/constants";
 
+// The last significant change to this page: its sitemap date and dateModified. Bump it when you change the page.
+const dateModified = "2026-12-03";
+
 export const meta = {
   title: "Prim's Algorithm Visualizer — Minimum Spanning Tree | Graphisual",
   description: "Visualize Prim's algorithm building a minimum spanning tree step by step. Draw a weighted graph and watch the MST grow by greedily adding the cheapest edges.",
   ogDescription: "Visualize Prim's algorithm building a minimum spanning tree. Watch the MST grow by greedily adding the cheapest edges.",
   canonical: `${BASE_URL}/algorithm/prims`,
   ogImage: OG_IMAGE,
+  dateModified,
   jsonLd: makeJsonLd({
     name: "Prim's Algorithm Visualizer",
     title: "Prim's Algorithm Visualizer — Minimum Spanning Tree | Graphisual",
@@ -18,6 +22,7 @@ export const meta = {
     aboutDescription: "A greedy algorithm that finds a minimum spanning tree for a weighted undirected graph by repeatedly adding the cheapest edge connecting the tree to a non-tree vertex.",
     sameAs: "https://en.wikipedia.org/wiki/Prim%27s_algorithm",
     datePublished: "2026-02-15",
+    dateModified,
     faq: [
       { question: "What is a minimum spanning tree?", answer: "A minimum spanning tree (MST) is a subset of edges in a connected, weighted, undirected graph that connects all vertices with the minimum possible total edge weight, without forming any cycles." },
       { question: "What is the difference between Prim's and Kruskal's algorithm?", answer: "Both find minimum spanning trees, but they work differently. Prim's grows the MST from a single starting node by adding the cheapest adjacent edge. Kruskal's sorts all edges by weight and adds them one by one, skipping edges that would create a cycle." },

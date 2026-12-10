@@ -42,9 +42,9 @@ Canvas). `GraphRenderer` picks one from the user's settings.
 
 **Custom Vite plugins** (`plugins/vite-plugins/`):
 - `prerender`: renders `src/pages/` to static HTML (page metadata checked with Zod), inlines
-  critical CSS, and serves the pages from the dev server too
+  critical CSS, writes `sitemap.xml` from each page's declared date, and serves the pages from
+  the dev server too
 - `pwa`: the web app manifest and service worker
-- `jsonld`: stamps the app version into the page's structured data
 - `analytics`: Google Analytics, in Vercel production builds only
 - `bundle-analyzer`: a bundle report, with `ANALYZE=true` (`pnpm build:analyze`)
 - `react-scan`: render-performance overlay, on the dev server only

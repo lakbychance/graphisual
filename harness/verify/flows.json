@@ -1087,7 +1087,7 @@
         }
       ],
       "expect": [
-        "[aria-label='Reset zoom']:has-text('90%')"
+        "[aria-label^='Reset zoom']:has-text('90%')"
       ]
     },
     {
@@ -1108,7 +1108,7 @@
         }
       ],
       "expect": [
-        "[aria-label='Reset zoom']:has-text('100%')"
+        "[aria-label^='Reset zoom']:has-text('100%')"
       ]
     },
     {
@@ -1123,7 +1123,7 @@
         }
       ],
       "expect": [
-        "[aria-label='Reset zoom']:has-text('100%')"
+        "[aria-label^='Reset zoom']:has-text('100%')"
       ]
     },
     {
@@ -1162,7 +1162,7 @@
         }
       ],
       "expect": [
-        "[aria-label='Reset zoom']:has-text('90%')"
+        "[aria-label^='Reset zoom']:has-text('90%')"
       ]
     },
     {
@@ -1210,7 +1210,7 @@
         }
       ],
       "expect": [
-        "[aria-label='Reset zoom']:has-text('100%')"
+        "[aria-label^='Reset zoom']:has-text('100%')"
       ]
     },
     {

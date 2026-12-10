@@ -3,12 +3,16 @@ import { dijkstra as live } from "@/landing/live/configs";
 import { makeJsonLd } from "@/utils/make-json-ld";
 import { BASE_URL, OG_IMAGE } from "@/utils/constants";
 
+// The last significant change to this page: its sitemap date and dateModified. Bump it when you change the page.
+const dateModified = "2026-12-03";
+
 export const meta = {
   title: "Dijkstra's Algorithm Visualizer | Graphisual",
   description: "Free Dijkstra's shortest path visualizer: draw a weighted graph, set source and destination nodes, and watch the optimal path emerge step by step.",
   ogDescription: "Free Dijkstra's shortest path visualizer — draw a weighted graph and watch the optimal path emerge step by step.",
   canonical: `${BASE_URL}/algorithm/dijkstra`,
   ogImage: OG_IMAGE,
+  dateModified,
   jsonLd: makeJsonLd({
     name: "Dijkstra's Algorithm Visualizer",
     title: "Dijkstra's Algorithm Visualizer | Graphisual",
@@ -18,6 +22,7 @@ export const meta = {
     aboutDescription: "A greedy algorithm that finds the shortest path from a source node to all other nodes in a weighted graph with non-negative edge weights.",
     sameAs: "https://en.wikipedia.org/wiki/Dijkstra%27s_algorithm",
     datePublished: "2026-02-15",
+    dateModified,
     faq: [
       { question: "What is Dijkstra's algorithm?", answer: "Dijkstra's algorithm is a greedy graph algorithm that finds the shortest path from a single source node to all other nodes in a weighted graph with non-negative edge weights. It works by repeatedly selecting the unvisited node with the smallest known distance and updating its neighbors." },
       { question: "What is the time complexity of Dijkstra's algorithm?", answer: "With a binary heap priority queue, Dijkstra's algorithm runs in O((V + E) log V) time, where V is the number of vertices and E is the number of edges. Using a Fibonacci heap improves this to O(E + V log V)." },

@@ -3,12 +3,16 @@ import { cycleDetection as live } from "@/landing/live/configs";
 import { makeJsonLd } from "@/utils/make-json-ld";
 import { BASE_URL, OG_IMAGE } from "@/utils/constants";
 
+// The last significant change to this page: its sitemap date and dateModified. Bump it when you change the page.
+const dateModified = "2026-12-03";
+
 export const meta = {
   title: "Cycle Detection in Graphs — Explained & Visualized | Graphisual",
   description: "How to detect a cycle in a directed or undirected graph: DFS, back edges, and O(V+E) explained step by step — then try it in a free interactive visualizer.",
   ogDescription: "Cycle detection in directed and undirected graphs, explained and animated with DFS back-edge tracing.",
   canonical: `${BASE_URL}/algorithm/cycle-detection`,
   ogImage: OG_IMAGE,
+  dateModified,
   jsonLd: makeJsonLd({
     name: "Cycle Detection Visualizer",
     title: "Cycle Detection in Graphs — Explained & Visualized | Graphisual",
@@ -18,6 +22,7 @@ export const meta = {
     aboutDescription: "Algorithms for detecting cycles in graphs, commonly using DFS with node coloring to identify back edges that indicate circular paths.",
     sameAs: "https://en.wikipedia.org/wiki/Cycle_(graph_theory)#Cycle_detection",
     datePublished: "2026-02-15",
+    dateModified,
     faq: [
       { question: "What is a cycle in a graph?", answer: "A cycle is a path in a graph that starts and ends at the same node, passing through at least one other node. In a directed graph, the edges must follow the direction; in an undirected graph, any closed path with at least three nodes forms a cycle." },
       { question: "How does DFS detect cycles?", answer: "DFS detects cycles using three-color marking. Nodes start as white (unvisited), turn gray (in progress) when first visited, and black (done) when fully processed. If DFS encounters a gray node, it means there's a back edge forming a cycle." },

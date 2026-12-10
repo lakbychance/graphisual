@@ -3,8 +3,11 @@ import { kruskal as live } from "@/landing/live/configs";
 import { makeJsonLd } from "@/utils/make-json-ld";
 import { BASE_URL, OG_IMAGE } from "@/utils/constants";
 
+// The last significant change to this page: its sitemap date and dateModified. Bump it when you change the page.
+const dateModified = "2026-12-10";
+
 const title = "Kruskal's Algorithm Visualizer — Minimum Spanning Tree | Graphisual";
-const description = "Visualize Kruskal's algorithm building a minimum spanning tree step by step. Draw a weighted graph and watch it add the cheapest edges first, skipping any that would close a loop.";
+const description = "Visualize Kruskal's algorithm building a minimum spanning tree step by step. Watch it add the cheapest edges first, skipping any that would close a loop.";
 
 const faq = [
   { question: "What is a minimum spanning tree?", answer: "A minimum spanning tree (MST) is a set of edges in a connected, weighted, undirected graph that joins every node with the least possible total weight, without forming any cycle. On a graph in pieces, Kruskal's algorithm finds one for each piece: a minimum spanning forest." },
@@ -20,6 +23,7 @@ export const meta = {
   ogDescription: "Visualize Kruskal's algorithm building a minimum spanning tree. Watch it add the cheapest edges first and skip the ones that would close a loop.",
   canonical: `${BASE_URL}/algorithm/kruskal`,
   ogImage: OG_IMAGE,
+  dateModified,
   jsonLd: makeJsonLd({
     name: "Kruskal's Algorithm Visualizer",
     title,
@@ -29,6 +33,7 @@ export const meta = {
     aboutDescription: "A greedy algorithm that finds a minimum spanning forest of a weighted undirected graph by adding edges in order of increasing weight, skipping any edge that would form a cycle.",
     sameAs: "https://en.wikipedia.org/wiki/Kruskal%27s_algorithm",
     datePublished: "2026-12-03",
+    dateModified,
     faq,
   }),
 };
