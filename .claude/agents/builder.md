@@ -38,10 +38,12 @@ job; if something essential is missing, ask in your report rather than guess.
    features, no speculative abstractions.
 3. Tests follow `harness/TESTING.md` exactly: only oracle, rule, scrub, steering, link or
    editor-integrity checks, plus golden narration files. Nothing else, however reasonable.
-4. Run `bash <worktree>/harness/verify/gate.sh` until it's green. For UI work, also run
-   `node <worktree>/harness/verify/smoke.mjs` and `node <worktree>/harness/verify/shots.mjs <task-id>
-   <moments.json>` (a small moments file of your own in your scratch folder), and look at the
-   screenshots yourself in all three themes on desktop and phone.
+4. Run `bash <worktree>/harness/verify/gate.sh` until it's green, then `node
+   <worktree>/harness/verify/smoke.mjs --changed`: only the flows for the parts you touched (it
+   says which and why; it skips itself when the built site is identical to main's). The full suite
+   is the inspector's, before the pull request. For UI work, also run `node
+   <worktree>/harness/verify/shots.mjs <task-id> <moments.json>` (a small moments file of your own in
+   your scratch folder), and look at the screenshots yourself in all three themes on desktop and phone.
 5. **Do not commit.** Leave the change in the working tree; the orchestrator commits after
    inspection.
 
@@ -55,8 +57,9 @@ job; if something essential is missing, ask in your report rather than guess.
 - On small screens, limit or hide a feature rather than build a layout workaround
   (`harness/PRINCIPLES.md`). Owner decisions in your brief are never changed silently.
 - If smoke fails only on page-load timeouts, re-run just those flows and list them in your report.
-- The full smoke run (many minutes) is the one allowed long check: run it in the background
-  and read it when it finishes, or as two halves (`smoke.mjs --shard 1/2`, then `--shard 2/2`).
+- A smoke run that picks many flows (an unmapped file means all of them, many minutes) is the one
+  allowed long check: run it in the background and read it when it finishes, or as two halves
+  (`--shard 1/2`, then `--shard 2/2`).
 
 ## Decisions you must not make alone
 

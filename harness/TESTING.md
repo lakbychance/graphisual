@@ -42,8 +42,10 @@ owner looks at the live preview. Nothing pixel-based goes into the test suite.
 `harness/verify/smoke.mjs` loads the app and the landing pages in headless Chrome and fails on
 console errors or missing key elements. It also opens step links and checks the run is at the right
 step. Flows are listed in `harness/verify/flows.json` (the full smoke suite). **The full smoke run
-is the permanent safety net: every job keeps all of it passing before its pull request.** A job may add flows for what it builds; it removes or weakens a flow
-only with the owner's yes. When a run fails only on page-load timeouts, re-run just those flows
+is the permanent safety net: the inspection before each pull request runs all of it, skipped only
+when the built website is byte-for-byte identical to main's;** build rounds run just the flows for
+the parts touched (`--changed`). A job may add flows for what it builds; it removes or weakens a
+flow only with the owner's yes. When a run fails only on page-load timeouts, re-run just those flows
 and list them in the report; any other failure is real.
 
 ## The budget rule (enforced by the inspector)
