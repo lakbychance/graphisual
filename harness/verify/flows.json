@@ -8967,6 +8967,19 @@
       "expectText": [
         "Sort the edges by weight, cheapest first"
       ]
+    },
+    {
+      "name": "liquid lab: the bars are glass over a live graph",
+      "path": "/liquid-lab",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "expect": [
+        "main svg",
+        "[aria-label='Graph controls'][data-glass-host]",
+        "[aria-label='Zoom controls'][data-glass-host]"
+      ]
     }
   ]
 }

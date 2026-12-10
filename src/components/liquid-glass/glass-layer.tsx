@@ -37,6 +37,9 @@
 // included; the glass undoes that on its canvas and draws the stretch itself, so it stays a pill
 // and bends what really lies behind it. COPY VERBATIM.
 // MIT — https://github.com/bilalgursen/liquid-glass
+// Graphisual fork of bd3f621: clear glass can be told that what lies behind it changed by itself
+// (`backdropChanged`; our graph moves, zooms and steps without the glass moving), so it takes a new
+// picture of the page on its next frame instead of polling every frame (`live`). Nothing else changed.
 
 import { isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 
@@ -220,6 +223,18 @@ const lightOf = new WeakMap<Element, () => void>()
  * surface the soft light of a choice (the engine's rule, above GLOW). Nothing where there is no glass.
  */
 export const lightGlass = (host: Element) => lightOf.get(host)?.()
+
+/**
+ * (Graphisual fork) Clear glass over a backdrop that changes by itself is told so (`backdropChanged`):
+ * each glass then takes a new picture of the page on its next frame, and is measured again once the
+ * backdrop has been still for `BACKDROP_SETTLE` ms, so what its rim mirrors catches up too.
+ */
+const backdropWatchers = new Set<() => void>()
+const BACKDROP_SETTLE = 150
+/** (Graphisual fork) What lies behind the glass has changed: every clear glass pictures the page again. */
+export function backdropChanged() {
+  for (const watcher of backdropWatchers) watcher()
+}
 
 /** A pulse: the glass swells as if hovered and pressed for this long (seconds, unless `pulseHold` says otherwise), then lets go. */
 const PULSE = 0.16
@@ -1181,6 +1196,17 @@ export function GlassLayer({
       engine.wake()
     }
     pokeRef.current = dirty
+    // (Graphisual fork) The backdrop changed by itself (see `backdropChanged`).
+    let settling = 0
+    const onBackdrop = () => {
+      page.stale = true
+      clearTimeout(settling)
+      if (!view.visible) return
+      view.repaint = true
+      engine.wake()
+      settling = window.setTimeout(dirty, BACKDROP_SETTLE)
+    }
+    if (clear) backdropWatchers.add(onBackdrop)
     // The nod: a hover's swell alone, for PULSE seconds. A droplet melting in swells once it is
     // in: pushed while it is still out, its end would stick out past the body's.
     nodRef.current = () => {
@@ -1275,6 +1301,8 @@ export function GlassLayer({
     return () => {
       engine.remove(view)
       clearTimeout(page.timer)
+      backdropWatchers.delete(onBackdrop)
+      clearTimeout(settling)
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       io.disconnect()
       ro.disconnect()

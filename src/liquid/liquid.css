@@ -1,0 +1,221 @@
+/**
+ * The Liquid glass chunk's own stylesheet. It loads with that chunk only (the glass lab now, the
+ * Liquid theme later), never with the app's stylesheet. The kit's own CSS (`GLASS_CSS`) comes with
+ * its glass layer.
+ *
+ * Tokens only, on a body of glass: `data-glass-body`, which our toolbar carries in glass mode (see
+ * `components/ui-sdk/glass.ts`). Once the kit's engine has drawn the glass (`data-glass-ready`) the
+ * glass is the plate: its tint, rim, light and shadow. So the toolbar's own plate and keys step
+ * aside: no plate texture or marks, flat key caps with no seat, wall, travel or lean (our press
+ * physics then moves nothing), no lamps, no key sound. The bar is a pill, as the kit's button
+ * group is, and its keys are round.
+ *
+ * Until the glass has drawn, and for good without WebGL2, the plate is frosted: the kit's own
+ * fallback for clear glass on a dark page (a white veil at 10%, a 15% rim, a 12px backdrop blur).
+ */
+[data-glass-body] {
+  --panel-bg: rgb(255 255 255 / 0.1);
+  --panel-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15), 0 1px 2px rgb(0 0 0 / 0.05);
+  --panel-backdrop: blur(12px);
+  --panel-radius: 9999px;
+  --panel-texture: none;
+  --panel-marks: none;
+  --divider-size: 1px;
+  --divider-v: rgb(255 255 255 / 0.2);
+  --divider-h: rgb(255 255 255 / 0.2);
+
+  /* Keys: no cap of their own; the glass answers the pointer for the whole bar. A key that is on
+     (the edge list open, a menu open) keeps a faint fill, so its state still shows. */
+  --key-wall-out: 0px;
+  --key-wall-out-x: 0px;
+  --key-wall-in: 0px;
+  --key-travel: 0px;
+  --key-travel-x: 0px;
+  --key-lean: 0;
+  --key-press-shade: transparent;
+  --key-texture: none;
+  --control-radius: 9999px;
+  --control-bg: transparent;
+  --control-hover-bg: transparent;
+  --control-pressed-bg: rgb(255 255 255 / 0.12);
+  --control-face: none;
+  --control-face-pressed: none;
+  --control-seat: none;
+  --control-seat-pressed: none;
+  --control-seat-bg: transparent;
+  --control-text-shadow: none;
+  --control-icon-filter: none;
+  --ghost-bg: transparent;
+  --ghost-hover-bg: transparent;
+  --ghost-pressed-bg: rgb(255 255 255 / 0.12);
+  --ghost-face: none;
+  --ghost-face-pressed: none;
+  --ghost-seat: none;
+  --ghost-seat-pressed: none;
+  --ghost-seat-bg: transparent;
+  --ghost-wall-in: 0px;
+  --ghost-travel: 0px;
+  --ghost-travel-x: 0px;
+  --ghost-lean: 0;
+  --disabled-bg: transparent;
+  --disabled-face: none;
+  --disabled-seat: none;
+  --disabled-opacity: 0.4;
+  --legend-shadow: none;
+
+  /* Latches (Auto / Step): a faint well and a faint cap that is on, no dent, no lamp. */
+  --well-bg: rgb(255 255 255 / 0.06);
+  --well-shadow: none;
+  --well-radius: 9999px;
+  --selected-bg: rgb(255 255 255 / 0.16);
+  --selected-shadow: none;
+  --selected-pressed-shadow: none;
+  --selected-text-shadow: none;
+  --selected-wall: 0px;
+  --selected-wall-x: 0px;
+  --selected-shift-x: 0px;
+  --selected-shift-y: 0px;
+  --latch-hover-bg: transparent;
+  --latch-hover-shadow: none;
+  --latch-pressed-bg: transparent;
+  --latch-pressed-shadow: none;
+  --led-display: none;
+
+  --sound-kit: none;
+}
+
+/* The bar's settings are for the bar and its own keys only. Its menus, popovers and tooltips open
+   inside it, so they would inherit them too (a menu clipped into a pill, its tabs without caps).
+   The theme's own values are kept aside at the root, and every panel or tooltip inside a body of
+   glass takes them back, at the lowest precedence, so a component's own settings still win. */
+:root {
+  --glassless-panel-bg: var(--panel-bg);
+  --glassless-panel-shadow: var(--panel-shadow);
+  --glassless-panel-backdrop: var(--panel-backdrop);
+  --glassless-panel-radius: var(--panel-radius);
+  --glassless-panel-texture: var(--panel-texture);
+  --glassless-panel-marks: var(--panel-marks);
+  --glassless-divider-size: var(--divider-size);
+  --glassless-divider-v: var(--divider-v);
+  --glassless-divider-h: var(--divider-h);
+  --glassless-key-wall-out: var(--key-wall-out);
+  --glassless-key-wall-out-x: var(--key-wall-out-x);
+  --glassless-key-wall-in: var(--key-wall-in);
+  --glassless-key-travel: var(--key-travel);
+  --glassless-key-travel-x: var(--key-travel-x);
+  --glassless-key-lean: var(--key-lean);
+  --glassless-key-press-shade: var(--key-press-shade);
+  --glassless-key-texture: var(--key-texture);
+  --glassless-control-radius: var(--control-radius);
+  --glassless-control-bg: var(--control-bg);
+  --glassless-control-hover-bg: var(--control-hover-bg);
+  --glassless-control-pressed-bg: var(--control-pressed-bg);
+  --glassless-control-face: var(--control-face);
+  --glassless-control-face-pressed: var(--control-face-pressed);
+  --glassless-control-seat: var(--control-seat);
+  --glassless-control-seat-pressed: var(--control-seat-pressed);
+  --glassless-control-seat-bg: var(--control-seat-bg);
+  --glassless-control-text-shadow: var(--control-text-shadow);
+  --glassless-control-icon-filter: var(--control-icon-filter);
+  --glassless-ghost-bg: var(--ghost-bg);
+  --glassless-ghost-hover-bg: var(--ghost-hover-bg);
+  --glassless-ghost-pressed-bg: var(--ghost-pressed-bg);
+  --glassless-ghost-face: var(--ghost-face);
+  --glassless-ghost-face-pressed: var(--ghost-face-pressed);
+  --glassless-ghost-seat: var(--ghost-seat);
+  --glassless-ghost-seat-pressed: var(--ghost-seat-pressed);
+  --glassless-ghost-seat-bg: var(--ghost-seat-bg);
+  --glassless-ghost-wall-in: var(--ghost-wall-in);
+  --glassless-ghost-travel: var(--ghost-travel);
+  --glassless-ghost-travel-x: var(--ghost-travel-x);
+  --glassless-ghost-lean: var(--ghost-lean);
+  --glassless-disabled-bg: var(--disabled-bg);
+  --glassless-disabled-face: var(--disabled-face);
+  --glassless-disabled-seat: var(--disabled-seat);
+  --glassless-disabled-opacity: var(--disabled-opacity);
+  --glassless-legend-shadow: var(--legend-shadow);
+  --glassless-well-bg: var(--well-bg);
+  --glassless-well-shadow: var(--well-shadow);
+  --glassless-well-radius: var(--well-radius);
+  --glassless-selected-bg: var(--selected-bg);
+  --glassless-selected-shadow: var(--selected-shadow);
+  --glassless-selected-pressed-shadow: var(--selected-pressed-shadow);
+  --glassless-selected-text-shadow: var(--selected-text-shadow);
+  --glassless-selected-wall: var(--selected-wall);
+  --glassless-selected-wall-x: var(--selected-wall-x);
+  --glassless-selected-shift-x: var(--selected-shift-x);
+  --glassless-selected-shift-y: var(--selected-shift-y);
+  --glassless-latch-hover-bg: var(--latch-hover-bg);
+  --glassless-latch-hover-shadow: var(--latch-hover-shadow);
+  --glassless-latch-pressed-bg: var(--latch-pressed-bg);
+  --glassless-latch-pressed-shadow: var(--latch-pressed-shadow);
+  --glassless-led-display: var(--led-display);
+  --glassless-sound-kit: var(--sound-kit);
+}
+
+@layer ui-sdk {
+  :where([data-glass-body] :is(.gs-panel, .gs-tooltip)) {
+    --panel-bg: var(--glassless-panel-bg);
+    --panel-shadow: var(--glassless-panel-shadow);
+    --panel-backdrop: var(--glassless-panel-backdrop);
+    --panel-radius: var(--glassless-panel-radius);
+    --panel-texture: var(--glassless-panel-texture);
+    --panel-marks: var(--glassless-panel-marks);
+    --divider-size: var(--glassless-divider-size);
+    --divider-v: var(--glassless-divider-v);
+    --divider-h: var(--glassless-divider-h);
+    --key-wall-out: var(--glassless-key-wall-out);
+    --key-wall-out-x: var(--glassless-key-wall-out-x);
+    --key-wall-in: var(--glassless-key-wall-in);
+    --key-travel: var(--glassless-key-travel);
+    --key-travel-x: var(--glassless-key-travel-x);
+    --key-lean: var(--glassless-key-lean);
+    --key-press-shade: var(--glassless-key-press-shade);
+    --key-texture: var(--glassless-key-texture);
+    --control-radius: var(--glassless-control-radius);
+    --control-bg: var(--glassless-control-bg);
+    --control-hover-bg: var(--glassless-control-hover-bg);
+    --control-pressed-bg: var(--glassless-control-pressed-bg);
+    --control-face: var(--glassless-control-face);
+    --control-face-pressed: var(--glassless-control-face-pressed);
+    --control-seat: var(--glassless-control-seat);
+    --control-seat-pressed: var(--glassless-control-seat-pressed);
+    --control-seat-bg: var(--glassless-control-seat-bg);
+    --control-text-shadow: var(--glassless-control-text-shadow);
+    --control-icon-filter: var(--glassless-control-icon-filter);
+    --ghost-bg: var(--glassless-ghost-bg);
+    --ghost-hover-bg: var(--glassless-ghost-hover-bg);
+    --ghost-pressed-bg: var(--glassless-ghost-pressed-bg);
+    --ghost-face: var(--glassless-ghost-face);
+    --ghost-face-pressed: var(--glassless-ghost-face-pressed);
+    --ghost-seat: var(--glassless-ghost-seat);
+    --ghost-seat-pressed: var(--glassless-ghost-seat-pressed);
+    --ghost-seat-bg: var(--glassless-ghost-seat-bg);
+    --ghost-wall-in: var(--glassless-ghost-wall-in);
+    --ghost-travel: var(--glassless-ghost-travel);
+    --ghost-travel-x: var(--glassless-ghost-travel-x);
+    --ghost-lean: var(--glassless-ghost-lean);
+    --disabled-bg: var(--glassless-disabled-bg);
+    --disabled-face: var(--glassless-disabled-face);
+    --disabled-seat: var(--glassless-disabled-seat);
+    --disabled-opacity: var(--glassless-disabled-opacity);
+    --legend-shadow: var(--glassless-legend-shadow);
+    --well-bg: var(--glassless-well-bg);
+    --well-shadow: var(--glassless-well-shadow);
+    --well-radius: var(--glassless-well-radius);
+    --selected-bg: var(--glassless-selected-bg);
+    --selected-shadow: var(--glassless-selected-shadow);
+    --selected-pressed-shadow: var(--glassless-selected-pressed-shadow);
+    --selected-text-shadow: var(--glassless-selected-text-shadow);
+    --selected-wall: var(--glassless-selected-wall);
+    --selected-wall-x: var(--glassless-selected-wall-x);
+    --selected-shift-x: var(--glassless-selected-shift-x);
+    --selected-shift-y: var(--glassless-selected-shift-y);
+    --latch-hover-bg: var(--glassless-latch-hover-bg);
+    --latch-hover-shadow: var(--glassless-latch-hover-shadow);
+    --latch-pressed-bg: var(--glassless-latch-pressed-bg);
+    --latch-pressed-shadow: var(--glassless-latch-pressed-shadow);
+    --led-display: var(--glassless-led-display);
+    --sound-kit: var(--glassless-sound-kit);
+  }
+}

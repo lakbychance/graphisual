@@ -23,6 +23,15 @@ const isReworkLab =
   typeof window !== "undefined" &&
   window.location.pathname.replace(/\/+$/, "") === "/rework-lab";
 
+// Glass lab (`/liquid-lab`): the board with its bars in the Liquid Glass kit's glass, to judge the
+// glass before it becomes the Liquid theme. Dev server and Vercel previews only, like the rework lab:
+// `__LIQUID_LAB__` is a build-time constant (see vite.config.ts).
+const LiquidLab = __LIQUID_LAB__ ? lazy(() => import("./liquid-lab")) : null;
+const isLiquidLab =
+  __LIQUID_LAB__ &&
+  typeof window !== "undefined" &&
+  window.location.pathname.replace(/\/+$/, "") === "/liquid-lab";
+
 function App() {
   // Initialize theme system (applies data-theme attribute to document)
   useApplyTheme();
@@ -36,6 +45,10 @@ function App() {
       ) : isReworkLab && ReworkLab ? (
         <Suspense fallback={null}>
           <ReworkLab />
+        </Suspense>
+      ) : isLiquidLab && LiquidLab ? (
+        <Suspense fallback={null}>
+          <LiquidLab />
         </Suspense>
       ) : (
         <Board />

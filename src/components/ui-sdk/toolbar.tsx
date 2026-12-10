@@ -4,23 +4,57 @@ import {
   ToolbarGroup as UIToolbarGroup,
   ToolbarSeparator as UIToolbarSeparator,
 } from "@ui-sdk/react/toolbar";
-import type { ComponentProps } from "react";
+import { use, type ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 import { buttonLook, type ButtonLook } from "./button";
+import { GlassContext } from "./glass";
 
 export interface ToolbarProps extends ComponentProps<typeof UIToolbar> {
   /** `panel` draws the raised surface + texture; `bare` is just the focus group. */
   surface?: "panel" | "bare";
 }
 
-/** Toolbar — one tab stop, arrow keys move between items. */
-export function Toolbar({ surface = "panel", className, ...props }: ToolbarProps) {
+/**
+ * Toolbar — one tab stop, arrow keys move between items. In glass mode (`GlassContext`) it is one
+ * body of the kit's glass: the glass layer comes first, and the body's tokens put its plate and
+ * keys aside (`data-glass-body`). A bare bar is a body too: it takes the plate (the frosted look
+ * until the glass draws) and the plate's corners, over any corners of its own.
+ */
+export function Toolbar({ surface = "panel", className, children, ...props }: ToolbarProps) {
+  const glass = use(GlassContext);
+  if (!glass) {
+    return (
+      <UIToolbar
+        data-surface={surface}
+        className={cn("gs-toolbar", surface === "panel" && "gs-panel", className as string)}
+        {...props}
+      >
+        {children}
+      </UIToolbar>
+    );
+  }
   return (
     <UIToolbar
       data-surface={surface}
-      className={cn("gs-toolbar", surface === "panel" && "gs-panel", className as string)}
+      data-glass-host=""
+      data-glass-body=""
+      className={cn("gs-toolbar gs-panel", className as string, "rounded-[var(--panel-radius)]")}
       {...props}
-    />
+    >
+      {typeof children === "function" ? (
+        (state) => (
+          <>
+            <glass.Layer />
+            {children(state)}
+          </>
+        )
+      ) : (
+        <>
+          <glass.Layer />
+          {children}
+        </>
+      )}
+    </UIToolbar>
   );
 }
 

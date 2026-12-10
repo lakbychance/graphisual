@@ -12,6 +12,9 @@
 // through `drawAround`, for what every rim mirrors of the page around it.
 //
 // COPY THIS FILE VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
+// Graphisual fork of bd3f621: an element can be painted by its owner instead (`setElementPainter`).
+// Our graph's SVG is drawn by our own renderer, as it is on screen this frame, instead of as an
+// image cached by its size (which would keep its first frame). Nothing else changed.
 
 type Box = { x: number; y: number; w: number; h: number }
 type Drawable = HTMLImageElement | HTMLCanvasElement | HTMLVideoElement
@@ -611,6 +614,22 @@ export type DomSnapshotOptions = {
 }
 
 /**
+ * (Graphisual fork) Paints `element` and everything inside it into `ctx` and returns true, or returns
+ * false to leave it to the snapshot. `origin` is the viewport point on the context's origin, `region`
+ * the part of the viewport the walk visits, `opacity` the element's own.
+ */
+export type ElementPainter = (
+  element: Element,
+  ctx: CanvasRenderingContext2D,
+  at: { origin: { left: number; top: number }; region?: { left: number; top: number; right: number; bottom: number }; opacity: number },
+) => boolean
+let elementPainter: ElementPainter | null = null
+/** (Graphisual fork) The painter asked first about every element the snapshot paints; null for none. */
+export function setElementPainter(painter: ElementPainter | null) {
+  elementPainter = painter
+}
+
+/**
  * Paints `root` and everything inside it into `ctx`. The context must already be
  * scaled so that one unit is one CSS px. Boxes that clip their overflow clip their
  * children; fixed and sticky elements are painted last, on top.
@@ -825,6 +844,8 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
         ctx.restore()
       })
     }
+    // (Graphisual fork) An element its owner paints (see `setElementPainter`).
+    if (elementPainter?.(element, ctx, { origin, region, opacity })) return
     if (element instanceof SVGSVGElement) {
       drawSvg(ctx, element, style.color, box, onStale, cacheKey)
       return

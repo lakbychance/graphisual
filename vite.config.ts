@@ -6,26 +6,30 @@ import { reactScanPlugin, pwaPlugin, bundleAnalyzerPlugin, prerenderPlugin, anal
 import { AUTHOR_NAME, SITE_NAME, TWITTER_HANDLE } from "./src/utils/constants";
 
 /**
- * The rework lab (`/rework-lab`, `src/lab/`) is a design surface for reviewing the run UI. It exists
- * on the dev server and on Vercel preview deploys only. `__REWORK_LAB__` is a build-time constant:
- * a production build (Vercel production, or a plain local `pnpm build`) compiles it to `false`, so
- * the route and every line of lab code are dropped. Vercel sets `VERCEL_ENV=preview` on preview builds.
+ * The labs are design surfaces: the rework lab (`/rework-lab`, `src/lab/`) for reviewing the run UI,
+ * the glass lab (`/liquid-lab`, `src/liquid-lab/`) for judging the Liquid glass. They exist on the dev
+ * server and on Vercel preview deploys only. `__REWORK_LAB__` and `__LIQUID_LAB__` are build-time
+ * constants: a production build (Vercel production, or a plain local `pnpm build`) compiles them to
+ * `false`, so the routes and every line of lab code are dropped. Vercel sets `VERCEL_ENV=preview` on
+ * preview builds.
  */
-const reworkLab = (command: "build" | "serve") => command === "serve" || process.env.VERCEL_ENV === "preview";
+const labs = (command: "build" | "serve") => command === "serve" || process.env.VERCEL_ENV === "preview";
 
 /**
- * On builds that include the lab, a copy of the app's page at `rework-lab.html`, so `/rework-lab`
- * loads the app on a static host (Vercel's `cleanUrls`) and the app opens the lab from the path.
+ * On builds that include the labs, a copy of the app's page for each (`rework-lab.html`,
+ * `liquid-lab.html`), so its path loads the app on a static host (Vercel's `cleanUrls`) and the app
+ * opens the lab from the path.
  */
-function reworkLabPage(): Plugin {
+function labPages(names: string[]): Plugin {
   return {
-    name: "rework-lab-page",
+    name: "lab-pages",
     apply: "build",
     // After Vite has written the app's page into the bundle.
     enforce: "post",
     generateBundle(_options, bundle) {
       const page = bundle["index.html"];
-      if (page?.type === "asset") this.emitFile({ type: "asset", fileName: "rework-lab.html", source: page.source });
+      if (page?.type !== "asset") return;
+      for (const name of names) this.emitFile({ type: "asset", fileName: `${name}.html`, source: page.source });
     },
   };
 }
@@ -37,7 +41,7 @@ const GA_TRACKING_ID = "G-WG1RN51DBH";
 const analyticsOn = (command: "build" | "serve") => command === "build" && process.env.VERCEL_ENV === "production";
 
 export default defineConfig(({ command }) => ({
-  define: { __REWORK_LAB__: JSON.stringify(reworkLab(command)) },
+  define: { __REWORK_LAB__: JSON.stringify(labs(command)), __LIQUID_LAB__: JSON.stringify(labs(command)) },
   plugins: [
     react({
       babel: {
@@ -68,7 +72,7 @@ export default defineConfig(({ command }) => ({
       siteName: SITE_NAME,
       twitterHandle: TWITTER_HANDLE,
     }),
-    reworkLab(command) && reworkLabPage(),
+    labs(command) && labPages(["rework-lab", "liquid-lab"]),
   ].filter(Boolean),
   resolve: {
     alias: {
