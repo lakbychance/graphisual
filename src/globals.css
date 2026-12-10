@@ -6,6 +6,8 @@
 @source not "../harness";
 @source not "../.claude";
 @source not "../CLAUDE.md";
+/* The vendored Liquid Glass kit loads only with its theme: its utility classes stay out of the app's CSS. */
+@source not "./components/liquid-glass";
 
 /* Theming engine — all tokens and theme-driven utilities. See src/theme/README.md */
 @import "./theme/tokens.css";
