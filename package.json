@@ -9,7 +9,7 @@
     "build": "tsc -b && vite build",
     "build:analyze": "ANALYZE=true pnpm build",
     "preview": "vite preview",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-page-dates.mjs",
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",

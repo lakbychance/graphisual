@@ -21,7 +21,7 @@ export const AREAS = [
   { match: [(f) => f.endsWith(".md") && !f.startsWith("src/"), "LICENSE", "harness/", ".claude/", "*.test.ts", "*.test.tsx", "src/algorithms/engine/__golden__/",
     "src/algorithms/engine/__tests__/", "vitest.config.ts", "eslint.config.js"], groups: [] },
   // The dev-only theme playground (no flow opens it); search-engine files no flow opens.
-  { match: ["src/playground/", "public/robots.txt", "public/sitemap.xml", "public/llms.txt"], groups: [] },
+  { match: ["src/playground/", "public/robots.txt", "public/llms.txt"], groups: [] },
   { match: ["src/utils/graph/tidy.ts", "src/utils/graph/tidy.worker.ts", "src/utils/graph/tidyRequest.ts"], groups: ["tidy"] },
   // The landing pages; the lab borrows their live graphs.
   { match: ["src/landing/live/"], groups: ["landing", "lab"] },

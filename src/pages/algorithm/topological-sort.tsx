@@ -3,6 +3,9 @@ import { topologicalSort as live } from "@/landing/live/configs";
 import { makeJsonLd } from "@/utils/make-json-ld";
 import { BASE_URL, OG_IMAGE } from "@/utils/constants";
 
+// The last significant change to this page: its sitemap date and dateModified. Bump it when you change the page.
+const dateModified = "2026-12-03";
+
 const title = "Topological Sort Visualizer — Kahn's Algorithm | Graphisual";
 const description = "Visualize topological sort with Kahn's algorithm step by step. Draw a directed graph and watch each node join the order once nothing left points into it.";
 
@@ -19,6 +22,7 @@ export const meta = {
   ogDescription: "Visualize topological sort with Kahn's algorithm. Watch each node join the order once nothing left points into it.",
   canonical: `${BASE_URL}/algorithm/topological-sort`,
   ogImage: OG_IMAGE,
+  dateModified,
   jsonLd: makeJsonLd({
     name: "Topological Sort Visualizer",
     title,
@@ -28,6 +32,7 @@ export const meta = {
     aboutDescription: "An order of the nodes of a directed acyclic graph in which, for every directed edge u → v, u comes before v.",
     sameAs: "https://en.wikipedia.org/wiki/Topological_sorting",
     datePublished: "2026-12-03",
+    dateModified,
     faq,
   }),
 };

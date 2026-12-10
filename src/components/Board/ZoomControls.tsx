@@ -12,6 +12,7 @@ interface ZoomControlsProps {
 
 export const ZoomControls = ({ onZoomIn, onZoomOut, onZoomReset }: ZoomControlsProps) => {
   const zoom = useGraphStore((state) => state.viewport.zoom);
+  const percent = `${Math.round(zoom * 100)}%`;
 
   return (
     <>
@@ -19,8 +20,8 @@ export const ZoomControls = ({ onZoomIn, onZoomOut, onZoomReset }: ZoomControlsP
         <ZoomOut aria-hidden="true" />
       </IconAction>
       <Tooltip>
-        <TooltipTrigger render={<ToolbarButton size="icon-sm" className="min-w-11 gs-value text-xs" aria-label="Reset zoom" onClick={onZoomReset} />}>
-          {Math.round(zoom * 100)}%
+        <TooltipTrigger render={<ToolbarButton size="icon-sm" className="min-w-11 gs-value text-xs" aria-label={`Reset zoom, ${percent}`} onClick={onZoomReset} />}>
+          {percent}
         </TooltipTrigger>
         <TooltipContent side="top">Reset zoom</TooltipContent>
       </Tooltip>

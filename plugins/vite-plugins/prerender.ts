@@ -7,6 +7,7 @@ import { z } from "zod";
 import fs from "fs";
 import path from "path";
 import { analyticsHtml } from "./analytics";
+import { appPageEntry, sitemapXml, type SitemapEntry } from "./sitemap";
 
 const pageMetaSchema = z.object({
   title: z.string().min(1),
@@ -14,6 +15,8 @@ const pageMetaSchema = z.object({
   ogDescription: z.string().min(1),
   canonical: z.string().url(),
   ogImage: z.string().url(),
+  /** The last significant change to the page (YYYY-MM-DD): its sitemap date. */
+  dateModified: z.iso.date(),
   jsonLd: z.record(z.string(), z.unknown()),
 });
 
@@ -44,6 +47,8 @@ const prerenderOptionsSchema = z.object({
    * Without this the pages are static HTML styled by the app's own CSS.
    */
   client: z.object({ entry: z.string(), styles: z.array(z.string()).optional() }).optional(),
+  /** Write `sitemap.xml`: the app page (`index.html`) and every prerendered page, with their declared dates. */
+  sitemap: z.boolean().optional(),
 });
 
 type PrerenderOptions = z.infer<typeof prerenderOptionsSchema>;
@@ -213,6 +218,7 @@ export function prerenderPlugin(options: PrerenderOptions = {}): Plugin {
       const beasties = new Beasties({ path: outDir, inlineFonts: true });
 
       let count = 0;
+      const sitemap: SitemapEntry[] = [];
 
       for (const key of Object.keys(input)) {
         const bundlePath = path.resolve(ssrOutDir, `${key}.js`);
@@ -243,6 +249,7 @@ export function prerenderPlugin(options: PrerenderOptions = {}): Plugin {
           fs.mkdirSync(path.dirname(htmlPath), { recursive: true });
           fs.writeFileSync(htmlPath, optimizedHtml, "utf-8");
           count++;
+          sitemap.push({ loc: page.meta.canonical, lastmod: page.meta.dateModified });
           console.log(`[prerender] Generated /${key}`);
         } catch (err) {
           console.error(`[prerender] Failed to render ${key}:`, err);
@@ -253,6 +260,13 @@ export function prerenderPlugin(options: PrerenderOptions = {}): Plugin {
 
       if (count > 0) {
         console.log(`[prerender] Done — ${count} pages generated.`);
+      }
+
+      if (parsedOptions.sitemap) {
+        const app = appPageEntry(fs.readFileSync(path.resolve(outDir, "index.html"), "utf-8"));
+        sitemap.sort((a, b) => a.loc.localeCompare(b.loc));
+        fs.writeFileSync(path.resolve(outDir, "sitemap.xml"), sitemapXml([app, ...sitemap]), "utf-8");
+        console.log(`[prerender] Wrote sitemap.xml (${sitemap.length + 1} pages).`);
       }
     },
   };

@@ -9,6 +9,8 @@ export function makeJsonLd(opts: {
   aboutDescription: string;
   sameAs: string;
   datePublished: string;
+  /** The last significant change to the page (also its sitemap date). */
+  dateModified: string;
   faq: { question: string; answer: string }[];
 }): Record<string, unknown> {
   return {
@@ -27,6 +29,7 @@ export function makeJsonLd(opts: {
           "url": AUTHOR_URL,
         },
         "datePublished": opts.datePublished,
+        "dateModified": opts.dateModified,
         "publisher": {
           "@type": "Organization",
           "name": SITE_NAME,

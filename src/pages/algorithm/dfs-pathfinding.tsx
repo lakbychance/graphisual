@@ -3,12 +3,16 @@ import { dfsPathfinding as live } from "@/landing/live/configs";
 import { makeJsonLd } from "@/utils/make-json-ld";
 import { BASE_URL, OG_IMAGE } from "@/utils/constants";
 
+// The last significant change to this page: its sitemap date and dateModified. Bump it when you change the page.
+const dateModified = "2026-12-03";
+
 export const meta = {
   title: "DFS Pathfinding Visualizer | Graphisual",
   description: "Visualize DFS pathfinding as it uses a stack to search for a path between two nodes. Select source and destination, then watch DFS navigate through the graph.",
   ogDescription: "Visualize DFS pathfinding as it searches for a path between two nodes by exploring deeply along each branch.",
   canonical: `${BASE_URL}/algorithm/dfs-pathfinding`,
   ogImage: OG_IMAGE,
+  dateModified,
   jsonLd: makeJsonLd({
     name: "DFS Pathfinding Visualizer",
     title: "DFS Pathfinding Visualizer | Graphisual",
@@ -18,6 +22,7 @@ export const meta = {
     aboutDescription: "Using Depth-First Search to find a path between two nodes by exploring as far as possible along each branch before backtracking.",
     sameAs: "https://en.wikipedia.org/wiki/Depth-first_search#Applications",
     datePublished: "2026-02-15",
+    dateModified,
     faq: [
       { question: "Does DFS find the shortest path?", answer: "No. DFS finds a path between two nodes but not necessarily the shortest one. It explores deeply along each branch, so it may discover a longer path first. For the shortest path in unweighted graphs, use BFS instead." },
       { question: "When should I use DFS pathfinding over BFS?", answer: "Use DFS pathfinding when you only need to know if a path exists (not the shortest), or when the graph is deep and narrow, where DFS can reach a far destination sooner. It doesn't save memory in general: its stack, like BFS's queue, can hold up to one entry per node." },

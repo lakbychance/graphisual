@@ -3,12 +3,16 @@ import { bfs as live } from "@/landing/live/configs";
 import { makeJsonLd } from "@/utils/make-json-ld";
 import { BASE_URL, OG_IMAGE } from "@/utils/constants";
 
+// The last significant change to this page: its sitemap date and dateModified. Bump it when you change the page.
+const dateModified = "2026-12-03";
+
 export const meta = {
   title: "BFS Visualizer – Interactive Breadth-First Search | Graphisual",
   description: "Free interactive BFS visualizer. Build your own graph, set a start node, and watch Breadth-First Search explore every level — no signup needed.",
   ogDescription: "Free interactive BFS visualizer. Build your own graph and watch Breadth-First Search explore nodes level by level — no signup needed.",
   canonical: `${BASE_URL}/algorithm/bfs`,
   ogImage: OG_IMAGE,
+  dateModified,
   jsonLd: makeJsonLd({
     name: "BFS Visualizer",
     title: "BFS Visualizer – Interactive Breadth-First Search | Graphisual",
@@ -18,6 +22,7 @@ export const meta = {
     aboutDescription: "A graph traversal algorithm that explores all neighbors of a node before moving to the next level, visiting nodes in order of distance from the source.",
     sameAs: "https://en.wikipedia.org/wiki/Breadth-first_search",
     datePublished: "2026-02-15",
+    dateModified,
     faq: [
       { question: "What is Breadth-First Search?", answer: "Breadth-First Search (BFS) is a graph traversal algorithm that explores all neighbors of a node before moving to the next level. It uses a FIFO queue to visit nodes in order of their distance from the source, guaranteeing level-by-level exploration." },
       { question: "What is the time complexity of BFS?", answer: "BFS runs in O(V + E) time, where V is the number of vertices and E is the number of edges. Each vertex joins the queue at most once, and each edge is checked once from each end it leaves from: once for a one-way edge, twice for a two-way edge." },

@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
-import { reactScanPlugin, jsonldPlugin, pwaPlugin, bundleAnalyzerPlugin, prerenderPlugin, analyticsPlugin } from "./plugins/vite-plugins";
+import { reactScanPlugin, pwaPlugin, bundleAnalyzerPlugin, prerenderPlugin, analyticsPlugin } from "./plugins/vite-plugins";
 import { AUTHOR_NAME, SITE_NAME, TWITTER_HANDLE } from "./src/utils/constants";
 
 /**
@@ -46,7 +46,6 @@ export default defineConfig(({ command }) => ({
     }),
     tailwindcss(),
     reactScanPlugin(),
-    jsonldPlugin(),
     analyticsOn(command) && analyticsPlugin({ gaTrackingId: GA_TRACKING_ID }),
     pwaPlugin(),
     bundleAnalyzerPlugin(),
@@ -58,6 +57,8 @@ export default defineConfig(({ command }) => ({
       ],
       // The algorithm pages are hydrated, and load only their own stylesheet.
       client: { entry: "src/landing/client.tsx", styles: ["src/landing/landing.css"] },
+      // sitemap.xml from each page's declared date (and index.html's JSON-LD dateModified for the app page).
+      sitemap: true,
       favicons: [
         { rel: "icon", href: "/favicon.png", type: "image/png" },
         { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
