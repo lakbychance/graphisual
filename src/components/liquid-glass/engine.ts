@@ -15,9 +15,23 @@
 //
 // COPY THIS FILE VERBATIM. Do not rewrite or "simplify" the shader: the look comes
 // from the exact constants below. MIT — https://github.com/bilalgursen/liquid-glass
+// Graphisual fork of bd3f621 (each change is marked "(Graphisual fork)"; no constant changed):
+// - Clear glass may read a picture of the page that its owner keeps for all of it
+//   (`refraction.picture`, `SharedPicture`), uploaded once per version and shared, in place of
+//   painting its own; the shader's backdrop reads its part of it (`uBackBox`); `forget` lets go of
+//   such a picture's texture.
+// - Every visible glass's host (and canvas) is measured once a frame, before the engine writes to
+//   the page (`snap`), and read from there (`rectOf`, `glassIn`). This changes existing code: the
+//   pull (`restOf`, `stepPull`) measures through it instead of reading the host each time.
+// - The window's size is read only for a radial bend (`uRadial`), no longer on every draw.
 
 export type Rgb = [number, number, number]
 export type Rgba = [number, number, number, number]
+/** (Graphisual fork) A picture of the page that glass reads in place of its own (`refraction.picture`). */
+export type SharedPicture = { canvas: HTMLCanvasElement; version: number; scale: number; x: number; y: number }
+
+/** (Graphisual fork) Other glass in a glass's picture (`GlassEngine.glassIn`): its host, its canvas and where that is (CSS px of the viewport). */
+export type GlassIn = { host: Element; canvas: HTMLCanvasElement; left: number; top: number; width: number; height: number }
 
 /** One frame of one glass shape. Lengths in CSS px; origin = the canvas's top-left. */
 export type GlassLens = {
@@ -144,6 +158,15 @@ export type GlassLens = {
      * uploads its whole picture as before.
      */
     part?: boolean
+    /**
+     * (Graphisual fork) A picture of the page shared by every glass over it, in place of `paint`:
+     * `dpr` is the scale the canvas is drawn at. Return the picture (`scale` texels per CSS px)
+     * and where the canvas's top-left lies in it (`x`, `y`, CSS px), or null to paint as before.
+     * It is uploaded once for each `version`, whichever glass asks first, and the glass reads it
+     * where it lies: glass that moves or grows over a still page uploads nothing. Not with `part`
+     * or a frost read at a smaller size (BACK_SKIP).
+     */
+    picture?: (dpr: number) => SharedPicture | null
   }
   /**
    * What the rim mirrors, while the glass is clear: the page around it (see MIRROR). `paint` draws it into a context
@@ -295,6 +318,22 @@ export type GlassEngine = {
   lit: (view: GlassView) => boolean
   /** Any CSS colour (oklch, var(), color-mix…) → 0..1 RGBA. */
   resolveColor: (css: string) => Rgba
+  /**
+   * (Graphisual fork) A glass's host on screen (its `getBoundingClientRect()`). During a frame it is
+   * measured once, before the engine writes anything to the page, and moved and scaled by what the
+   * engine itself writes to it on that frame (a pull, a swell): reading the page after writing to it
+   * would make the browser work out its styles and layout again, there and then, glass after glass.
+   */
+  rectOf: (view: GlassView) => DOMRect
+  /**
+   * (Graphisual fork) The other glass whose canvas lies in `box` (CSS px of the viewport) and that
+   * `view` has not melted into (`near`): what a picture of the page taken for it would hold of other
+   * glass (each glass leaves out only itself and what it melts into). With where each canvas is on
+   * this frame, measured with the hosts (see `rectOf`): it forces no layout.
+   */
+  glassIn: (view: GlassView, box: { left: number; top: number; width: number; height: number }) => GlassIn[]
+  /** (Graphisual fork) Lets go of the texture of a shared picture (`refraction.picture`) whose canvas is no longer used. */
+  forget: (canvas: HTMLCanvasElement) => void
 }
 
 /** Damped spring. `omega` = speed (rad/s), `zeta` = damping ratio (< 1 bounces). Returns true while moving. */
@@ -943,6 +982,9 @@ uniform vec4 uFrostPass;
 // How many halvings smaller the picture of the page was painted (BACK_SKIP in the engine): its
 // mip levels are read that many lower.
 uniform float uBackSkip;
+// (Graphisual fork) Where the canvas lies in uBack: a picture of its own is (0, 0, 1, 1); a shared
+// picture of the page (refraction.picture) holds it at xy, zw of its size.
+uniform vec4 uBackBox;
 uniform float uCssPx;
 uniform sampler2D uAround;
 uniform vec4 uAroundBox;
@@ -974,7 +1016,7 @@ vec2 toUv(vec2 d) {
   return clamp(vec2(q.x / uSize.x, 1.0 - q.y / uSize.y), vec2(0.0005), vec2(0.9995));
 }
 vec3 backdrop(vec2 st, float lod) {
-  vec4 c = textureLod(uBack, st, max(lod - uBackSkip, 0.0));
+  vec4 c = textureLod(uBack, uBackBox.xy + st * uBackBox.zw, max(lod - uBackSkip, 0.0));
   return c.rgb + (1.0 - c.a) * uSurface;
 }
 // What surrounds the glass (GlassLens.reflection), at a point of the canvas in design units and
@@ -1756,9 +1798,14 @@ function createEngine(): GlassEngine | null {
     const soft = Math.max(0, r.blur ?? 0) * Math.min(1, Math.max(0.05, m.tune?.frostEdge ?? 1)) * dpr
     return soft > 0 ? clamp(Math.floor(Math.log2(soft * 0.8) - 0.5), 0, BACK_SKIP.most) : 0
   }
-  /** `held`: what of the page's picture its texture holds (refraction.part), null = all of it. */
-  type Painted = { back: Picture; front: Picture; w: number; h: number; skip: number; at: number; held: Part | null }
+  /**
+   * `held`: what of the page's picture its texture holds (refraction.part), null = all of it.
+   * `shared`: the shared picture of the page it was last drawn with, and its version (refraction.picture).
+   */
+  type Painted = { back: Picture; front: Picture; w: number; h: number; skip: number; at: number; held: Part | null; shared: HTMLCanvasElement | null; version: number }
   const painted = new Map<GlassView, Painted>()
+  /** (Graphisual fork) The shared pictures of the page on the GPU, and the version each holds. */
+  const sharedPictures = new Map<HTMLCanvasElement, { pic: Picture; version: number }>()
   // A third, small one for what surrounds a lens (its reflection), and each view's own texture of it:
   // where the picture was taken (the canvas's box then, CSS px) and how far past it it reaches.
   const around = layer()
@@ -2062,16 +2109,69 @@ function createEngine(): GlassEngine | null {
     /** What the engine last wrote on the host. */
     moved: string
     scaled: string
+    /** (Graphisual fork) The same as numbers: the pull's translate (px) and the host's scale each way. */
+    applied: Applied
+  }
+  type Applied = { tx: number; ty: number; kx: number; ky: number }
+  const UNMOVED: Applied = { tx: 0, ty: 0, kx: 1, ky: 1 }
+  /**
+   * (Graphisual fork) Each visible glass's host as measured at the start of the frame, before the
+   * engine wrote anything (see `rectOf`): its box on screen, its layout size and what the engine
+   * had written on it then. Empty between frames.
+   */
+  type Snap = { rect: DOMRect; w: number; h: number; at: Applied; canvas: DOMRect | null }
+  const snaps = new Map<GlassView, Snap>()
+  const snap = () => {
+    for (const v of views) {
+      const host = hostOf(v)
+      if (!v.visible || !host) continue
+      const canvas = v.canvas.isConnected && v.canvas.width && v.canvas.height ? v.canvas.getBoundingClientRect() : null
+      snaps.set(v, { rect: host.getBoundingClientRect(), w: host.offsetWidth, h: host.offsetHeight, at: pulls.get(v)?.applied ?? UNMOVED, canvas })
+    }
+  }
+  const rectOf = (v: GlassView): DOMRect => {
+    const s = snaps.get(v)
+    if (!s) return hostOf(v)?.getBoundingClientRect() ?? new DOMRect()
+    const a = pulls.get(v)?.applied ?? UNMOVED
+    const was = s.at
+    if (a.tx === was.tx && a.ty === was.ty && a.kx === was.kx && a.ky === was.ky) return s.rect
+    // The host is scaled about its centre (it has no transform origin of its own), and moved by
+    // the pull: its centre moves with the pull alone, times what its ancestors scale it by.
+    const r = s.rect
+    const outer = r.width / Math.max(s.w * was.kx, 1e-6)
+    const width = (r.width * a.kx) / was.kx
+    const height = (r.height * a.ky) / was.ky
+    const cx = r.left + r.width / 2 + (a.tx - was.tx) * outer
+    const cy = r.top + r.height / 2 + (a.ty - was.ty) * outer
+    return new DOMRect(cx - width / 2, cy - height / 2, width, height)
+  }
+  const glassIn = (v: GlassView, box: { left: number; top: number; width: number; height: number }) => {
+    const found: GlassIn[] = []
+    const own = hostOf(v)
+    for (const o of views) {
+      if (o === v || !o.visible) continue
+      const host = hostOf(o)
+      const s = snaps.get(o)
+      // (Glass inside this one's host is left out with it, as a walk of the page leaves it.)
+      if (!host || !s?.canvas || v.near?.includes(host) || own?.contains(host) || host.closest('[data-glass-skip]')) continue
+      // Its canvas rides with its host: moved as far as the host's centre has on this frame.
+      const now = rectOf(o)
+      const c = s.canvas
+      const left = c.left + now.left + now.width / 2 - (s.rect.left + s.rect.width / 2)
+      const top = c.top + now.top + now.height / 2 - (s.rect.top + s.rect.height / 2)
+      if (left + c.width > box.left && left < box.left + box.width && top + c.height > box.top && top < box.top + box.height) found.push({ host, canvas: o.canvas, left, top, width: c.width, height: c.height })
+    }
+    return found
   }
   const pulls = new Map<GlassView, Pulled>()
   const pulledOf = (v: GlassView) => {
     let p = pulls.get(v)
-    if (!p) pulls.set(v, (p = { x: { x: 0, v: 0 }, y: { x: 0, v: 0 }, by: null, driftX: 0, driftY: 0, own: null, moved: '', scaled: '' }))
+    if (!p) pulls.set(v, (p = { x: { x: 0, v: 0 }, y: { x: 0, v: 0 }, by: null, driftX: 0, driftY: 0, own: null, moved: '', scaled: '', applied: UNMOVED }))
     return p
   }
   /** The centre of the glass on screen where it rests, without the pull. */
-  const restOf = (host: HTMLElement, p: Pulled) => {
-    const r = host.getBoundingClientRect()
+  const restOf = (host: HTMLElement, p: Pulled, v?: GlassView) => {
+    const r = v ? rectOf(v) : host.getBoundingClientRect()
     return { x: r.left + r.width / 2 - p.x.x, y: r.top + r.height / 2 - p.y.x }
   }
   const letGo = (v: GlassView, p: Pulled) => {
@@ -2092,15 +2192,17 @@ function createEngine(): GlassEngine | null {
     if (still) {
       s.x.x = s.x.v = s.y.x = s.y.v = s.driftX = s.driftY = 0
     } else if (s.by || s.x.x !== 0 || s.y.x !== 0 || s.x.v !== 0 || s.y.v !== 0 || s.driftX !== 0 || s.driftY !== 0) {
-      const w = Math.max(host.offsetWidth, 1)
-      const h = Math.max(host.offsetHeight, 1)
+      // (Its size as measured at the start of the frame: see `rectOf`.)
+      const measured = snaps.get(v)
+      const w = Math.max(measured?.w ?? host.offsetWidth, 1)
+      const h = Math.max(measured?.h ?? host.offsetHeight, 1)
       const size = Math.max(w, h)
       const small = size <= PULL.smallUntil
       let tx = 0
       let ty = 0
       const by = s.by
       if (by) {
-        const at = restOf(host, s)
+        const at = restOf(host, s, v)
         // Small glass: how far the pointer has gone since the press. Larger: how far past the edge it is.
         const dx = small ? by.nowX - by.x - (at.x - by.cx) : by.nowX - clamp(by.nowX, at.x - w / 2, at.x + w / 2)
         const dy = small ? by.nowY - by.y - (at.y - by.cy) : by.nowY - clamp(by.nowY, at.y - h / 2, at.y + h / 2)
@@ -2140,6 +2242,13 @@ function createEngine(): GlassEngine | null {
     if (moved !== s.moved || scaled !== s.scaled) moving = true
     if (moved !== s.moved) host.style.translate = s.moved = moved
     if (scaled !== s.scaled) host.style.scale = s.scaled = scaled
+    // (As the strings have them, to the digit.)
+    const tx = on ? Number(s.x.x.toFixed(3)) : 0
+    const ty = on ? Number(s.y.x.toFixed(3)) : 0
+    const kx = even ? (grow === 1 ? 1 : Number(grow.toFixed(4))) : Number((grow * sx).toFixed(5))
+    const ky = even ? (grow === 1 ? 1 : Number(grow.toFixed(4))) : Number((grow * sy).toFixed(5))
+    const was = s.applied
+    if (was.tx !== tx || was.ty !== ty || was.kx !== kx || was.ky !== ky) s.applied = { tx, ty, kx, ky }
     const at = v.pulled ?? (v.pulled = { x: 0, y: 0, sx: 1, sy: 1 })
     at.x = on ? s.x.x : 0
     at.y = on ? s.y.x : 0
@@ -2450,9 +2559,26 @@ function createEngine(): GlassEngine | null {
     const skip = backSkipOf(m, dpr)
     /** What of the page's picture the glass reads (`refraction.part`): null = all of it. */
     const part = r?.part ? partOf(v, m, dpr, devW, devH, skip) : null
+    // (Graphisual fork) A shared picture of the page (refraction.picture): nothing is painted for this glass.
+    const pic = r?.picture && !skip && !r.part ? r.picture(dpr) : null
+    /** Where the canvas lies in the texture the glass reads (uBackBox). */
+    let backBox: [number, number, number, number] = [0, 0, 1, 1]
     if (r) {
       p = painted.get(v)
-      if (!p) painted.set(v, (p = { back: { tex: null, w: 0, h: 0 }, front: { tex: null, w: 0, h: 0 }, w: 0, h: 0, skip: 0, at: 0, held: null }))
+      if (!p) painted.set(v, (p = { back: { tex: null, w: 0, h: 0 }, front: { tex: null, w: 0, h: 0 }, w: 0, h: 0, skip: 0, at: 0, held: null, shared: null, version: 0 }))
+    }
+    if (r && p && pic) {
+      fresh = p.shared === pic.canvas && p.version === pic.version
+      p.shared = pic.canvas
+      p.version = pic.version
+      // (Its own layers are painted afresh if it ever paints them again.)
+      p.w = 0
+      const pw = Math.max(1, pic.canvas.width)
+      const ph = Math.max(1, pic.canvas.height)
+      // Canvas uv (flipped: its top row at v = 1) to the picture's: device px of the canvas are 1 / dpr CSS px.
+      backBox = [(pic.x * pic.scale) / pw, 1 - ((pic.y + devH / dpr) * pic.scale) / ph, (devW * pic.scale) / dpr / pw, (devH * pic.scale) / dpr / ph]
+    } else if (r && p) {
+      p.shared = null
       const now = performance.now()
       const sized = p.w === devW && p.h === devH && p.skip === skip
       // (A texture that holds only a part of the picture is painted again once the glass reads past it.)
@@ -2485,6 +2611,7 @@ function createEngine(): GlassEngine | null {
       }
     }
     sent.length = names.length = sizes.length = 0
+    set('uBackBox', ...backBox)
     // The surroundings, for the reflection. The picture is taken when it is first needed, and
     // again when sizes and colours are re-read or the canvas changes size, AROUND_EVERY apart at
     // most (a change that comes sooner waits its turn). A scroll takes none: what surrounds the
@@ -2571,7 +2698,9 @@ function createEngine(): GlassEngine | null {
     set('uFrostMix', clamp(r?.blurMix ?? 1))
     // Radial bend: a share of the viewport per axis, as the SVG card's map was.
     const radial = Math.max(0, r?.radial ?? 0)
-    set('uRadial', (radial * window.innerWidth) / unit, (radial * window.innerHeight) / unit)
+    // (Graphisual fork) The window's size is read only for a radial bend: read on every frame, after the
+    // engine has written to the page, it made the browser work out the page's styles again.
+    set('uRadial', radial ? (radial * window.innerWidth) / unit : 0, radial ? (radial * window.innerHeight) / unit : 0)
     // Bezel bend: the bevel's width and the pull at the edge, in design units.
     const bezel = r?.bezel && r.bezel.depth > 0 ? r.bezel : undefined
     set('uBezel', bezel ? bezel.depth / unit : 0, bezel ? bezel.bend / unit : 0, bezel ? clamp(bezel.zoom ?? 1, 0.25, 8) : 1, bezel ? Math.max(0, bezel.split ?? 0) : 0)
@@ -2715,7 +2844,15 @@ function createEngine(): GlassEngine | null {
     // What lies beneath, what rides on top and what surrounds the glass: the pictures taken on
     // this frame are uploaded, the others are the ones this view already has.
     gl.activeTexture(gl.TEXTURE0)
-    if (p && layers) p.held = upload(p.back, layers.back.canvas, true, part)
+    if (pic) {
+      // (Graphisual fork) The shared picture, uploaded once for each of its versions.
+      let s = sharedPictures.get(pic.canvas)
+      if (!s) sharedPictures.set(pic.canvas, (s = { pic: { tex: null, w: 0, h: 0 }, version: -1 }))
+      if (s.version !== pic.version) {
+        upload(s.pic, pic.canvas, true)
+        s.version = pic.version
+      } else gl.bindTexture(gl.TEXTURE_2D, s.pic.tex)
+    } else if (p && layers) p.held = upload(p.back, layers.back.canvas, true, part)
     else gl.bindTexture(gl.TEXTURE_2D, p?.back.tex ?? blank.back)
     gl.activeTexture(gl.TEXTURE1)
     if (p && layers?.front && fronted) upload(p.front, layers.front.canvas, false)
@@ -2811,6 +2948,8 @@ function createEngine(): GlassEngine | null {
     busy = ranLast || running
     // Motion from outside the engine first: the glass it moves is measured and drawn after it, on this frame.
     if (stepDrivers(dt)) running = busy = true
+    // (Graphisual fork) Every visible host measured once, before anything is written (see `rectOf`).
+    snap()
     // Buttons melt into each other (COHESION): they are drawn after the rest, once every one has
     // been measured, so each melts into the others as they are on this frame.
     const melting = COHESION.on
@@ -2862,6 +3001,7 @@ function createEngine(): GlassEngine | null {
     // A draw found the pointer on (or off) some glass: its light starts on the next frame.
     if (relit) running = true
     relit = false
+    snaps.clear()
     // Pictures of the surroundings that waited while something moved or was lit (or were taken
     // then, having waited as long as they may) are taken once all is still, at once: the glass
     // that takes one is drawn again on the next frame.
@@ -3175,6 +3315,14 @@ function createEngine(): GlassEngine | null {
       else flash(v, undefined, undefined, how?.on ?? hostOf(v) ?? undefined, undefined, false, how?.brief)
     },
     lit: (v) => (flashes.get(v)?.glow.x ?? 0) > 0.004 || (lights.get(v)?.glow.x ?? 0) > 0.004,
+    rectOf,
+    glassIn,
+    forget: (canvas) => {
+      const s = sharedPictures.get(canvas)
+      if (!s) return
+      sharedPictures.delete(canvas)
+      gl.deleteTexture(s.pic.tex)
+    },
     drive: (step) => {
       drivers.add(step)
       if (dead) startCoast()

@@ -7,7 +7,7 @@ roll older log rows into the "Earlier" line.
 - **Size:** large. Started 2026-12-10 from origin/main @ 272af24 on branch `work/liquid-glass`.
 - **Current task:** Phase 2, Liquid tokens.
 - **Criteria:** in PLAN.md, under the task.
-- **Next step:** builder for Liquid tokens, inspector; then Glass controls; then Phones and landing pages; then the Phase 2 checkpoint.
+- **Next step:** builder for Liquid tokens (PLAN.md, Phase 2), then Glass controls, then Phones and landing pages; Phase 2 checkpoint.
 - **Pull request:** none yet.
 - **Decisions:** all in DECISIONS.md, the one list (pending entries there are the open owner
   questions); this card keeps no copy.
@@ -20,3 +20,4 @@ roll older log rows into the "Earlier" line.
 |---|---|---|---|---|
 | 2026-12-10 | Foundations | PASS (1st inspection) | 37d21d4 | rare: Tungsten playground draws a sub-pixel differently on some runs since the toolkit update (dev page only); polish: control library +5.5 KB gzip; kit styles excluded from app CSS until Liquid loads its own stylesheet; two lint rules relaxed for the kit folder only |
 | 2026-12-10 | Glass lab | PASS (2nd inspection; 1st FAIL: menus inside glass bars clipped to ovals) | 470de38 | rare: kit demo side-by-side not capturable headless; polish: lab theme menu saves a theme but shows nothing; phone frosted fallback blur 8px vs 12px; labels show through clear glass; frosted colours to become tokens; graph-only link opens empty lab |
+| 2026-12-10 | iPhone smoothness | PASS by owner (2nd inspection FAIL only on the 4 ms script target: p95 about 6 ms vs 11 at HEAD; owner tried it on the iPhone: smooth; 1st FAIL: lost glow between bars, kit fork records) | (this commit) | rare: neighbour bars painted over the shared picture, not in page order (matters only if something sits above a bar); shared picture skips the kit's pinned-element path (matters only for a scrolling page); first toolbar tap stalls ~60–200 ms while sounds set up (app-wide, not glass); polish: some forked lines lack the inline fork marker (file headers and kit README list them); ?fps readout covers part of the graph on a phone (dev only); app-wide: the board's fade-in leaves a zero blur that may cost iPhone Safari drawing work |

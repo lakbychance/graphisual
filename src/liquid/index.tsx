@@ -7,14 +7,16 @@
  * body of the kit's clear glass (its button group's model), bending the board behind it, swelling
  * under the pointer and moving on the kit's springs, with our own key caps and press physics
  * stepping aside (`liquid.css`). The board is painted into the glass by our own renderer, and the
- * glass takes a new picture of it whenever it changes (`board-backdrop.ts`).
+ * glass takes a new picture of it whenever it changes (`board-backdrop.ts`). All the glass reads
+ * one picture of the page, taken again only when something behind it changes (`page-picture.ts`).
  */
 import "./liquid.css";
 import { useEffect, type ReactNode } from "react";
 import { setElementPainter } from "@/components/liquid-glass/dom-snapshot";
-import { backdropChanged, GlassLayer } from "@/components/liquid-glass/glass-layer";
+import { backdropChanged, GlassLayer, setPagePicture } from "@/components/liquid-glass/glass-layer";
 import { GlassContext, type GlassKit } from "@/components/ui-sdk/glass";
 import { paintBoard, watchBoard } from "./board-backdrop";
+import { pagePicture, repicture, watchPage } from "./page-picture";
 
 /** A toolbar's body: clear glass, the kit's own optics, springs and pull. */
 function BarGlass() {
@@ -35,9 +37,16 @@ const LAYERS = "@layer ui-sdk, properties, theme, base, components, utilities, p
 export function LiquidGlass({ children }: { children: ReactNode }) {
   useEffect(() => {
     setElementPainter(paintBoard);
-    const stop = watchBoard(backdropChanged);
+    const unwatchPage = watchPage();
+    setPagePicture(pagePicture);
+    const stop = watchBoard(() => {
+      repicture();
+      backdropChanged();
+    });
     return () => {
       stop();
+      setPagePicture(null);
+      unwatchPage();
       setElementPainter(null);
     };
   }, []);

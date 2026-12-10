@@ -44,6 +44,11 @@ tokens.
     the bars still work with a frosted look. Side-by-side capture of a lab bar and the kit's own
     demo bar for fidelity.
 
+- **iPhone smoothness** (added 2026-12-10 after the owner found the lab laggy on an iPhone, even as
+  an optimised build: "pressing the bars" and "everything"). Find and remove what makes the glass
+  slow on iOS Safari without changing its optics.
+  - *Acceptance:* see the builder brief of 2026-12-10; the owner confirms on the iPhone.
+
 Checkpoint: the owner tries `/liquid-lab` on the preview link: "Does this feel like the real
 glass?"
 

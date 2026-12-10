@@ -2,7 +2,7 @@
  * Glass lab (`/liquid-lab`): the real board (graph, main toolbar, zoom and undo bars) with its bars
  * drawn in the Liquid Glass kit's glass, over a live, editable graph, for the owner to judge the
  * glass before it becomes the Liquid theme. Dark only, as Liquid will be: the dark theme's colours
- * stand in until Liquid has its own.
+ * stand in until Liquid has its own. `?fps` in the address shows a frame-rate readout.
  * Dev server and Vercel previews only (see `__LIQUID_LAB__` in vite.config.ts).
  */
 import { useEffect, useLayoutEffect } from "react";
@@ -13,6 +13,7 @@ import { LiquidGlass } from "@/liquid";
 import { useGraphStore } from "@/store/graphStore";
 import { invalidateCSSVarCache } from "@/theme/css-variables";
 import { createEdge } from "@/utils/graph/graphGenerator";
+import { FrameRate } from "./frame-rate";
 
 /** Nodes in the lab's graph: a phone's most. */
 const NODES = 15;
@@ -53,6 +54,9 @@ function useDarkOnly() {
   }, []);
 }
 
+/** `?fps`: the frame-rate readout, read once (the lab never changes its own address). */
+const showFrameRate = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("fps");
+
 export default function LiquidLab() {
   useDarkOnly();
   // A graph to bend, unless a link brought one.
@@ -65,6 +69,7 @@ export default function LiquidLab() {
   return (
     <LiquidGlass>
       <Board />
+      {showFrameRate && <FrameRate />}
     </LiquidGlass>
   );
 }

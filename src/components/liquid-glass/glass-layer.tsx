@@ -37,9 +37,19 @@
 // included; the glass undoes that on its canvas and draws the stretch itself, so it stays a pill
 // and bends what really lies behind it. COPY VERBATIM.
 // MIT — https://github.com/bilalgursen/liquid-glass
-// Graphisual fork of bd3f621: clear glass can be told that what lies behind it changed by itself
-// (`backdropChanged`; our graph moves, zooms and steps without the glass moving), so it takes a new
-// picture of the page on its next frame instead of polling every frame (`live`). Nothing else changed.
+// Graphisual fork of bd3f621 (each change is marked "(Graphisual fork)"; no constant changed):
+// - Clear glass can be told that what lies behind it changed by itself (`backdropChanged`; our
+//   graph moves, zooms and steps without the glass moving), so it takes a new picture of the page
+//   on its next frame instead of polling every frame (`live`).
+// - Clear glass can read one picture of the page shared by all of it (`setPagePicture`), kept by
+//   its owner, in place of taking its own on every frame it moves. That picture leaves out all
+//   glass; other glass that lies in this glass's picture (and that it has not melted into) is drawn
+//   on a copy of it as the glass's own walk of the page drew it (`withGlass`), kept as long as its
+//   own picture was kept (`read`).
+// - Changed code paths, not only hooks: the host is measured through the engine, once a frame,
+//   before anything is written to the page (`engine.rectOf` in place of `getBoundingClientRect` in
+//   the lens and both painters), and its border (`clientLeft`, `clientTop`) is read with its size
+//   on a refresh instead of on every frame (`rimLeft`, `rimTop`).
 
 import { isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 
@@ -64,6 +74,8 @@ import {
   type GlassTempo,
   type GlassView,
   type Rgb,
+  type GlassIn,
+  type SharedPicture,
   type Spring,
 } from './engine'
 
@@ -235,6 +247,30 @@ const BACKDROP_SETTLE = 150
 export function backdropChanged() {
   for (const watcher of backdropWatchers) watcher()
 }
+
+/**
+ * (Graphisual fork) A picture of the page that every clear glass reads, kept by its owner: given the
+ * part of the viewport a glass's canvas covers (CSS px) and the scale it is drawn at, it returns a
+ * picture that holds that part, or null for the glass to picture the page itself. The owner leaves
+ * all glass out of it and keeps it current (`backdropChanged` and the like).
+ */
+export type PagePicture = (box: { left: number; top: number; width: number; height: number }, dpr: number) => SharedPicture | null
+let pagePicture: PagePicture | null = null
+/** (Graphisual fork) Clear glass reads this picture of the page from its next frame on; null: each pictures the page itself. */
+export function setPagePicture(picture: PagePicture | null) {
+  pagePicture = picture
+  backdropChanged()
+}
+/** (Graphisual fork) Tells the engine that a canvas a `PagePicture` returned is no longer used: its texture is let go of. */
+export function forgetPicture(canvas: HTMLCanvasElement) {
+  getGlassEngine()?.forget(canvas)
+}
+/**
+ * (Graphisual fork) How often (ms) glass that has other glass in its picture of the page draws that
+ * glass on the shared picture again while it is drawn: as often as it pictured the page itself
+ * (REPAINT_EVERY in the engine, the 120 ms of `aged` below).
+ */
+const WITH_GLASS_EVERY = 120
 
 /** A pulse: the glass swells as if hovered and pressed for this long (seconds, unless `pulseHold` says otherwise), then lets go. */
 const PULSE = 0.16
@@ -577,6 +613,60 @@ export function GlassLayer({
     const clear = material === 'clear'
     let w = 0
     let h = 0
+    /** The host's border on the left and at the top (its `clientLeft` and `clientTop`), read with its size. */
+    let rimLeft = 0
+    let rimTop = 0
+    /**
+     * (Graphisual fork) What this glass last read (`refraction.picture`): the shared picture, or
+     * `mixed`, the shared picture with other glass drawn on it; from which shared picture, and when.
+     * It is kept while a picture this glass took itself would have been (see `picture` below).
+     */
+    const read = { from: null as SharedPicture | null, at: 0, pic: null as SharedPicture | null }
+    const mixed = { canvas: null as HTMLCanvasElement | null, ctx: null as CanvasRenderingContext2D | null, version: 0, x: 0, y: 0 }
+    /**
+     * The shared picture of the page, `base`, with the other glass in `box` drawn on it as this
+     * glass's own walk of the page drew it: its glass and what it holds, its icons in the colours they
+     * have now (waking this glass when one of those has yet to load, as that walk did).
+     */
+    const withGlass = (base: SharedPicture, box: { left: number; top: number; width: number; height: number }, others: GlassIn[]): SharedPicture => {
+      if (!mixed.canvas) {
+        mixed.canvas = document.createElement('canvas')
+        mixed.ctx = mixed.canvas.getContext('2d')
+      }
+      const c = mixed.ctx
+      if (!c) return base
+      const k = base.scale
+      // Whole device pixels of the shared picture: it is copied, not resampled.
+      const sx = Math.max(0, Math.floor(base.x * k))
+      const sy = Math.max(0, Math.floor(base.y * k))
+      const cw = Math.max(1, Math.min(Math.ceil(box.width * k) + 2, base.canvas.width - sx))
+      const ch = Math.max(1, Math.min(Math.ceil(box.height * k) + 2, base.canvas.height - sy))
+      if (mixed.canvas.width !== cw || mixed.canvas.height !== ch) {
+        mixed.canvas.width = cw
+        mixed.canvas.height = ch
+      }
+      c.setTransform(1, 0, 0, 1, 0, 0)
+      c.clearRect(0, 0, cw, ch)
+      c.drawImage(base.canvas, sx, sy, cw, ch, 0, 0, cw, ch)
+      // From here on in CSS px of the viewport.
+      c.setTransform(k, 0, 0, k, (base.x - box.left) * k - sx, (base.y - box.top) * k - sy)
+      const region = { left: box.left, top: box.top, right: box.left + box.width, bottom: box.top + box.height }
+      for (const g of others)
+        drawDom(c, g.host, {
+          origin: { left: 0, top: 0 },
+          region,
+          skip: (el) => el.hasAttribute('data-glass-skip') || !!view.near?.includes(el),
+          onStale: () => {
+            read.at = 0
+            view.dirty = true
+            engine.wake()
+          },
+        })
+      mixed.version++
+      mixed.x = base.x - sx / k
+      mixed.y = base.y - sy / k
+      return { canvas: mixed.canvas, version: mixed.version, scale: base.scale, x: mixed.x, y: mixed.y }
+    }
     let hasDroplet = false
     /** The host's own corner radius in px; null = a pill. */
     let corner: number | null = null
@@ -763,6 +853,10 @@ export function GlassLayer({
         if (refresh) {
           w = host.offsetWidth
           h = host.offsetHeight
+          // (Graphisual fork) Its border, read with its size: read on every frame, after the engine
+          // has written to the page, it made the browser work out its styles and layout again.
+          rimLeft = host.clientLeft
+          rimTop = host.clientTop
           // The glass takes the host's corners (`rounded-lg`); round enough is a pill.
           const style = getComputedStyle(host)
           const pxOf = (rounding: string) => (rounding.endsWith('%') ? (Math.min(w, h) * parseFloat(rounding)) / 100 : parseFloat(rounding) || 0)
@@ -906,7 +1000,7 @@ export function GlassLayer({
           canvas.style.transformOrigin = unstretchedAt = origin
           canvas.style.scale = unstretched = undo
         }
-        const rect = host.getBoundingClientRect()
+        const rect = engine.rectOf(view)
         const pc = clamp(press.x)
         const unit = sh / DESIGN_HEIGHT
         const bevel = lerp(DESIGN_HEIGHT * 0.42, 62, pc)
@@ -938,8 +1032,8 @@ export function GlassLayer({
             })
         return {
           // The canvas is placed against the padding box; the glass is measured on the border box.
-          left: -padX - host.clientLeft,
-          top: -padTop - host.clientTop,
+          left: -padX - rimLeft,
+          top: -padTop - rimTop,
           width: w + 2 * padX + spare,
           height: h + padTop + padBottom,
           unit,
@@ -995,7 +1089,7 @@ export function GlassLayer({
             height: sh,
             live,
             paint: (around, reach) => {
-              const r = host.getBoundingClientRect()
+              const r = engine.rectOf(view)
               const box = { left: r.left + (r.width - w) / 2 - padX, top: r.top + (r.height - h) / 2 - padTop, width: w + 2 * padX + spare, height: h + padTop + padBottom }
               drawAround(around, (backdrop ? host.closest(backdrop) : null) ?? document.body, box, reach, {
                 skip: (el) => el === host || el.hasAttribute('data-glass-skip') || (!!except && el.matches(except)),
@@ -1013,7 +1107,7 @@ export function GlassLayer({
                   back.fillStyle = fill
                   back.fillRect(-padX, -padTop, w + 2 * padX + spare, h + padTop + padBottom)
                   const root = (backdrop ? host.closest(backdrop) : null) ?? document.body
-                  const r = host.getBoundingClientRect()
+                  const r = engine.rectOf(view)
                   const lx = r.left + (r.width - w) / 2
                   const ly = r.top + (r.height - h) / 2
                   const target = back.canvas
@@ -1161,6 +1255,40 @@ export function GlassLayer({
                   if (kept && shifted) movedAt = now
                   return again || recoloured || shifted
                 },
+                // (Graphisual fork) The shared picture of the page, where the canvas lies on it: for
+                // glass that reads the page as it is behind it (no `backdrop`, `except`, `live` or room).
+                picture:
+                  pagePicture && !backdrop && !except && !live && !roomX && !roomY
+                    ? (dpr: number) => {
+                        const left = rect.left + (rect.width - w) / 2 - padX
+                        const top = rect.top + (rect.height - h) / 2 - padTop
+                        const box = { left, top, width: w + 2 * padX + spare, height: h + padTop + padBottom }
+                        const base = pagePicture?.(box, dpr) ?? null
+                        if (!base) return null
+                        // What it read last is kept as its own picture was (REPAINT_EVERY, and `moved`
+                        // and `again` in the painter above): the page's picture and its place on it
+                        // unchanged, for WITH_GLASS_EVERY.
+                        const now = performance.now()
+                        const was = read.from
+                        if (
+                          read.pic &&
+                          was &&
+                          now - read.at < WITH_GLASS_EVERY &&
+                          was.canvas === base.canvas &&
+                          was.version === base.version &&
+                          Math.round(was.x * 2) === Math.round(base.x * 2) &&
+                          Math.round(was.y * 2) === Math.round(base.y * 2)
+                        )
+                          return read.pic
+                        // The shared picture leaves out all glass; this glass's own left out only itself
+                        // and the glass it melts into: other glass in it is drawn on it.
+                        const others = engine.glassIn(view, box)
+                        read.from = base
+                        read.at = now
+                        read.pic = others.length ? withGlass(base, box, others) : base
+                        return read.pic
+                      }
+                    : undefined,
                 refract: lerp(44, 37, pc) * Math.max(0, o?.refraction ?? 1),
                 magnify: Math.max(0, o?.magnify ?? 0),
                 dispersion: Math.max(0, o?.dispersion ?? 0.12),
@@ -1300,6 +1428,7 @@ export function GlassLayer({
 
     return () => {
       engine.remove(view)
+      if (mixed.canvas) engine.forget(mixed.canvas)
       clearTimeout(page.timer)
       backdropWatchers.delete(onBackdrop)
       clearTimeout(settling)

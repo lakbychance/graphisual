@@ -18,9 +18,11 @@ import { drawEdge } from "@/components/GraphCanvas/renderers/edgeRenderer";
 import { drawNode } from "@/components/GraphCanvas/renderers/nodeRenderer";
 import { drawRunBadges, drawRunEdgeMarks } from "@/components/GraphCanvas/renderers/runRenderer";
 import type { EdgeColorState } from "@/theme";
-import { bowOf } from "@/physics/graphMotion";
+import { bowOf, type EdgeBow } from "@/physics/graphMotion";
+import type { GraphEdge } from "@/components/Graph/types";
 import { VisualizationState } from "@/constants/visualization";
 import { selectAskedEdge, useGraphStore } from "@/store/graphStore";
+import { getControlPoint } from "@/utils/geometry/calc";
 import { resolveNodeRunMark, resolveNodeVisState } from "@/utils/visualization/nodeVisState";
 import { runMarksAt, type Run, type RunMarks } from "@/utils/visualization/runView";
 
@@ -44,9 +46,33 @@ function marksOnScreen(): RunMarks | null {
 }
 
 /**
+ * How far past its line an edge's drawing reaches (its arrowhead, its weight's label), and past its
+ * circle a node's (its rings and shadow), in graph units: what lies further from the painted part
+ * than this is not drawn at all.
+ */
+const EDGE_REACH = 32;
+const NODE_REACH = 32;
+type Area = { x0: number; y0: number; x1: number; y1: number };
+/** Whether an edge (its ends, as bowed this frame, and the point its curve bends towards) can reach `area`. */
+function edgeReaches(edge: GraphEdge, bow: EdgeBow | null, area: Area) {
+  const x2 = edge.x2 + (bow?.end?.x ?? 0);
+  const y2 = edge.y2 + (bow?.end?.y ?? 0);
+  const bend = edge.type === "directed" ? getControlPoint(edge.x1, edge.y1, x2, y2) : { cx: (edge.x1 + x2) / 2, cy: (edge.y1 + y2) / 2 };
+  const cx = bend.cx + 2 * (bow?.x ?? 0);
+  const cy = bend.cy + 2 * (bow?.y ?? 0);
+  return (
+    Math.max(edge.x1, x2, cx, edge.nodeX2) + EDGE_REACH > area.x0 &&
+    Math.min(edge.x1, x2, cx, edge.nodeX2) - EDGE_REACH < area.x1 &&
+    Math.max(edge.y1, y2, cy, edge.nodeY2) + EDGE_REACH > area.y0 &&
+    Math.min(edge.y1, y2, cy, edge.nodeY2) - EDGE_REACH < area.y1
+  );
+}
+
+/**
  * Paints the SVG graph where it is on screen, with our canvas renderers, into a glass's picture of
  * the page: the grid, edges (bowed as they are this frame), a run's marks, nodes in their run state.
- * Only what lies in `region` is painted. Returns false for any other element (the snapshot paints it).
+ * Only what lies in `region` is painted, and only the edges and nodes that reach it are drawn.
+ * Returns false for any other element (the snapshot paints it).
  */
 export const paintBoard: ElementPainter = (element, ctx, { origin, region, opacity }) => {
   if (!(element instanceof SVGSVGElement) || !element.matches(GRAPH)) return false;
@@ -92,9 +118,13 @@ export const paintBoard: ElementPainter = (element, ctx, { origin, region, opaci
   };
   const focused = (from: number, to: number, undirected: boolean) =>
     !!focusedEdge && ((focusedEdge.from === from && focusedEdge.to === to) || (undirected && focusedEdge.from === to && focusedEdge.to === from));
+  // The painted part in graph units.
+  const area: Area = { x0: vb.x + (x0 - left) / zoom, y0: vb.y + (y0 - top) / zoom, x1: vb.x + (x1 - left) / zoom, y1: vb.y + (y1 - top) / zoom };
   for (const id of order) {
     for (const edge of edges.get(id) ?? []) {
-      drawEdge(ctx, edge, { colorState: edgeState(id, edge.to), isFocused: focused(id, edge.to, edge.type === "undirected"), bow: bowOf(id, edge.to) });
+      const bow = bowOf(id, edge.to);
+      if (!edgeReaches(edge, bow, area)) continue;
+      drawEdge(ctx, edge, { colorState: edgeState(id, edge.to), isFocused: focused(id, edge.to, edge.type === "undirected"), bow });
     }
   }
   if (marks) drawRunEdgeMarks(ctx, marks, nodes, edges, zoom);
@@ -102,6 +132,8 @@ export const paintBoard: ElementPainter = (element, ctx, { origin, region, opaci
   for (const id of order) {
     const node = byId.get(id);
     if (!node) continue;
+    const reach = node.r + NODE_REACH;
+    if (node.x + reach < area.x0 || node.x - reach > area.x1 || node.y + reach < area.y0 || node.y - reach > area.y1) continue;
     const flags = trace.nodes.get(id);
     const colorState = resolveNodeVisState(id, flags, input);
     drawNode(ctx, node, { isSelected: selected.has(id), isHovered: false, colorState, runMark: resolveNodeRunMark(flags, colorState) });

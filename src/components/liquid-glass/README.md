@@ -12,8 +12,25 @@ springs, light and cohesion constants are untouched):
 
 - `dom-snapshot.ts`: an element can be painted by its owner instead (`setElementPainter`). Our
   graph's SVG is drawn by our own renderer as it is on screen, not as an image cached by its size.
-- `glass-layer.tsx`: clear glass can be told that what lies behind it changed (`backdropChanged`),
-  so it takes a new picture on its next frame instead of polling (`live`).
+- `glass-layer.tsx`:
+  - Clear glass can be told that what lies behind it changed (`backdropChanged`), so it takes a new
+    picture on its next frame instead of polling (`live`).
+  - Clear glass can read one picture of the page kept for all of it (`setPagePicture`, kept by
+    `src/liquid/page-picture.ts`) instead of taking its own on every frame it moves. Other glass in
+    its picture that it has not melted into is drawn on a copy of that picture, as its own picture
+    held it (`withGlass`). `forgetPicture` lets go of a picture the owner no longer uses.
+  - Changes existing code paths, not only adds hooks: the host is measured once a frame through
+    the engine (`engine.rectOf`) in the lens and both painters, instead of
+    `getBoundingClientRect` after the engine has written to the page; and its border
+    (`clientLeft`, `clientTop`) is read with its size on a refresh, not on every frame.
+- `engine.ts`:
+  - `refraction.picture` (`SharedPicture`): a picture of the page shared by many glass, uploaded
+    once per version; the shader's backdrop reads the glass's part of it (`uBackBox`, one changed
+    line in the fragment shader). `forget` deletes a shared picture's texture.
+  - Changes existing code paths: every visible host (and its canvas) is measured once a frame
+    before the engine writes to the page (`snap`), and read from there (`rectOf`, `glassIn`); the
+    pull (`restOf`, `stepPull`) uses that measurement instead of reading the host. The window's
+    size is read only for a radial bend (`uRadial`).
 
 Lint relaxes two style rules here only (`eslint.config.js`). Only `src/liquid/` imports this folder,
 as its own lazy chunk with its own stylesheet (the glass lab now, the Liquid theme later).
