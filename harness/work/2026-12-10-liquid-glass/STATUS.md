@@ -5,9 +5,9 @@ roll older log rows into the "Earlier" line.
 
 - **Goal:** An experimental "Liquid" theme with the real Liquid Glass feel (the glass kit's lens that bends what is behind it, swelling and spring motion), folded into our theming engine if possible, "while ensuring neither the app behaviour breaks nor the Liquid Glass fidelity".
 - **Size:** large. Started 2026-12-10 from origin/main @ 272af24 on branch `work/liquid-glass`.
-- **Current task:** Phase 1, Glass lab.
+- **Current task:** Phase 2, Liquid tokens.
 - **Criteria:** in PLAN.md, under the task.
-- **Next step:** builder for Glass lab, then inspector, then the owner checkpoint on the preview link.
+- **Next step:** builder for Liquid tokens, inspector; then Glass controls; then Phones and landing pages; then the Phase 2 checkpoint.
 - **Pull request:** none yet.
 - **Decisions:** all in DECISIONS.md, the one list (pending entries there are the open owner
   questions); this card keeps no copy.
@@ -19,3 +19,4 @@ roll older log rows into the "Earlier" line.
 | Date | Task | Result | Commit | Note |
 |---|---|---|---|---|
 | 2026-12-10 | Foundations | PASS (1st inspection) | 37d21d4 | rare: Tungsten playground draws a sub-pixel differently on some runs since the toolkit update (dev page only); polish: control library +5.5 KB gzip; kit styles excluded from app CSS until Liquid loads its own stylesheet; two lint rules relaxed for the kit folder only |
+| 2026-12-10 | Glass lab | PASS (2nd inspection; 1st FAIL: menus inside glass bars clipped to ovals) | 470de38 | rare: kit demo side-by-side not capturable headless; polish: lab theme menu saves a theme but shows nothing; phone frosted fallback blur 8px vs 12px; labels show through clear glass; frosted colours to become tokens; graph-only link opens empty lab |

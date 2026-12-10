@@ -12,3 +12,8 @@ Entry format (one line): `- <date> · <short title>: <status>. <question, answer
 - 2026-12-10 · Plan approved: answered. Phase 1 a hidden glass test bench (/liquid-lab) the owner tries, then phase 2 Liquid as a full theme; other themes untouched.
 - 2026-12-10 · Liquid is dark only: answered. One dark, smoky glass look, not following the device's light/dark setting.
 - 2026-12-10 · Landing pages keep their look under Liquid: answered. Liquid applies to the app only.
+- 2026-12-10 · Phase 1 approved: answered. The owner tried /liquid-lab on the dev server: it feels like the real Liquid Glass; go to Phase 2.
+- 2026-12-10 · Clear glass: answered. Bars stay fully clear like the kit (most bending; a node label may sit behind a button's words now and then), not smoked.
+- 2026-12-10 · Pull kept: answered. Pressing a glass bar and dragging away stretches the bar after the finger and springs back, as in the kit.
+- 2026-12-10 · Liquid only on previews during Phase 2: assumed (reversible). The Settings entry exists on the dev server and previews only until the owner decides at the Phase 2 checkpoint whether Liquid ships.
+- 2026-12-10 · Landing pages under Liquid: assumed (follows the answered "keep as they are"). Where a landing page follows the saved theme, Liquid shows it as Tungsten (dark), its approved dark look.
