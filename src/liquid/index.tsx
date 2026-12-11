@@ -9,10 +9,15 @@
  * stepping aside (`liquid.css`). The board is painted into the glass by our own renderer, and the
  * glass takes a new picture of it whenever it changes (`board-backdrop.ts`). All the glass reads
  * one picture of the page, taken again only when something behind it changes (`page-picture.ts`).
+ *
+ * Two ways in: `<LiquidGlass>` around a board (the glass lab), and `<LiquidTheme>` beside the app's
+ * board while the Liquid theme is on. When the last of them goes, the kit's engine is shut down, so
+ * a page in another theme keeps nothing of the glass.
  */
 import "./liquid.css";
 import { useEffect, type ReactNode } from "react";
 import { setElementPainter } from "@/components/liquid-glass/dom-snapshot";
+import { disposeGlassEngine } from "@/components/liquid-glass/engine";
 import { backdropChanged, GlassLayer, setPagePicture } from "@/components/liquid-glass/glass-layer";
 import { GlassContext, type GlassKit } from "@/components/ui-sdk/glass";
 import { paintBoard, watchBoard } from "./board-backdrop";
@@ -34,8 +39,18 @@ const KIT: GlassKit = { Layer: BarGlass };
  */
 const LAYERS = "@layer ui-sdk, properties, theme, base, components, utilities, physics;";
 
-export function LiquidGlass({ children }: { children: ReactNode }) {
+/** The engine's shut-down, waiting for every glass of the commit that took the glass away to let go of it. */
+let shutDown = 0;
+
+/**
+ * The glass's hold on the page while it is shown: our painter for the board, the one shared
+ * picture of the page and the watch on the board. Once it ends, and every glass has let go of the
+ * engine (their own effects end in the same commit), the engine is shut down; glass shown again
+ * before then keeps it.
+ */
+function useGlassOnPage() {
   useEffect(() => {
+    clearTimeout(shutDown);
     setElementPainter(paintBoard);
     const unwatchPage = watchPage();
     setPagePicture(pagePicture);
@@ -48,8 +63,13 @@ export function LiquidGlass({ children }: { children: ReactNode }) {
       setPagePicture(null);
       unwatchPage();
       setElementPainter(null);
+      shutDown = window.setTimeout(disposeGlassEngine);
     };
   }, []);
+}
+
+export function LiquidGlass({ children }: { children: ReactNode }) {
+  useGlassOnPage();
   return (
     <GlassContext value={KIT}>
       <style href="liquid-glass-layers" precedence="default">
@@ -57,5 +77,23 @@ export function LiquidGlass({ children }: { children: ReactNode }) {
       </style>
       {children}
     </GlassContext>
+  );
+}
+
+/**
+ * The Liquid theme's glass in the app, rendered beside the board, not around it, so that switching
+ * themes never remounts the board: while it is mounted the app's wrappers take their glass path
+ * (it hands the kit up through `onKit`, which the app puts in `GlassContext`).
+ */
+export function LiquidTheme({ onKit }: { onKit: (kit: GlassKit | null) => void }) {
+  useGlassOnPage();
+  useEffect(() => {
+    onKit(KIT);
+    return () => onKit(null);
+  }, [onKit]);
+  return (
+    <style href="liquid-glass-layers" precedence="default">
+      {LAYERS}
+    </style>
   );
 }

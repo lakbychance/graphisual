@@ -1,4 +1,4 @@
-import { Bolt, Check, Monitor, Ruler, Settings, StickyNote, Volume2, VolumeX, type LucideIcon } from "lucide-react";
+import { Bolt, Check, Droplet, Monitor, Ruler, Settings, StickyNote, Volume2, VolumeX, type LucideIcon } from "lucide-react";
 import {
   Button, Menu, MenuCheckboxItem, MenuContent, MenuGroup, MenuGroupLabel, MenuItemIcon, MenuItemIndicator, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger, Tooltip, TooltipContent, TooltipTrigger,
 } from "@/components/ui-sdk";
@@ -11,10 +11,12 @@ interface ThemeSelectorProps {
   alignDropdown: "start" | "end";
 }
 
+// Liquid only on builds with `__LIQUID_THEME__` (the dev server and previews, see vite.config.ts).
 const OPTIONS: { value: Theme; label: string; icon: LucideIcon }[] = [
   { value: THEME.LIGHT, label: "Paper", icon: StickyNote },
   { value: THEME.DARK, label: "Tungsten", icon: Bolt },
   { value: THEME.BLUEPRINT, label: "Blueprint", icon: Ruler },
+  ...(__LIQUID_THEME__ ? [{ value: THEME.LIQUID, label: "Liquid", icon: Droplet }] : []),
   { value: THEME.SYSTEM, label: "System", icon: Monitor },
 ];
 

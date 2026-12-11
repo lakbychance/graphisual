@@ -8,9 +8,11 @@ export const THEME = {
   LIGHT: 'light',
   DARK: 'dark',
   BLUEPRINT: 'blueprint',
+  /** Dark only, with real glass toolbars. Only in builds with `__LIQUID_THEME__` (see vite.config.ts). */
+  LIQUID: 'liquid',
 } as const;
 
 export type Theme = typeof THEME[keyof typeof THEME];
 
 /** Resolved theme values (excludes 'system') */
-export type ResolvedTheme = typeof THEME.LIGHT | typeof THEME.DARK | typeof THEME.BLUEPRINT;
+export type ResolvedTheme = typeof THEME.LIGHT | typeof THEME.DARK | typeof THEME.BLUEPRINT | typeof THEME.LIQUID;

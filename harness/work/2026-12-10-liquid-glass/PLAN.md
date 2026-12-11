@@ -60,6 +60,15 @@ glass?"
   - *Acceptance:* every node and edge state readable (text contrast at least 4.5:1); SVG and canvas
     renderers and export match; switching themes at runtime needs no reload and leaves no glass
     behind in other themes.
+- **Edge reflection like the kit** (added 2026-12-11, owner). The glass edge's reflection of its
+  surroundings is retaken only when the unmodified kit would retake it (its normal setting); our
+  board hook keeps refreshing only the refraction. The neighbour-bar glow while a bar is pressed
+  (kit behaviour, kept in iPhone smoothness) stays.
+  - *Acceptance:* dragging a node under, holding, and moving away from a toolbar (desktop and phone,
+    touch and mouse): the rim band's brightness over time has no step the unmodified kit page
+    doesn't have (same probe as the diagnosis of 2026-12-11); refraction still follows the node
+    every frame; pressed-bar neighbour glow and /liquid-lab fidelity shots unchanged otherwise;
+    frame budgets hold; gate green and smoke passing.
 - **Glass controls.** In Liquid our wrappers render glass: toolbars (one body each), buttons, the
   Auto/Step and tab lenses, menus, popovers, select, switch, checkbox, slider. Kinds the kit lacks
   (tooltips, number stepper, multi-choice toggle groups, wells, template cards) get a matching
@@ -68,6 +77,13 @@ glass?"
     accessible names unchanged (smoke); full smoke passes with Liquid on (desktop, phone,
     landscape); a Run it session and a Step run on Dijkstra work end to end; the phase 1 frame
     budgets hold in the app; other themes still match main.
+  - *Kit fidelity (owner, 2026-12-11):* each control borrowed from the kit looks and behaves exactly
+    as on the kit's own demo. Proof per control: the kit's demo run locally from its source as the
+    reference, beside our wrapped control in Liquid, same size and backdrop; shots at rest, hover,
+    pressed, mid-drag (slider thumb, tab lens, switch) and after release differ by ≤0.5% of pixels
+    by more than 8 levels; the motion sampled every frame (position, scale, lens shape) tracks the
+    kit within 1 px and 1 frame; the same states exist (hover swell, press, drag stretch, spring
+    back, disabled). Any difference is listed for the owner, never shipped silently.
 - **Phones and landing pages.** Phones get the same glass (touch: press and pull, no hover swell);
   landing pages keep their approved look under Liquid (owner, 2026-12-10).
   - *Acceptance:* phone flows pass; landing pages unchanged in every theme, Liquid included.

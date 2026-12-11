@@ -1,28 +1,29 @@
 /**
- * The Liquid glass chunk's own stylesheet. It loads with that chunk only (the glass lab now, the
- * Liquid theme later), never with the app's stylesheet. The kit's own CSS (`GLASS_CSS`) comes with
+ * The Liquid glass chunk's own stylesheet. It loads with that chunk only (the glass lab and the
+ * Liquid theme), never with the app's stylesheet. The kit's own CSS (`GLASS_CSS`) comes with
  * its glass layer.
  *
  * Tokens only, on a body of glass: `data-glass-body`, which our toolbar carries in glass mode (see
  * `components/ui-sdk/glass.ts`). Once the kit's engine has drawn the glass (`data-glass-ready`) the
  * glass is the plate: its tint, rim, light and shadow. So the toolbar's own plate and keys step
  * aside: no plate texture or marks, flat key caps with no seat, wall, travel or lean (our press
- * physics then moves nothing), no lamps, no key sound. The bar is a pill, as the kit's button
+ * physics then moves nothing), no lamps. The bar is a pill, as the kit's button
  * group is, and its keys are round.
  *
  * Until the glass has drawn, and for good without WebGL2, the plate is frosted: the kit's own
  * fallback for clear glass on a dark page (a white veil at 10%, a 15% rim, a 12px backdrop blur).
+ * Every colour, alpha and blur of the body is a `--glass-*` token (`src/theme/tokens.css`).
  */
 [data-glass-body] {
-  --panel-bg: rgb(255 255 255 / 0.1);
-  --panel-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15), 0 1px 2px rgb(0 0 0 / 0.05);
-  --panel-backdrop: blur(12px);
+  --panel-bg: var(--glass-veil);
+  --panel-shadow: inset 0 0 0 1px var(--glass-rim), 0 1px 2px var(--glass-shade);
+  --panel-backdrop: blur(var(--glass-blur));
   --panel-radius: 9999px;
   --panel-texture: none;
   --panel-marks: none;
   --divider-size: 1px;
-  --divider-v: rgb(255 255 255 / 0.2);
-  --divider-h: rgb(255 255 255 / 0.2);
+  --divider-v: var(--glass-divider);
+  --divider-h: var(--glass-divider);
 
   /* Keys: no cap of their own; the glass answers the pointer for the whole bar. A key that is on
      (the edge list open, a menu open) keeps a faint fill, so its state still shows. */
@@ -37,7 +38,7 @@
   --control-radius: 9999px;
   --control-bg: transparent;
   --control-hover-bg: transparent;
-  --control-pressed-bg: rgb(255 255 255 / 0.12);
+  --control-pressed-bg: var(--glass-key-on);
   --control-face: none;
   --control-face-pressed: none;
   --control-seat: none;
@@ -47,7 +48,7 @@
   --control-icon-filter: none;
   --ghost-bg: transparent;
   --ghost-hover-bg: transparent;
-  --ghost-pressed-bg: rgb(255 255 255 / 0.12);
+  --ghost-pressed-bg: var(--glass-key-on);
   --ghost-face: none;
   --ghost-face-pressed: none;
   --ghost-seat: none;
@@ -60,14 +61,14 @@
   --disabled-bg: transparent;
   --disabled-face: none;
   --disabled-seat: none;
-  --disabled-opacity: 0.4;
+  --disabled-opacity: var(--glass-disabled-opacity);
   --legend-shadow: none;
 
   /* Latches (Auto / Step): a faint well and a faint cap that is on, no dent, no lamp. */
-  --well-bg: rgb(255 255 255 / 0.06);
+  --well-bg: var(--glass-well);
   --well-shadow: none;
   --well-radius: 9999px;
-  --selected-bg: rgb(255 255 255 / 0.16);
+  --selected-bg: var(--glass-key-selected);
   --selected-shadow: none;
   --selected-pressed-shadow: none;
   --selected-text-shadow: none;
@@ -80,8 +81,6 @@
   --latch-pressed-bg: transparent;
   --latch-pressed-shadow: none;
   --led-display: none;
-
-  --sound-kit: none;
 }
 
 /* The bar's settings are for the bar and its own keys only. Its menus, popovers and tooltips open
@@ -150,7 +149,6 @@
   --glassless-latch-pressed-bg: var(--latch-pressed-bg);
   --glassless-latch-pressed-shadow: var(--latch-pressed-shadow);
   --glassless-led-display: var(--led-display);
-  --glassless-sound-kit: var(--sound-kit);
 }
 
 @layer ui-sdk {
@@ -216,6 +214,5 @@
     --latch-pressed-bg: var(--glassless-latch-pressed-bg);
     --latch-pressed-shadow: var(--glassless-latch-pressed-shadow);
     --led-display: var(--glassless-led-display);
-    --sound-kit: var(--glassless-sound-kit);
   }
 }

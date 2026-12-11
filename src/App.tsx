@@ -1,8 +1,9 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { LazyMotion, domMax } from "motion/react";
 import { Board } from "./components/Board/Board";
 import { Toaster } from "sonner";
-import { useApplyTheme } from "@/theme";
+import { GlassContext, type GlassKit } from "@/components/ui-sdk/glass";
+import { THEME, useApplyTheme, useResolvedTheme } from "@/theme";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 
 // Dev/design surface: every control in each theme. Local development only:
@@ -32,6 +33,31 @@ const isLiquidLab =
   typeof window !== "undefined" &&
   window.location.pathname.replace(/\/+$/, "") === "/liquid-lab";
 
+// The Liquid theme's glass (`src/liquid/`, its own chunk with the Liquid Glass kit), loaded only while
+// Liquid is on. Dev server and Vercel previews only: `__LIQUID_THEME__` is a build-time constant (see
+// vite.config.ts), so a production build has neither the theme nor any of the glass code.
+const LiquidTheme = __LIQUID_THEME__ ? lazy(() => import("./liquid").then((m) => ({ default: m.LiquidTheme }))) : null;
+
+/**
+ * The board, with glass toolbars while the Liquid theme is on. The glass is mounted beside the board,
+ * never around it, so switching themes leaves the board (and the run on it) where it was.
+ */
+function ThemedBoard() {
+  const { theme } = useResolvedTheme();
+  const [kit, setKit] = useState<GlassKit | null>(null);
+  const liquid = theme === THEME.LIQUID && LiquidTheme !== null;
+  return (
+    <GlassContext value={liquid ? kit : null}>
+      {liquid && LiquidTheme && (
+        <Suspense fallback={null}>
+          <LiquidTheme onKit={setKit} />
+        </Suspense>
+      )}
+      <Board />
+    </GlassContext>
+  );
+}
+
 function App() {
   // Initialize theme system (applies data-theme attribute to document)
   useApplyTheme();
@@ -51,7 +77,7 @@ function App() {
           <LiquidLab />
         </Suspense>
       ) : (
-        <Board />
+        <ThemedBoard />
       )}
       <Toaster
         position="bottom-right"

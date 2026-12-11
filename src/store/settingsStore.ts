@@ -17,13 +17,15 @@ const RENDER_MODES: readonly string[] = ['svg', 'canvas'] satisfies RenderMode[]
 
 /**
  * The settings as stored, made safe to load. A view that no longer exists (the 3D view, D75) or any
- * other unknown value opens the standard view rather than nothing.
+ * other unknown value opens the standard view rather than nothing. The Liquid theme saved on a
+ * build that has none (production, see `__LIQUID_THEME__`) opens as Tungsten, its dark neighbour.
  */
 function readStoredSettings<T>(stored: T): T {
   if (!stored || typeof stored !== 'object') return stored;
-  const { renderMode } = stored as { renderMode?: unknown };
-  if (renderMode === undefined || (typeof renderMode === 'string' && RENDER_MODES.includes(renderMode))) return stored;
-  return { ...stored, renderMode: 'svg' };
+  const { renderMode, theme } = stored as { renderMode?: unknown; theme?: unknown };
+  const safe = !__LIQUID_THEME__ && theme === THEME.LIQUID ? { ...stored, theme: THEME.DARK } : stored;
+  if (renderMode === undefined || (typeof renderMode === 'string' && RENDER_MODES.includes(renderMode))) return safe;
+  return { ...safe, renderMode: 'svg' };
 }
 
 /** The page the run's notebook shows under the step's sentence. */

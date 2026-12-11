@@ -11,7 +11,9 @@ import { AUTHOR_NAME, SITE_NAME, TWITTER_HANDLE } from "./src/utils/constants";
  * server and on Vercel preview deploys only. `__REWORK_LAB__` and `__LIQUID_LAB__` are build-time
  * constants: a production build (Vercel production, or a plain local `pnpm build`) compiles them to
  * `false`, so the routes and every line of lab code are dropped. Vercel sets `VERCEL_ENV=preview` on
- * preview builds.
+ * preview builds. The Liquid theme (`__LIQUID_THEME__`: its Settings entry and its glass) is on the
+ * same builds while the owner tries it; a production build drops it, and a saved "liquid" opens as
+ * Tungsten there.
  */
 const labs = (command: "build" | "serve") => command === "serve" || process.env.VERCEL_ENV === "preview";
 
@@ -41,7 +43,11 @@ const GA_TRACKING_ID = "G-WG1RN51DBH";
 const analyticsOn = (command: "build" | "serve") => command === "build" && process.env.VERCEL_ENV === "production";
 
 export default defineConfig(({ command }) => ({
-  define: { __REWORK_LAB__: JSON.stringify(labs(command)), __LIQUID_LAB__: JSON.stringify(labs(command)) },
+  define: {
+    __REWORK_LAB__: JSON.stringify(labs(command)),
+    __LIQUID_LAB__: JSON.stringify(labs(command)),
+    __LIQUID_THEME__: JSON.stringify(labs(command)),
+  },
   plugins: [
     react({
       babel: {

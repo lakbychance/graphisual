@@ -2,9 +2,10 @@
  * Theme tokens — the single source of truth for every colour, shadow, gradient
  * and dimension used across the app (UI, SVG graph, Canvas, export).
  *
- * `:root` holds the light theme (Paper). `[data-theme="dark"]` is Tungsten and
- * `[data-theme="blueprint"]` is Blueprint; `data-theme` on <html> (set by
- * useApplyTheme) selects one. Each block is also exposed as a `[data-skin]`
+ * `:root` holds the light theme (Paper). `[data-theme="dark"]` is Tungsten,
+ * `[data-theme="blueprint"]` is Blueprint and `[data-theme="liquid"]` is Liquid
+ * (dark only; its toolbars are the Liquid Glass kit's glass, see src/liquid/);
+ * `data-theme` on <html> (set by useApplyTheme) selects one. Each block is also exposed as a `[data-skin]`
  * scope so the theme playground can render several themes on one page.
  *
  * Two kinds of token live here:
@@ -216,6 +217,9 @@
   /* graph nodes */
   --node-hatch-opacity: 0.25;
 
+  /* the small second line on a Notebook chip (a node's distance under its name) */
+  --chip-note-opacity: 0.75;
+
   /* which synthesised sound kit the controls use (see ui-sdk/press-sound.ts) */
   --sound-kit: none;
 
@@ -245,6 +249,21 @@
   --phys-arrive-from: 0.9;
   --phys-arrive-response: 0.2;
   --phys-arrive-damping: 1;
+
+  /* glass: a body of the Liquid Glass kit's clear glass (a toolbar in the Liquid theme; read only on
+     `[data-glass-body]`, in src/liquid/liquid.css, so no other theme ever shows them). Until the glass
+     has drawn, and for good without WebGL2, the body is frosted: a white veil, a rim and a backdrop
+     blur (the kit's own fallback for clear glass on a dark page). Its keys keep only a faint fill
+     when on or chosen, and fade when disabled. */
+  --glass-veil: rgb(255 255 255 / 0.1);
+  --glass-rim: rgb(255 255 255 / 0.15);
+  --glass-shade: rgb(0 0 0 / 0.05);
+  --glass-blur: 12px;
+  --glass-divider: rgb(255 255 255 / 0.2);
+  --glass-key-on: rgb(255 255 255 / 0.12);
+  --glass-key-selected: rgb(255 255 255 / 0.16);
+  --glass-well: rgb(255 255 255 / 0.06);
+  --glass-disabled-opacity: 0.4;
 
   /* canvas */
   --canvas-texture: none;
@@ -1636,4 +1655,371 @@
   --phys-arrive-from: 1;
   --phys-arrive-response: 0.2;
   --phys-arrive-damping: 1;
+}
+
+/* === LIQUID — dark smoked glass, dark only. The toolbars are the Liquid Glass
+   kit's clear glass (src/liquid/, loaded only in this theme; its body reads the
+   `--glass-*` tokens above). Everything the glass does not draw is quiet and
+   flat around it: a deep cool canvas for the glass to bend, plain round nodes
+   tinted in clear signal colours with bright rims, hairline-rimmed plates, soft
+   keys with no seat, wall, lamp or texture, and Tungsten's soft click. === */
+[data-theme="liquid"],
+[data-skin="liquid"] {
+  color-scheme: dark;
+  --lq-blue: #0a84ff;
+  --lq-blue-deep: #0a6fdc;   /* the blue that carries white words */
+  --lq-green: #30d158;
+  --lq-amber: #ff9f0a;
+  --lq-teal: #40c8e0;
+  --lq-coral: #ff7a5c;
+  --lq-red: #ff5147;
+
+  --color-paper: #15161a;
+  --color-surface: #24262c;
+  --color-surface-hover: #2c2f36;
+  --color-text: #f2f2f5;
+  --color-text-muted: #a2a4ab;
+  --color-accent: var(--lq-blue);
+  --color-accent-pressed: #0070e0;
+  --color-error: var(--lq-red);
+
+  /* Node rims, by state: bright, so a ring reads on the canvas. */
+  --color-tint-visited: var(--lq-green);
+  --color-tint-path: var(--lq-amber);
+  --color-tint-start: var(--lq-teal);
+  --color-tint-end: var(--lq-coral);
+  --color-tint-cycle: var(--lq-red);
+
+  --highlight-edge: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-raised: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-raised-lg: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-pressed: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --shadow-etched: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --shadow-premium: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 8px 24px -6px rgba(0, 0, 0, 0.6);
+
+  /* Node fills: flat, a deep tint of the rim's colour, so the white label reads on every one. */
+  --gradient-default-start: #2a2c33;
+  --gradient-default-mid: #2a2c33;
+  --gradient-default-end: #2a2c33;
+  --gradient-visited-start: #173a24;
+  --gradient-visited-mid: #173a24;
+  --gradient-visited-end: #173a24;
+  --gradient-path-start: #47320c;
+  --gradient-path-mid: #47320c;
+  --gradient-path-end: #47320c;
+  --gradient-start-start: #11384a;
+  --gradient-start-mid: #11384a;
+  --gradient-start-end: #11384a;
+  --gradient-end-start: #4a2219;
+  --gradient-end-mid: #4a2219;
+  --gradient-end-end: #4a2219;
+  --gradient-cycle-start: #4c1a18;
+  --gradient-cycle-mid: #4c1a18;
+  --gradient-cycle-end: #4c1a18;
+
+  /* Edges: a solid grey (the canvas renderer draws a plain edge in the node rim's colour, so the two
+     are one), and the signal colours for what a run has used. */
+  --color-edge-default: #747781;
+  --color-edge-traversal: var(--lq-green);
+  --color-edge-path: var(--lq-amber);
+  --color-edge-cycle: #ff6961;
+  --color-arrow-traversal: #2bbd4f;
+  --color-arrow-path: #e68f09;
+  --color-arrow-cycle: #ff5a50;
+
+  --node-shadow-color: transparent;
+  --color-node-stroke: #747781;
+
+  /* Run state on the graph */
+  --color-state-current: #f2f2f5;
+  --color-state-waiting: #a2a4ab;
+  --color-state-done: #1a2a20;
+  --color-state-done-text: #9db8a5;
+  --color-state-change: var(--lq-amber);
+  --color-state-change-text: #1a1204;
+  --color-badge: #24262c;
+  --color-badge-text: #f2f2f5;
+  --color-badge-line: rgba(255, 255, 255, 0.38);
+
+  --color-interactive-hover: rgba(255, 255, 255, 0.07);
+  --color-slider-range: rgba(10, 132, 255, 0.55);
+  --color-divider: rgba(255, 255, 255, 0.1);
+
+  /* The form accent carries white words (the Notebook's chip for the node being worked on), so it is
+     the deeper blue; rings in it still read on the canvas. */
+  --color-accent-form: var(--lq-blue-deep);
+  --color-accent-form-glow: rgba(10, 111, 220, 0.35);
+
+  --color-grid-line: rgba(255, 255, 255, 0.045);
+  --color-grid-line-major: rgba(255, 255, 255, 0.09);
+  --grain-opacity: 0;
+
+  /* derived — soft, flat and round */
+  --radius-xs: 6px;
+  --radius-sm: 9px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --font-label: var(--font-sans);
+  --label-case: none;
+  --label-tracking: 0;
+  --label-size: 12px;
+  --label-weight: 500;
+  --value-font: var(--font-sans);
+  --legend-shadow: none;
+
+  /* No texture on the canvas: it must match the flat fill the performance renderer paints. */
+  --canvas-texture: none;
+  --canvas-texture-size: auto;
+  --canvas-blend: normal;
+
+  /* A plate: a smoky dark sheet with a hairline rim and a soft shadow. */
+  --panel-bg: #1e2025;
+  --panel-bg-solid: #1e2025;
+  --panel-texture: none;
+  --panel-texture-size: auto;
+  --panel-texture-opacity: 0;
+  --panel-texture-blend: normal;
+  --panel-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.09),
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    0 10px 30px -8px rgba(0, 0, 0, 0.6);
+  --popup-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 2px 4px rgba(0, 0, 0, 0.35),
+    0 18px 40px -10px rgba(0, 0, 0, 0.7);
+  --divider-size: 1px;
+  --divider-v: rgba(255, 255, 255, 0.1);
+  --divider-h: rgba(255, 255, 255, 0.1);
+
+  --well-bg: rgba(255, 255, 255, 0.06);
+  --well-shadow: none;
+  --well-pad: 2px;
+  --well-gap: 4px;
+
+  /* A key: a faint lighter fill on the plate, brighter under the finger; it does not move. */
+  --control-bg: rgba(255, 255, 255, 0.08);
+  --control-hover-bg: rgba(255, 255, 255, 0.12);
+  --control-pressed-bg: rgba(255, 255, 255, 0.16);
+  --control-face: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --control-face-pressed: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --control-seat-bg: transparent;
+  --control-seat: none;
+  --control-seat-pressed: none;
+  --control-text-shadow: none;
+  --control-icon-filter: none;
+  --control-gap: 6px;
+  --key-wall-out: 0px;
+  --key-wall-in: 0px;
+  --key-travel: 0px;
+  --key-lean: 0px;
+  --key-press-shade: transparent;
+  --key-texture: none;
+  --key-texture-size: auto;
+  --key-texture-blend: normal;
+
+  --primary-bg: var(--lq-blue-deep);
+  --primary-hover-bg: #1673e0;
+  --primary-pressed-bg: #0862c4;
+  --primary-face: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --primary-face-pressed: none;
+  --primary-seat-bg: transparent;
+  --primary-seat: none;
+  --primary-seat-pressed: none;
+  --primary-press-shade: transparent;
+  --primary-fg: #ffffff;
+  --primary-text-shadow: none;
+  --danger-bg: #d63a30;
+  --danger-hover-bg: #d63f36;
+  --danger-pressed-bg: #c23128;
+  --danger-face: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --danger-face-pressed: none;
+  --danger-seat-bg: transparent;
+  --danger-seat: none;
+  --danger-seat-pressed: none;
+  --danger-fg: #ffffff;
+
+  /* Ghost: no fill until hovered. */
+  --ghost-bg: transparent;
+  --ghost-hover-bg: rgba(255, 255, 255, 0.08);
+  --ghost-pressed-bg: rgba(255, 255, 255, 0.14);
+  --ghost-face: none;
+  --ghost-face-pressed: none;
+  --ghost-seat-bg: transparent;
+  --ghost-seat: none;
+  --ghost-seat-pressed: none;
+  --ghost-wall-in: 0px;
+  --ghost-travel: 0px;
+  --ghost-lean: 0px;
+
+  /* The chosen option in a well: a lighter pill. */
+  --selected-bg: rgba(255, 255, 255, 0.16);
+  --selected-fg: #ffffff;
+  --selected-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --selected-pressed-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --selected-text-shadow: none;
+  --selected-wall: 0px;
+  --selected-shift-y: 0px;
+
+  /* No lamps. */
+  --led-display: none;
+  --led-room: 0px;
+  --led-bottom: 3px;
+  --led-width: 10px;
+  --led-height: 2px;
+  --led-radius: 1px;
+  --led-off: transparent;
+  --led-off-shadow: none;
+  --led-on: var(--color-accent-form);
+  --led-on-shadow: none;
+
+  --track-bg: rgba(255, 255, 255, 0.12);
+  --track-shadow: none;
+  --indicator-bg: var(--lq-blue);
+  --indicator-shadow: none;
+  --thumb-w: 22px;
+  --thumb-h: 22px;
+  --thumb-lift: 0px;
+  --thumb-radius: 999px;
+  --thumb-bg: #f2f2f5;
+  --thumb-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.3), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --thumb-pressed-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --thumb-hover-filter: brightness(1.04);
+  --thumb-grip: none;
+  --thumb-grip-w: 0px;
+  --thumb-grip-h: 0px;
+  --thumb-accent-bg: #f2f2f5;
+  --thumb-accent-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.3), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --thumb-accent-pressed-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --thumb-accent-grip: none;
+  --slider-ticks: none;
+  --tick-color: rgba(242, 242, 245, 0.3);
+  --tick-major-color: rgba(242, 242, 245, 0.6);
+  --tick-shadow: none;
+
+  --accent-control-bg: var(--lq-blue-deep);
+  --accent-control-fg: #ffffff;
+  --switch-on-bg: var(--lq-blue);
+  --switch-on-shadow: none;
+  --switch-thumb-bg: #ffffff;
+  --switch-thumb-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --switch-thumb-lift: 0px;
+  --check-bg: var(--lq-blue);
+  --check-fg: #ffffff;
+  --check-shadow: none;
+  --check-glyph-filter: none;
+
+  --readout-bg: transparent;
+  --readout-fg: var(--color-text);
+  --readout-shadow: none;
+  --readout-text-shadow: none;
+  --input-bg: rgba(255, 255, 255, 0.06);
+  --input-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --input-fg: #f2f2f5;
+  --input-placeholder: rgba(242, 242, 245, 0.55);
+
+  --menu-hover-bg: rgba(255, 255, 255, 0.08);
+  --menu-hover-shadow: none;
+  --select-selected-bg: rgba(255, 255, 255, 0.06);
+  --select-selected-fg: var(--color-text);
+  --select-selected-shadow: none;
+  --select-selected-mark: #4da3ff;
+  --tooltip-bg: #2e3037;
+  --tooltip-fg: #f2f2f5;
+  --tooltip-arrow-bg: #2e3037;
+  --tooltip-radius: 8px;
+  --tooltip-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 4px 12px rgba(0, 0, 0, 0.5);
+  --tooltip-text-shadow: none;
+  --tooltip-font: var(--font-sans);
+  --tooltip-size: 12px;
+  --tooltip-tracking: 0;
+  --tooltip-case: none;
+  --kbd-bg: rgba(255, 255, 255, 0.1);
+  --kbd-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --kbd-wall: 0px;
+  --card-selected-ring: 0 0 0 2px var(--lq-blue);
+  --card-selected-icon: #4da3ff;
+  --card-selected-icon-filter: none;
+  --chip-bg: rgba(255, 255, 255, 0.06);
+  --chip-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --chip-active-bg: var(--lq-blue-deep);
+  --chip-active-fg: #ffffff;
+  --chip-active-shadow: none;
+  --chip-active-text-shadow: none;
+
+  /* states, focus, type */
+  --legend-font: var(--font-sans);
+  --legend-case: none;
+  --legend-tracking: normal;
+  --legend-scale: 1;
+  --accent-text: #4da3ff;
+  --danger-text: #ff6961;
+  --focus-color: var(--lq-blue);
+  --hint-outline: rgba(255, 255, 255, 0.22);
+
+  /* Disabled: no look of its own, it fades. */
+  --disabled-opacity: 0.4;
+  --disabled-latch-opacity: 0.45;
+  --disabled-bg: initial;
+  --disabled-face: initial;
+  --disabled-seat: initial;
+  --disabled-fg: initial;
+  --disabled-check-bg: initial;
+  --disabled-check-fg: initial;
+  --disabled-check-shadow: initial;
+
+  --latch-hover-bg: rgba(255, 255, 255, 0.05);
+  --latch-hover-shadow: none;
+  --latch-pressed-bg: rgba(255, 255, 255, 0.1);
+  --latch-pressed-shadow: none;
+  --switch-thumb-hover-bg: initial;
+  --switch-thumb-hover-shadow: initial;
+  --switch-thumb-held-shadow: initial;
+  --check-hover-bg: initial;
+  --check-hover-shadow: initial;
+  --check-held-shadow: initial;
+  --thumb-hover-shadow: initial;
+  --thumb-accent-hover-shadow: initial;
+  --menu-pressed-bg: rgba(255, 255, 255, 0.12);
+  --menu-pressed-shadow: none;
+  --card-mark-display: none;
+
+  /* A popup swells in from a little smaller and settles, as the glass does. */
+  --popup-dur: 240ms;
+  --popup-ease: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --popup-start-opacity: 0;
+  --popup-start-scale: 0.94;
+  --popup-start-shift: 4px;
+  --popup-start-clip: inset(-120px);
+  --popup-start-shadow: initial;
+  --popup-start-marks-opacity: 1;
+  --popup-marks-delay: 0ms;
+  --node-hatch-opacity: 0;           /* plain nodes */
+  --chip-note-opacity: 1;            /* full white on the blue chip, so it reads */
+  --sound-kit: tungsten;             /* Tungsten's soft, damped click: Sound means the same in every theme */
+
+  /* physics: soft and quick, never ringing; a drawn edge is a pen line. Read by components/ui-sdk/physics; response is a spring's
+     period in seconds, damping 1 = no overshoot, bounce = speed kept off a hard stop. */
+  --phys-key-response: 0.18;
+  --phys-key-damping: 0.85;
+  --phys-key-bounce: 0;
+  --phys-slide-response: 0.26;
+  --phys-slide-damping: 0.85;
+  --phys-slide-bounce: 0;
+  --phys-tab-response: 0.22;
+  --phys-tab-damping: 0.85;
+  --phys-popup-response: 0.32;
+  --phys-popup-damping: 0.8;
+  --phys-edge: pen;
+  --phys-edge-response: 0.09;
+  --phys-edge-damping: 1;
+  --phys-edge-slack: 0;
+  --phys-edge-gravity: 0;
+  --phys-node-response: 0.08;
+  --phys-node-damping: 1;
+  --phys-node-bounce: 0;
+  --phys-node-glide: 0;
+  /* a new node swells in from a little smaller and settles (scale it starts from, then the spring that brings it to 1; leaving plays it backwards) */
+  --phys-arrive-from: 0.92;
+  --phys-arrive-response: 0.24;
+  --phys-arrive-damping: 0.8;
 }

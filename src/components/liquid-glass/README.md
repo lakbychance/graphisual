@@ -31,6 +31,10 @@ springs, light and cohesion constants are untouched):
     before the engine writes to the page (`snap`), and read from there (`rectOf`, `glassIn`); the
     pull (`restOf`, `stepPull`) uses that measurement instead of reading the host. The window's
     size is read only for a radial bend (`uRadial`).
+  - `dispose` (through `disposeGlassEngine`): shuts the engine down when a page stops using glass
+    (the Liquid theme switched off): its frame, every listener it added (one abort signal; this
+    changes their options, `capture: true` where they took `true`), its two theme watchers and its
+    WebGL context. The next glass makes a new engine.
 
 Lint relaxes two style rules here only (`eslint.config.js`). Only `src/liquid/` imports this folder,
-as its own lazy chunk with its own stylesheet (the glass lab now, the Liquid theme later).
+as its own lazy chunk with its own stylesheet (the glass lab and the Liquid theme).
