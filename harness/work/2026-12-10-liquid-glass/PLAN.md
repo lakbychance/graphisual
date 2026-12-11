@@ -115,6 +115,11 @@ glass?"
     Also fixes the ghost menu (owner, 2026-12-11): clicking another toolbar key while a toolbar
     menu is open closes that menu as in every other theme, and no menu's words or surface remain
     after any switch (every ordered pair of toolbar menus, mouse, touch, keyboard).
+- **Lighten the Generate menu** (added 2026-12-11, owner). Opening Generate stutters from the app's
+  own layout and render work (~27 ms a frame at 4x CPU with no glass).
+  - *Acceptance:* opening, switching tabs in and closing Generate at 4x CPU (Chrome) and in WebKit's
+    iPhone profile: no frame over 33 ms and p95 within the 60 Hz budget, in every theme; the menu
+    looks and behaves the same; landing pages unchanged.
 - **Phones and landing pages.** Phones get the same glass (touch: press and pull, no hover swell);
   landing pages keep their approved look under Liquid (owner, 2026-12-10).
   - *Acceptance:* phone flows pass; landing pages unchanged in every theme, Liquid included.

@@ -1,0 +1,186 @@
+// (Graphisual fork) The glass's own lane: the engine's drawing (gl-backend.ts, the same module the
+// page runs where there is no lane), off the page's thread. The page's engine works every frame
+// out, motion and all, and sends it here as packets of numbers and pictures; this draws each onto
+// its glass's canvas (handed over by the page) and says when the frame is drawn.
+import { FRAGMENT, VERTEX } from '../engine'
+import { createGlBackend, type GlBackend, type Packet } from '../gl-backend'
+import type { FromLane, Op, ToLane } from './protocol'
+
+const scope = self as unknown as { postMessage: (message: FromLane) => void; addEventListener: (type: 'message', listener: (e: MessageEvent<ToLane>) => void) => void }
+const post = (message: FromLane) => scope.postMessage(message)
+
+type Surface = { canvas: OffscreenCanvas; ctx: OffscreenCanvasRenderingContext2D }
+const surfaces = new Map<number, Surface>()
+let backend: GlBackend | null = null
+let drawing: OffscreenCanvas | null = null
+let debug = false
+const stats = { frames: 0, draws: 0, uploads: 0, surfaces: 0 }
+
+// A picture comes as a bitmap. The drawing puts pictures on the GPU flipped and premultiplied, as a
+// canvas goes up; browsers ignore both for a bitmap, each in its own way (asked once, `bitmapsGoUp`):
+// - 'asked': flipped and premultiplied as asked. The bitmap goes up as it is.
+// - 'held': as the bitmap holds it, premultiplied, its top row first. It goes up as it is and is
+//   turned upside down on the GPU (`turnBitmaps` in gl-backend.ts).
+// - 'other': it is drawn into a canvas of this lane first, and that goes up as the page's own
+//   canvas did; one canvas is kept per size.
+let bitmaps: 'asked' | 'held' | 'other' = 'other'
+/** Bitmaps handed straight to the GPU on this frame: let go of once it is drawn. */
+let spent: ImageBitmap[] = []
+/** A 2 × 2 picture (top row red at half alpha, bottom row blue) goes up as a bitmap with both asked for, and is read back. */
+function bitmapsGoUp(): typeof bitmaps {
+  try {
+    const src = new OffscreenCanvas(2, 2)
+    const c2 = src.getContext('2d')!
+    c2.fillStyle = 'rgba(255,0,0,0.5)'
+    c2.fillRect(0, 0, 2, 1)
+    c2.fillStyle = 'rgb(0,0,255)'
+    c2.fillRect(0, 1, 2, 1)
+    const bitmap = src.transferToImageBitmap()
+    const gl = new OffscreenCanvas(2, 2).getContext('webgl2', { premultipliedAlpha: true })
+    if (!gl) return 'other'
+    const tex = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, tex)
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer())
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0)
+    const px = new Uint8Array(16)
+    gl.readPixels(0, 0, 2, 2, gl.RGBA, gl.UNSIGNED_BYTE, px)
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    bitmap.close()
+    // (The first row read is the texture's bottom one.) Premultiplied: the half red reads (128, 0, 0, 128).
+    const blueFirst = px[2] > 200 && px[0] < 50
+    const red = blueFirst ? px.subarray(8, 12) : px.subarray(0, 4)
+    const premultiplied = Math.abs(red[0] - 128) < 8 && Math.abs(red[3] - 128) < 8
+    return !premultiplied ? 'other' : blueFirst ? 'asked' : 'held'
+  } catch {
+    return 'other'
+  }
+}
+const STAGES = 16
+const stages = new Map<string, { canvas: OffscreenCanvas; ctx: OffscreenCanvasRenderingContext2D; used: number }>()
+let staged = 0
+function stage(bitmap: ImageBitmap): OffscreenCanvas | ImageBitmap {
+  if (bitmaps !== 'other') {
+    spent.push(bitmap)
+    stats.uploads++
+    return bitmap
+  }
+  const key = `${bitmap.width}x${bitmap.height}`
+  let s = stages.get(key)
+  if (!s) {
+    if (stages.size >= STAGES) {
+      let oldest = ''
+      let least = Infinity
+      for (const [k, o] of stages) if (o.used < least) [oldest, least] = [k, o.used]
+      stages.delete(oldest)
+    }
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+    const ctx = canvas.getContext('2d')!
+    ctx.globalCompositeOperation = 'copy'
+    stages.set(key, (s = { canvas, ctx, used: 0 }))
+  }
+  s.used = ++staged
+  s.ctx.drawImage(bitmap, 0, 0)
+  bitmap.close()
+  stats.uploads++
+  return s.canvas
+}
+
+/** The uniforms each glass last named, and their sizes: they seldom change, and are sent only when they do. */
+const named = new Map<number, { names: string[]; sizes: number[] }>()
+function draw(op: Extract<Op, { o: 'draw' }>) {
+  const s = surfaces.get(op.surface)
+  if (!s || !backend) return
+  if (op.named) named.set(op.packet.view, { names: op.packet.names, sizes: op.packet.sizes })
+  else {
+    const last = named.get(op.packet.view)
+    if (!last) return
+    op.packet.names = last.names
+    op.packet.sizes = last.sizes
+  }
+  if (s.canvas.width !== op.bufW || s.canvas.height !== op.bufH) {
+    s.canvas.width = op.bufW
+    s.canvas.height = op.bufH
+  } else if (op.wipe) s.ctx.clearRect(0, 0, op.bufW, op.bufH)
+  backend.draw(staging(op.packet), { ctx: s.ctx as unknown as CanvasRenderingContext2D, x: op.x, y: op.y })
+  stats.draws++
+}
+/** The packet with its pictures as canvases: each is staged once, when the drawing first asks for it (two of a size share a canvas, so not before). */
+function staging(packet: Packet<ImageBitmap>): Packet {
+  const once = (bitmap: ImageBitmap | null | undefined) => {
+    let got: OffscreenCanvas | ImageBitmap | null = null
+    return () => (bitmap ? (got ??= stage(bitmap)) : bitmap)
+  }
+  const source = once(packet.shared?.source)
+  const back = once(packet.back)
+  const front = once(packet.front)
+  const around = once(packet.around)
+  return {
+    ...packet,
+    shared: packet.shared && {
+      id: packet.shared.id,
+      get source() {
+        return source() ?? null
+      },
+    },
+    get back() {
+      return back()
+    },
+    get front() {
+      return front()
+    },
+    get around() {
+      return around()
+    },
+  }
+}
+
+scope.addEventListener('message', (e) => handle(e.data))
+function handle(m: ToLane) {
+  if (m.t === 'init') {
+    debug = m.debug
+    bitmaps = bitmapsGoUp()
+    drawing = new OffscreenCanvas(300, 150)
+    backend = createGlBackend(drawing, () => new OffscreenCanvas(300, 150), { vertex: VERTEX, fragment: FRAGMENT }, () => post({ t: 'lost' }))
+    if (bitmaps === 'held') backend?.turnBitmaps()
+    post(backend ? { t: 'ready' } : { t: 'failed', why: 'no WebGL2 in a worker' })
+  } else if (m.t === 'surface') {
+    const ctx = m.canvas.getContext('2d')
+    if (ctx) surfaces.set(m.id, { canvas: m.canvas, ctx })
+    stats.surfaces = surfaces.size
+  } else if (m.t === 'frame') {
+    stats.frames++
+    for (const op of m.ops) {
+      if (op.o === 'draw') draw(op)
+      else if (op.o === 'clear') {
+        const s = surfaces.get(op.surface)
+        s?.ctx.clearRect(0, 0, s.canvas.width, s.canvas.height)
+      } else if (op.o === 'drop') {
+        backend?.drop(op.view)
+        named.delete(op.view)
+      }
+      else if (op.o === 'forget') backend?.forget(op.id)
+      else if (op.o === 'release') {
+        surfaces.delete(op.surface)
+        stats.surfaces = surfaces.size
+      }
+    }
+    if (debug && m.seq) {
+      // Which frame the canvases show, in each one's corner (read by the tests; every canvas, as
+      // one that was not drawn on this frame may be the only one whose corner is in view).
+      for (const s of surfaces.values()) {
+        s.ctx.fillStyle = `rgb(${m.seq & 255} ${(m.seq >> 8) & 255} 7)`
+        s.ctx.fillRect(0, 0, 4, 4)
+      }
+    }
+    for (const bitmap of spent) bitmap.close()
+    spent = []
+    // (Answered from this same task, with the drawing: answered from a later one, the answer reached
+    // the page after the picture had, and on three frames in ten the page showed the glass a frame
+    // ahead of its words. As it is, the page shows both together: see the kit's README.)
+    if (m.seq) post({ t: 'ack', seq: m.seq })
+  } else if (m.t === 'lose') drawing?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
+  else if (m.t === 'stats') post({ t: 'stats', id: m.id, stats: { ...stats, bitmaps: ['asked', 'held', 'other'].indexOf(bitmaps) } })
+}

@@ -39,6 +39,13 @@
 //   This changes existing code: those springs are read through `paced` (or `pace`) here, in
 //   glass-layer, glass-lens, glass-popup and the canvas controls; at `default` they are the same.
 
+// - The drawing is a module of its own (gl-backend.ts), behind a seam (`GlassDrawer`, `localDrawer`,
+//   `glassSurface`): the engine works every frame out here, motion and all, and hands it over as a
+//   packet; where a worker can draw, the same module draws it there (lane/), off the page's thread.
+
+import { createGlBackend, type Packet, type Part } from './gl-backend'
+import { glassLane, revivedSurface } from './lane/lane'
+
 /**
  * (Graphisual fork) Whether a press on `target` is a press on the glass whose host (or press area)
  * is `host`: it lies in it, and not inside a popup's surface written inside it (`data-glass-popup`,
@@ -982,12 +989,12 @@ export const DESIGN_HEIGHT = 120
 /** The shader's uniforms for a row of droplets (GlassLens.droplets): four at most. */
 const DROP_NAMES = ['uDrops[0]', 'uDrops[1]', 'uDrops[2]', 'uDrops[3]']
 
-const VERTEX = `#version 300 es
+export const VERTEX = `#version 300 es
 in vec2 a;
 void main() { gl_Position = vec4(a, 0.0, 1.0); }
 `
 
-const FRAGMENT = `#version 300 es
+export const FRAGMENT = `#version 300 es
 precision highp float;
 uniform vec2 uSize, uCenter, uHalf, uLightDir;
 uniform float uUnit, uDevicePx, uRadius, uBevel, uBodyX, uBand, uFieldRadius;
@@ -1692,108 +1699,131 @@ void main() {
 }
 `
 
-function createEngine(): GlassEngine | null {
-  const glCanvas = document.createElement('canvas')
-  const gl = glCanvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false })
-  if (!gl) return null
-  const compile = (type: number, src: string) => {
-    const s = gl.createShader(type)
-    if (!s) return null
-    gl.shaderSource(s, src)
-    gl.compileShader(s)
-    return s
+// ── (Graphisual fork) The draw seam ─────────────────────────────────────────────────────────
+// The engine works a frame out; a drawer draws it. On the page that is gl-backend.ts called
+// directly (`localDrawer`: the kit as it was). In the glass's lane (lane/lane.ts) the same module
+// runs in a worker, and the drawer hands each frame over to it.
+let numbered = 0
+export type GlassDrawer = {
+  /** A canvas for the engine to paint a picture on (what lies behind a glass, on top of it, around it). */
+  canvas: () => HTMLCanvasElement
+  /** A frame of the engine begins. False: the last one has yet to be drawn, and this one waits. */
+  begin: () => boolean
+  end: () => void
+  /** The canvas's box on its host has changed (CSS px), or its size in device px (true if it has). */
+  box: (v: GlassView, m: { left: number; top: number; width: number; height: number }) => void
+  size: (v: GlassView, devW: number, devH: number) => boolean
+  /** Draws a frame onto the view's canvas; `drawn` is called once it shows. Returns what of the view's own picture went to the GPU (null: all). */
+  draw: (v: GlassView, packet: Packet<HTMLCanvasElement>, drawn: () => void) => Part | null
+  drop: (v: GlassView, id: number) => void
+  forget: (id: number) => void
+  dispose: () => void
+}
+function localDrawer(onLost: () => void): GlassDrawer | null {
+  const backend = createGlBackend(document.createElement('canvas'), () => document.createElement('canvas'), { vertex: VERTEX, fragment: FRAGMENT }, onLost)
+  if (!backend) return null
+  return {
+    canvas: () => document.createElement('canvas'),
+    begin: () => true,
+    end: () => {},
+    box: (v, m) => {
+      const st = v.canvas.style
+      st.left = `${m.left}px`
+      st.top = `${m.top}px`
+      st.width = `${m.width}px`
+      st.height = `${m.height}px`
+    },
+    size: (v, devW, devH) => {
+      if (v.canvas.width === devW && v.canvas.height === devH) return false
+      v.canvas.width = devW
+      v.canvas.height = devH
+      return true
+    },
+    draw: (v, packet, drawn) => {
+      const wrote = backend.draw(packet, { ctx: v.ctx, x: 0, y: 0 })
+      drawn()
+      return wrote
+    },
+    drop: (_v, id) => backend.drop(id),
+    forget: backend.forget,
+    dispose: backend.dispose,
   }
-  const vs = compile(gl.VERTEX_SHADER, VERTEX)
-  const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT)
-  const program = gl.createProgram()
-  if (!vs || !fs || !program) return null
-  gl.attachShader(program, vs)
-  gl.attachShader(program, fs)
-  gl.linkProgram(program)
-  // A shader's own status is asked for only when linking fails: every such question waits for
-  // the GPU, and a program that linked has answered it.
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    for (const s of [vs, fs]) if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.warn('[liquid-glass] shader failed to compile', gl.getShaderInfoLog(s))
-    return null
+}
+/**
+ * (Graphisual fork) What a view draws its canvas with: its 2D context on the page, as the kit took
+ * it; in the glass's lane, the canvas is handed to the worker and the view holds a stand-in (all
+ * it asks of it is to empty the canvas).
+ */
+export function glassSurface(canvas: HTMLCanvasElement | null | undefined): CanvasRenderingContext2D | null | undefined {
+  if (!canvas) return canvas
+  const lane = glassLane()
+  return lane ? lane.surface(canvas) : (revivedSurface(canvas) ?? canvas.getContext('2d'))
+}
+
+/**
+ * (Graphisual fork) The engine where the glass has a lane. A lane whose worker can no longer draw
+ * hands its canvases back to the page (lane/lane.ts, `revive`); the engine that drew through it is
+ * shut down and one that draws on the page takes its place, with the same views and drivers, so
+ * the glass goes on. (If the page cannot draw either, every glass falls back to its CSS look.)
+ */
+function laneEngine(): GlassEngine | null {
+  const views = new Set<GlassView>()
+  const drivers = new Map<(dt: number) => boolean, () => void>()
+  let inner = createEngine(() => {
+    const next = createEngine()
+    if (!next) return false
+    inner?.dispose()
+    inner = next
+    for (const v of views) {
+      v.dirty = true
+      next.add(v)
+    }
+    for (const step of drivers.keys()) drivers.set(step, next.drive(step))
+    return true
+  })
+  if (!inner) return null
+  const now = () => inner!
+  return {
+    add: (v) => {
+      views.add(v)
+      now().add(v)
+    },
+    remove: (v) => {
+      views.delete(v)
+      now().remove(v)
+    },
+    wake: () => now().wake(),
+    drive: (step) => {
+      drivers.set(step, now().drive(step))
+      return () => {
+        drivers.get(step)?.()
+        drivers.delete(step)
+      }
+    },
+    light: (v, how) => now().light(v, how),
+    lit: (v) => now().lit(v),
+    resolveColor: (css) => now().resolveColor(css),
+    rectOf: (v) => now().rectOf(v),
+    glassIn: (v, box) => now().glassIn(v, box),
+    forget: (canvas) => now().forget(canvas),
+    dispose: () => now().dispose(),
   }
-  gl.useProgram(program)
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-  const attr = gl.getAttribLocation(program, 'a')
-  gl.enableVertexAttribArray(attr)
-  gl.vertexAttribPointer(attr, 2, gl.FLOAT, false, 0, 0)
+}
+
+/** `laneLost` (Graphisual fork): asked when the lane can no longer draw; true if the glass is taken care of (see `laneEngine`). */
+function createEngine(laneLost?: () => boolean): GlassEngine | null {
+  // (Graphisual fork) The drawing itself is gl-backend.ts, behind `drawer`: on the page as it was
+  // (`localDrawer`, below), or in the glass's lane, a worker (lane/lane.ts). Nothing else of the
+  // engine knows which.
+  const lane = glassLane()
+  const drawer = lane ? lane.drawer(() => void (laneLost?.() || lost())) : localDrawer(() => lost())
+  if (!drawer) return null
 
   // Shared canvases for textured lenses: what lies beneath, and what rides on top.
   // Each view keeps its own pair of textures, so a frame that only moves the light re-uses them.
   const layer = () => {
-    const canvas = document.createElement('canvas')
+    const canvas = drawer.canvas()
     return { canvas, ctx: canvas.getContext('2d') }
-  }
-  const filters = (mipmapped: boolean) => {
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mipmapped ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
-  }
-  const texture = (mipmapped: boolean) => {
-    const tex = gl.createTexture()
-    gl.bindTexture(gl.TEXTURE_2D, tex)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
-    filters(mipmapped)
-    if (mipmapped) gl.generateMipmap(gl.TEXTURE_2D)
-    return tex
-  }
-  /** A picture on the GPU, and the size its storage was made for (0 = none yet). */
-  type Picture = { tex: WebGLTexture | null; w: number; h: number }
-  /** A part of a picture, in its px, the top row first. */
-  type Part = { x: number; y: number; w: number; h: number }
-  /** The part to upload, copied out of its canvas pixel for pixel (see `upload`). */
-  const strip = layer()
-  /**
-   * Puts a canvas into a picture, on the texture unit that is active. Its storage is made once
-   * for a size (with every mip level, where the picture is seen blurred) and a canvas of that size
-   * is then written into it in place: asking for a new image on every upload makes the GPU give
-   * the texture new storage each time.
-   * With `part`, only that part of the canvas is written, once the storage is there: the part it
-   * wrote is returned, null for all of it. (The part is copied into a canvas of its own size and
-   * that one is uploaded: browsers do not agree on which part of a canvas a sub-rectangle upload
-   * takes once it is flipped, as these are.)
-   */
-  const upload = (to: Picture, from: HTMLCanvasElement, mipmapped: boolean, part?: Part | null): Part | null => {
-    const w = from.width
-    const h = from.height
-    if (!to.tex || to.w !== w || to.h !== h) {
-      if (to.tex) gl.deleteTexture(to.tex)
-      to.tex = gl.createTexture()
-      gl.bindTexture(gl.TEXTURE_2D, to.tex)
-      filters(mipmapped)
-      gl.texStorage2D(gl.TEXTURE_2D, mipmapped ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1, gl.RGBA8, w, h)
-      to.w = w
-      to.h = h
-      part = null
-    } else gl.bindTexture(gl.TEXTURE_2D, to.tex)
-    if (part && strip.ctx) {
-      // The canvas it is copied into only grows (a canvas given a new size is made anew): a part
-      // smaller than it is widened to its size, more of the picture and never less.
-      const sw = Math.min(w, Math.max(strip.canvas.width, part.w))
-      const sh = Math.min(h, Math.max(strip.canvas.height, part.h))
-      if (strip.canvas.width !== sw || strip.canvas.height !== sh) {
-        strip.canvas.width = sw
-        strip.canvas.height = sh
-      }
-      part = { x: Math.min(part.x, w - sw), y: Math.min(part.y, h - sh), w: sw, h: sh }
-      const c = strip.ctx
-      c.globalCompositeOperation = 'copy'
-      c.imageSmoothingEnabled = false
-      c.drawImage(from, part.x, part.y, part.w, part.h, 0, 0, part.w, part.h)
-      // Flipped, the part's bottom row lands as many rows up as there are beneath it.
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, part.x, h - part.y - part.h, gl.RGBA, gl.UNSIGNED_BYTE, strip.canvas)
-    } else {
-      part = null
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, from)
-    }
-    if (mipmapped) gl.generateMipmap(gl.TEXTURE_2D)
-    return part ?? null
   }
   const back = layer()
   const front = layer()
@@ -1851,16 +1881,23 @@ function createEngine(): GlassEngine | null {
    * `held`: what of the page's picture its texture holds (refraction.part), null = all of it.
    * `shared`: the shared picture of the page it was last drawn with, and its version (refraction.picture).
    */
-  type Painted = { back: Picture; front: Picture; w: number; h: number; skip: number; at: number; held: Part | null; shared: HTMLCanvasElement | null; version: number }
+  type Painted = { w: number; h: number; skip: number; at: number; held: Part | null; shared: HTMLCanvasElement | null; version: number }
   const painted = new Map<GlassView, Painted>()
-  /** (Graphisual fork) The shared pictures of the page on the GPU, and the version each holds. */
-  const sharedPictures = new Map<HTMLCanvasElement, { pic: Picture; version: number }>()
+  /** (Graphisual fork) The shared pictures of the page on the GPU (each under a number), and the version each holds. */
+  const sharedPictures = new Map<HTMLCanvasElement, { id: number; version: number }>()
+  /** (Graphisual fork) Each view's number: its textures are the drawer's, kept under it. */
+  const viewIds = new WeakMap<GlassView, number>()
+  const idOf = (v: GlassView) => {
+    let id = viewIds.get(v)
+    if (!id) viewIds.set(v, (id = ++numbered))
+    return id
+  }
   // A third, small one for what surrounds a lens (its reflection), and each view's own texture of it:
   // where the picture was taken (the canvas's box then, CSS px) and how far past it it reaches.
   const around = layer()
   if (!around.ctx) return null
   /** `busy`: a picture is due (or was taken) while something on the page moved or was lit: it is taken once all is still. */
-  type Mirrored = { pic: Picture; w: number; h: number; at: number; left: number; top: number; reach: number; due: boolean; timer: number; busy: boolean }
+  type Mirrored = { w: number; h: number; at: number; left: number; top: number; reach: number; due: boolean; timer: number; busy: boolean }
   /** The pictures of the surroundings taken on this frame. */
   const pictured: Mirrored[] = []
   const mirrored = new Map<GlassView, Mirrored>()
@@ -1877,19 +1914,8 @@ function createEngine(): GlassEngine | null {
   /** Something on the page moved or was lit on the last frame, or so far on this one. */
   let busy = false
   let ranLast = false
-  // What a lens without layers samples (and ignores): a texture unit is never left empty.
-  const blank = { back: texture(true), front: texture(false) }
-  // (The frost's picture has a texture unit of its own, never left empty either.)
-  gl.activeTexture(gl.TEXTURE3)
-  gl.bindTexture(gl.TEXTURE_2D, blank.front)
-  gl.activeTexture(gl.TEXTURE0)
   /** The page behind a still lens is read again this often while only the light moves (ms). */
   const REPAINT_EVERY = 120
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
-  gl.uniform1i(gl.getUniformLocation(program, 'uBack'), 0)
-  gl.uniform1i(gl.getUniformLocation(program, 'uFront'), 1)
-  gl.uniform1i(gl.getUniformLocation(program, 'uAround'), 2)
   /**
    * The frost's own pass. Frost is 32 readings of the page for every pixel of the glass, most of
    * what the GPU does for a frosted card. From `area` device px of glass up, and where the frost
@@ -1902,42 +1928,10 @@ function createEngine(): GlassEngine | null {
    * frosts by a different amount at every point, and keeps the one pass too.
    */
   const FROST_PASS = { area: 150_000, sigma: 5, texel: 2.5, most: 3 }
-  gl.uniform1i(gl.getUniformLocation(program, 'uFrostPic'), 3)
-  const frostPassAt = gl.getUniformLocation(program, 'uFrostPass')
-  /** What uFrostPass.x holds now. */
-  let frostPassHeld = 0
-  const frostPic = { tex: null as WebGLTexture | null, fbo: null as WebGLFramebuffer | null, w: 0, h: 0, broken: false }
-  /** Makes room in the frost's picture for w × h texels (it only grows). False where this GPU cannot draw into it. */
-  const frostRoom = (w: number, h: number) => {
-    if (frostPic.broken) return false
-    if (frostPic.tex && frostPic.w >= w && frostPic.h >= h) return true
-    const tw = Math.max(frostPic.w, w)
-    const th = Math.max(frostPic.h, h)
-    if (frostPic.tex) gl.deleteTexture(frostPic.tex)
-    frostPic.tex = gl.createTexture()
-    gl.activeTexture(gl.TEXTURE3)
-    gl.bindTexture(gl.TEXTURE_2D, frostPic.tex)
-    filters(false)
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, tw, th)
-    frostPic.fbo ??= gl.createFramebuffer()
-    gl.bindFramebuffer(gl.FRAMEBUFFER, frostPic.fbo)
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, frostPic.tex, 0)
-    // Asked once for each size the picture grows to: the answer waits for the GPU.
-    frostPic.broken = gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-    frostPic.w = tw
-    frostPic.h = th
-    return !frostPic.broken
-  }
-  const locations = new Map<string, WebGLUniformLocation | null>()
-  const u = (name: string) => {
-    if (!locations.has(name)) locations.set(name, gl.getUniformLocation(program, name))
-    return locations.get(name) ?? null
-  }
   // Every uniform of a frame goes through `set`, which keeps the values: a view whose frame
   // would come out exactly as the one already on its canvas is not drawn again, and nothing is
-  // asked of the GPU for it. A frame that is drawn sends them with `send`: only those that differ
-  // from what the program (one for every view) already holds.
+  // asked of the GPU for it. A frame that is drawn sends them (`send` in gl-backend.ts): only those
+  // that differ from what the program (one for every view) already holds.
   const sent: number[] = []
   const names: string[] = []
   const sizes: number[] = []
@@ -1945,25 +1939,6 @@ function createEngine(): GlassEngine | null {
     names.push(name)
     sizes.push(b === undefined ? 1 : c === undefined ? 2 : d === undefined ? 3 : 4)
     sent.push(a, b ?? 0, c ?? 0, d ?? 0)
-  }
-  const held = new Map<string, [number, number, number, number]>()
-  const send = () => {
-    for (let i = 0; i < names.length; i++) {
-      const at = i * 4
-      const a = sent[at]
-      const b = sent[at + 1]
-      const c = sent[at + 2]
-      const d = sent[at + 3]
-      let h = held.get(names[i])
-      if (h && h[0] === a && h[1] === b && h[2] === c && h[3] === d) continue
-      if (!h) held.set(names[i], (h = [a, b, c, d]))
-      else [h[0], h[1], h[2], h[3]] = [a, b, c, d]
-      const to = u(names[i])
-      if (sizes[i] === 1) gl.uniform1f(to, a)
-      else if (sizes[i] === 2) gl.uniform2f(to, a, b)
-      else if (sizes[i] === 3) gl.uniform3f(to, a, b, c)
-      else gl.uniform4f(to, a, b, c, d)
-    }
   }
   /** What a view's canvas shows now: its uniforms (empty = nothing usable) and its CSS box. */
   const shown = new WeakMap<GlassView, { sent: number[]; box: string }>()
@@ -2585,20 +2560,12 @@ function createEngine(): GlassEngine | null {
     const box = `${m.left}|${m.top}|${m.width}|${m.height}`
     if (box !== on.box) {
       on.box = box
-      const st = v.canvas.style
-      st.left = `${m.left}px`
-      st.top = `${m.top}px`
-      st.width = `${m.width}px`
-      st.height = `${m.height}px`
+      drawer.box(v, m)
     }
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     const devW = Math.max(2, Math.round(m.width * dpr))
     const devH = Math.max(2, Math.round(m.height * dpr))
-    if (v.canvas.width !== devW || v.canvas.height !== devH) {
-      v.canvas.width = devW
-      v.canvas.height = devH
-      on.sent.length = 0
-    }
+    if (drawer.size(v, devW, devH)) on.sent.length = 0
 
     // Nothing is asked of the GPU until this frame is known to differ from the one on the canvas:
     // the layers are painted here, on plain 2D canvases, and put into their textures at the end.
@@ -2620,7 +2587,7 @@ function createEngine(): GlassEngine | null {
     let backBox: [number, number, number, number] = [0, 0, 1, 1]
     if (r) {
       p = painted.get(v)
-      if (!p) painted.set(v, (p = { back: { tex: null, w: 0, h: 0 }, front: { tex: null, w: 0, h: 0 }, w: 0, h: 0, skip: 0, at: 0, held: null, shared: null, version: 0 }))
+      if (!p) painted.set(v, (p = { w: 0, h: 0, skip: 0, at: 0, held: null, shared: null, version: 0 }))
     }
     if (r && p && pic) {
       fresh = p.shared === pic.canvas && p.version === pic.version
@@ -2689,7 +2656,7 @@ function createEngine(): GlassEngine | null {
     let picture: Mirrored | undefined
     if (f) {
       let a = mirrored.get(v)
-      if (!a) mirrored.set(v, (a = { pic: { tex: null, w: 0, h: 0 }, w: 0, h: 0, at: 0, left: 0, top: 0, reach: 0, due: true, timer: 0, busy: false }))
+      if (!a) mirrored.set(v, (a = { w: 0, h: 0, at: 0, left: 0, top: 0, reach: 0, due: true, timer: 0, busy: false }))
       const taken = a
       const reach = clamp(f.height * MIRROR.reach, MIRROR.reachMin, Math.max(MIRROR.reachMin, MIRROR.reachMax))
       const aw = Math.max(2, Math.ceil((m.width + 2 * reach) * AROUND_SCALE))
@@ -2890,72 +2857,48 @@ function createEngine(): GlassEngine | null {
     // The same layers and the same uniforms as the frame on the canvas: nothing to draw.
     if (fresh && on.sent.length === sent.length && sent.every((value, i) => value === on.sent[i])) return
     on.sent = sent.slice()
-    // The shared GL canvas only grows; each view is drawn into its bottom-left corner.
-    if (glCanvas.width < devW || glCanvas.height < devH) {
-      glCanvas.width = Math.max(glCanvas.width, devW)
-      glCanvas.height = Math.max(glCanvas.height, devH)
-    }
-    gl.viewport(0, 0, devW, devH)
-    // What lies beneath, what rides on top and what surrounds the glass: the pictures taken on
-    // this frame are uploaded, the others are the ones this view already has.
-    gl.activeTexture(gl.TEXTURE0)
+    // (Graphisual fork) The frame as a packet, for the drawer (gl-backend.ts): the pictures taken on
+    // this frame (the others are the ones this view already has), every uniform, the frost's own
+    // pass and where the frame is anything but empty.
+    let sharedPic: { id: number; source: HTMLCanvasElement | null } | undefined
     if (pic) {
-      // (Graphisual fork) The shared picture, uploaded once for each of its versions.
+      // The shared picture, uploaded once for each of its versions.
       let s = sharedPictures.get(pic.canvas)
-      if (!s) sharedPictures.set(pic.canvas, (s = { pic: { tex: null, w: 0, h: 0 }, version: -1 }))
-      if (s.version !== pic.version) {
-        upload(s.pic, pic.canvas, true)
-        s.version = pic.version
-      } else gl.bindTexture(gl.TEXTURE_2D, s.pic.tex)
-    } else if (p && layers) p.held = upload(p.back, layers.back.canvas, true, part)
-    else gl.bindTexture(gl.TEXTURE_2D, p?.back.tex ?? blank.back)
-    gl.activeTexture(gl.TEXTURE1)
-    if (p && layers?.front && fronted) upload(p.front, layers.front.canvas, false)
-    else gl.bindTexture(gl.TEXTURE_2D, (fronted && p?.front.tex) || blank.front)
-    gl.activeTexture(gl.TEXTURE2)
-    if (picture) upload(picture.pic, around.canvas, true)
-    else gl.bindTexture(gl.TEXTURE_2D, (f && mirrored.get(v)?.pic.tex) || blank.back)
-    send()
+      if (!s) sharedPictures.set(pic.canvas, (s = { id: ++numbered, version: -1 }))
+      sharedPic = { id: s.id, source: s.version !== pic.version ? pic.canvas : null }
+      s.version = pic.version
+    }
     // The frost's own pass (FROST_PASS): on large, softly frosted glass the frost is drawn first,
     // into a smaller picture that the glass then reads.
     const sigma = r && !blob?.material ? Math.max(0, r.blur ?? 0) * Math.min(1, Math.max(0.05, k.frostEdge ?? 1)) * dpr : 0
     const texel = sigma >= FROST_PASS.sigma && 4 * m.hx * m.hy * dpr * dpr >= FROST_PASS.area ? Math.min(FROST_PASS.most, Math.floor(sigma / FROST_PASS.texel)) : 0
     const fw = texel >= 2 ? Math.ceil(devW / texel) + 1 : 0
     const fh = texel >= 2 ? Math.ceil(devH / texel) + 1 : 0
-    if (texel >= 2 && frostRoom(fw, fh)) {
-      const sx = 1 / (texel * frostPic.w)
-      const sy = 1 / (texel * frostPic.h)
-      // The picture is not bound while it is drawn into.
-      gl.activeTexture(gl.TEXTURE3)
-      gl.bindTexture(gl.TEXTURE_2D, blank.front)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, frostPic.fbo)
-      // Nothing of what it held is kept: a GPU that draws in tiles need not load it back.
-      gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0])
-      gl.viewport(0, 0, fw, fh)
-      gl.uniform4f(frostPassAt, 1, texel, sx, sy)
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-      gl.viewport(0, 0, devW, devH)
-      gl.bindTexture(gl.TEXTURE_2D, frostPic.tex)
-      gl.uniform4f(frostPassAt, 2, texel, sx, sy)
-      frostPassHeld = 2
-    } else if (frostPassHeld) {
-      gl.uniform4f(frostPassAt, 0, 1, 0, 0)
-      frostPassHeld = 0
-    }
-    // Only where this frame is anything but empty (see `shownOf`): the rest of the canvas is cleared.
-    const only = shownOf(m, dpr, devW, devH, count, !!glow?.halo)
-    if (only) {
-      gl.enable(gl.SCISSOR_TEST)
-      gl.scissor(only.x, devH - only.y - only.h, only.w, only.h)
-    }
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
-    v.ctx.clearRect(0, 0, devW, devH)
-    if (only) {
-      gl.disable(gl.SCISSOR_TEST)
-      v.ctx.drawImage(glCanvas, only.x, glCanvas.height - devH + only.y, only.w, only.h, only.x, only.y, only.w, only.h)
-    } else v.ctx.drawImage(glCanvas, 0, glCanvas.height - devH, devW, devH, 0, 0, devW, devH)
-    v.drawn?.()
+    const own = !pic && !!p && !!layers
+    const wrote = drawer.draw(
+      v,
+      {
+        view: idOf(v),
+        devW,
+        devH,
+        shared: sharedPic,
+        back: own ? layers!.back.canvas : undefined,
+        part: own ? part : undefined,
+        textured: !!p,
+        front: p && layers?.front && fronted ? layers.front.canvas : undefined,
+        fronted,
+        around: picture ? around.canvas : undefined,
+        mirrors: !!f,
+        names,
+        sizes,
+        values: sent,
+        frost: texel >= 2 ? { texel, fw, fh } : null,
+        // Only where this frame is anything but empty (see `shownOf`): the rest of the canvas is cleared.
+        only: shownOf(m, dpr, devW, devH, count, !!glow?.halo),
+      },
+      () => v.drawn?.(),
+    )
+    if (own) p!.held = wrote
   }
 
   /** Motion handed over from outside (see `drive` on GlassEngine): stepped first on every frame, until it rests. */
@@ -2990,6 +2933,11 @@ function createEngine(): GlassEngine | null {
   const frame = (now: number) => {
     raf = 0
     if (dead) return
+    // (Graphisual fork) A drawer that has yet to draw the last frame (the lane's): this one waits for it.
+    if (!drawer.begin()) {
+      raf = requestAnimationFrame(frame)
+      return
+    }
     const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60
     last = now
     const still = reduced.matches
@@ -3063,6 +3011,7 @@ function createEngine(): GlassEngine | null {
     if (running) for (const a of pictured) a.busy = true
     pictured.length = 0
     ranLast = running
+    drawer.end()
     if (running) wake()
     else {
       if (!raf) last = 0
@@ -3314,7 +3263,8 @@ function createEngine(): GlassEngine | null {
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', invalidateAll, { signal })
   // A radial bend scales with the viewport.
   window.addEventListener('resize', invalidateAll, { passive: true, signal })
-  glCanvas.addEventListener('webglcontextlost', () => {
+  const lost = () => {
+    if (dead) return
     dead = true
     for (const v of views) {
       v.lost()
@@ -3330,7 +3280,7 @@ function createEngine(): GlassEngine | null {
     pulls.clear()
     startCoast()
     engine = undefined
-  }, { signal })
+  }
 
   return {
     add: (v) => {
@@ -3362,13 +3312,10 @@ function createEngine(): GlassEngine | null {
       if (a) {
         mirrored.delete(v)
         clearTimeout(a.timer)
-        gl.deleteTexture(a.pic.tex)
       }
-      const p = painted.get(v)
-      if (!p) return
       painted.delete(v)
-      gl.deleteTexture(p.back.tex)
-      gl.deleteTexture(p.front.tex)
+      const id = viewIds.get(v)
+      if (id) drawer.drop(v, id)
     },
     wake,
     light: (v, how) => {
@@ -3383,7 +3330,7 @@ function createEngine(): GlassEngine | null {
       const s = sharedPictures.get(canvas)
       if (!s) return
       sharedPictures.delete(canvas)
-      gl.deleteTexture(s.pic.tex)
+      drawer.forget(s.id)
     },
     drive: (step) => {
       drivers.add(step)
@@ -3401,7 +3348,7 @@ function createEngine(): GlassEngine | null {
       shut.abort()
       themeWatch.disconnect()
       scopeWatch.disconnect()
-      gl.getExtension('WEBGL_lose_context')?.loseContext()
+      drawer.dispose()
     },
   }
 }
@@ -3417,6 +3364,6 @@ export function disposeGlassEngine() {
 /** The shared engine (created on first use, client only). `null` = no WebGL2: use the CSS look. */
 export function getGlassEngine(): GlassEngine | null {
   if (typeof window === 'undefined') return null
-  if (engine === undefined) engine = createEngine()
+  if (engine === undefined) engine = glassLane() ? laneEngine() : createEngine()
   return engine
 }

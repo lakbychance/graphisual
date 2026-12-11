@@ -66,6 +66,7 @@ import {
   clamp,
   cohesionSoftness,
   getGlassEngine,
+  glassSurface,
   lerp,
   mixRgb,
   rgbCss,
@@ -611,7 +612,7 @@ export function GlassLayer({
   useEffect(() => {
     const canvas = canvasRef.current
     const host = canvas?.parentElement
-    const ctx = canvas?.getContext('2d')
+    const ctx = glassSurface(canvas) // (Graphisual fork) Its 2D context, or its stand-in in the glass's lane (engine.ts).
     const engine = disabled ? null : getGlassEngine()
     if (!canvas || !host || !ctx || !engine) return
 

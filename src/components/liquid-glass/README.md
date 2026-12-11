@@ -57,6 +57,43 @@ springs, light and cohesion constants are untouched):
   This changes existing code paths: those springs are read through `paced`/`pace` (in
   `glass-layer.tsx`, `glass-lens.tsx`, `glass-popup.tsx`, the canvas controls and their
   `runtime.ts`), and `glass-popup.tsx` is forked.
+- The glass's lane (`gl-backend.ts`, `lane/`, and the draw seam in `engine.ts`): the drawing can
+  run in a worker, off the page's thread. The kit's motion is untouched and stays on the page (its
+  springs, swell, lens, pull, light, and every uniform).
+  - `gl-backend.ts` (new): everything `engine.ts` asked of the GPU (textures and their uploads,
+    mipmaps, the frost's pass, the draw, the copy onto the glass's canvas), cut out of `engine.ts`
+    word for word, with no page in it.
+  - `engine.ts`: changes an existing code path. `draw` ends by handing a packet (the uniforms as
+    numbers, the scissor, which pictures are new) to a drawer (`GlassDrawer`) instead of calling
+    the GPU itself: `localDrawer` runs `gl-backend.ts` on the page, as the kit did; the lane's
+    sends it to the worker. A frame begins only when the last one is drawn (`drawer.begin`), and
+    `drawn` is called when it shows. `glassSurface` gives a view its canvas's context (in the
+    lane: a stand-in, the canvas itself being handed to the worker once). `VERTEX` and
+    `FRAGMENT` are exported for the worker; the shaders are unchanged.
+  - `glass-layer.tsx`, `glass-lens.tsx`, `glass-popup.tsx`: one line each (two in the popup):
+    the canvas's context comes from `glassSurface(canvas)` instead of `canvas.getContext('2d')`.
+  - `lane/` (new): `lane.ts` (the page's side: packets and pictures out, where each handed-over
+    canvas lies), `glass.worker.ts` (the worker: `gl-backend.ts` on those canvases),
+    `protocol.ts` (what they say to each other), `hold.ts` (words wait for their glass: what a
+    frame writes on a host, a list, a droplet or a label goes on the page when the worker has
+    drawn that frame; the kit's code is not changed for it: the elements it writes on answer
+    with a stand-in for their `style` and `dataset`, and a host hands out its list and droplets
+    with one too. Nothing page-wide is wrapped, and no style is worked out for it).
+  - `engine.ts`, `laneEngine`: a lane whose worker can no longer draw (its context is lost, or it
+    fails) gives the glass back to the page: `lane.ts` puts a canvas of the page's beside each
+    handed-over one (`revive`), and an engine that draws on the page takes the views over.
+  - Which way: the lane where the browser can draw in a worker, else the page; `?glasslane=main`
+    or `?glasslane=worker` in the address forces one for that load. `?glassdebug` adds counters
+    and `window.__glassLane` (`pending()`, `worker()`, `lose()`), `?glassdebug=stamp` frame numbers
+    on each canvas and the page, for the tests. The switches are read from the address the page
+    was opened with and kept nowhere.
+  - When words go on the page: when the worker answers that the frame is drawn. That answer
+    comes between two showings of the page (a browser runs a frame's script and shows the page
+    in one turn), so script outside the kit that reads the page on the next frame (a popup
+    placed by script after its swaying anchor) reads the whole frame before any of it shows, and
+    words, popup and glass show together. A test that steps the page's frames by hand pictures
+    the page before that next frame: it must call what is not the glass's own once more after
+    each step, as the browser will.
 - `glass-lens.tsx`: the options the lens travels between can be named (`options`, a selector;
   default the kit's own `[role="radio"], [role="tab"]`), so a toggle group of one choice
   (`[aria-pressed]`) takes the lens too.
