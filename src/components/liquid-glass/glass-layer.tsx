@@ -40,7 +40,8 @@
 // Graphisual fork of bd3f621 (each change is marked "(Graphisual fork)"; no constant changed):
 // - Clear glass can be told that what lies behind it changed by itself (`backdropChanged`; our
 //   graph moves, zooms and steps without the glass moving), so it takes a new picture of the page
-//   on its next frame instead of polling every frame (`live`).
+//   on its next frame instead of polling every frame (`live`). What its rim mirrors is not taken
+//   again for it: only on the kit's own triggers, as without `live`.
 // - Clear glass can read one picture of the page shared by all of it (`setPagePicture`), kept by
 //   its owner, in place of taking its own on every frame it moves. That picture leaves out all
 //   glass; other glass that lies in this glass's picture (and that it has not melted into) is drawn
@@ -238,11 +239,11 @@ export const lightGlass = (host: Element) => lightOf.get(host)?.()
 
 /**
  * (Graphisual fork) Clear glass over a backdrop that changes by itself is told so (`backdropChanged`):
- * each glass then takes a new picture of the page on its next frame, and is measured again once the
- * backdrop has been still for `BACKDROP_SETTLE` ms, so what its rim mirrors catches up too.
+ * each glass then takes a new picture of the page on its next frame. What its rim mirrors is left
+ * as the kit leaves it without `live`: taken again only on the kit's own triggers (a refresh, a new
+ * size), not when the backdrop moves.
  */
 const backdropWatchers = new Set<() => void>()
-const BACKDROP_SETTLE = 150
 /** (Graphisual fork) What lies behind the glass has changed: every clear glass pictures the page again. */
 export function backdropChanged() {
   for (const watcher of backdropWatchers) watcher()
@@ -1325,14 +1326,11 @@ export function GlassLayer({
     }
     pokeRef.current = dirty
     // (Graphisual fork) The backdrop changed by itself (see `backdropChanged`).
-    let settling = 0
     const onBackdrop = () => {
       page.stale = true
-      clearTimeout(settling)
       if (!view.visible) return
       view.repaint = true
       engine.wake()
-      settling = window.setTimeout(dirty, BACKDROP_SETTLE)
     }
     if (clear) backdropWatchers.add(onBackdrop)
     // The nod: a hover's swell alone, for PULSE seconds. A droplet melting in swells once it is
@@ -1431,7 +1429,6 @@ export function GlassLayer({
       if (mixed.canvas) engine.forget(mixed.canvas)
       clearTimeout(page.timer)
       backdropWatchers.delete(onBackdrop)
-      clearTimeout(settling)
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       io.disconnect()
       ro.disconnect()

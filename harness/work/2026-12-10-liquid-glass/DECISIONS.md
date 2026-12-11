@@ -24,3 +24,4 @@ Entry format (one line): `- <date> · <short title>: <status>. <question, answer
 - 2026-12-11 · Liquid sounds: answered. Liquid makes a soft click like Tungsten's, so the Sound switch means the same in every theme.
 - 2026-12-11 · Liquid highlight colour blue: assumed (part of the answered cooler look; reversible). Liquid's accent is blue where Tungsten's is amber; judged again at the Phase 2 checkpoint.
 - 2026-12-11 · Edge reflection like the kit: answered. The glass edge's reflection of its surroundings behaves exactly as the kit's normal setting: nodes moving under a bar don't light up its edge (our backdrop hook no longer retakes the edge picture after the board settles). The refraction through the glass still follows the graph live. Found that the jumpy glow was not from the iPhone speed fix but from our backdrop hook (since the glass lab).
+- 2026-12-11 · Edge reflection tried: answered. The owner tried the kit-like edge on the dev server: "it works well".

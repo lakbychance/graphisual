@@ -14,7 +14,9 @@ springs, light and cohesion constants are untouched):
   graph's SVG is drawn by our own renderer as it is on screen, not as an image cached by its size.
 - `glass-layer.tsx`:
   - Clear glass can be told that what lies behind it changed (`backdropChanged`), so it takes a new
-    picture on its next frame instead of polling (`live`).
+    picture on its next frame instead of polling (`live`). What its rim mirrors of its
+    surroundings is not taken again for it: only when the unmodified kit would (on mount, a new
+    size, a re-read of sizes and colours), as the kit does without `live`.
   - Clear glass can read one picture of the page kept for all of it (`setPagePicture`, kept by
     `src/liquid/page-picture.ts`) instead of taking its own on every frame it moves. Other glass in
     its picture that it has not melted into is drawn on a copy of that picture, as its own picture

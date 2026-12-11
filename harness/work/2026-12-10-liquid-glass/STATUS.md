@@ -5,9 +5,9 @@ roll older log rows into the "Earlier" line.
 
 - **Goal:** An experimental "Liquid" theme with the real Liquid Glass feel (the glass kit's lens that bends what is behind it, swelling and spring motion), folded into our theming engine if possible, "while ensuring neither the app behaviour breaks nor the Liquid Glass fidelity".
 - **Size:** large. Started 2026-12-10 from origin/main @ 272af24 on branch `work/liquid-glass`.
-- **Current task:** Phase 2, Edge reflection like the kit (owner, 2026-12-11).
+- **Current task:** Phase 2, long-press selection regression (owner found it on the iPhone in every theme; diagnosis running), then Glass controls.
 - **Criteria:** in PLAN.md, under the task.
-- **Next step:** builder for Edge reflection like the kit, then Glass controls (with the owner's kit-fidelity rule), then Phones and landing pages; Phase 2 checkpoint.
+- **Next step:** fix the long-press selection regression (diagnosis in scratch diag-select), then Glass controls (with the owner's kit-fidelity rule), then Phones and landing pages; Phase 2 checkpoint.
 - **Pull request:** none yet.
 - **Decisions:** all in DECISIONS.md, the one list (pending entries there are the open owner
   questions); this card keeps no copy.
@@ -22,3 +22,4 @@ roll older log rows into the "Earlier" line.
 | 2026-12-10 | Glass lab | PASS (2nd inspection; 1st FAIL: menus inside glass bars clipped to ovals) | 470de38 | rare: kit demo side-by-side not capturable headless; polish: lab theme menu saves a theme but shows nothing; phone frosted fallback blur 8px vs 12px; labels show through clear glass; frosted colours to become tokens; graph-only link opens empty lab |
 | 2026-12-10 | iPhone smoothness | PASS by owner (2nd inspection FAIL only on the 4 ms script target: p95 about 6 ms vs 11 at HEAD; owner tried it on the iPhone: smooth; 1st FAIL: lost glow between bars, kit fork records) | (this commit) | rare: neighbour bars painted over the shared picture, not in page order (matters only if something sits above a bar); shared picture skips the kit's pinned-element path (matters only for a scrolling page); first toolbar tap stalls ~60–200 ms while sounds set up (app-wide, not glass); polish: some forked lines lack the inline fork marker (file headers and kit README list them); ?fps readout covers part of the graph on a phone (dev only); app-wide: the board's fade-in leaves a zero blur that may cost iPhone Safari drawing work |
 | 2026-12-11 | Liquid tokens | PASS (2nd inspection; 1st FAIL: white on blue Processing chip 3.66:1) | (this commit) | owner chose the cooler look and a soft click; polish: pseudocode line numbers 3.25:1 in Liquid (all themes share it, Tungsten 3.01); unused Liquid token block ships in production CSS (~3.5 KB gzip); /liquid-lab now clicks with Sound on; SVG vs canvas weight plates sized differently in every theme (own small task); app holds at most 40 nodes, so renderer checks used 40 |
+| 2026-12-11 | Edge reflection like the kit | PASS (1st inspection); owner tried it: works well | (this commit) | rare: the edge keeps what was beside a bar when last pictured (page load, resize, mouse-over), so a node there at that moment leaves a faint glow until the next one, as in the kit (visible on /liquid-lab first load) |
