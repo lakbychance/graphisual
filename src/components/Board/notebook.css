@@ -169,6 +169,7 @@
   min-width: 1.4em;
   text-align: right;
   opacity: 0.6;
+  -webkit-user-select: none;
   user-select: none;
 }
 

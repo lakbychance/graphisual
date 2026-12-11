@@ -66,6 +66,7 @@
   line-height: var(--tp-line);
   text-align: right;
   color: var(--color-text-muted);
+  -webkit-user-select: none;
   user-select: none;
 }
 .tp-gutter span { display: block; padding-left: 6px; font-variant-numeric: tabular-nums; }

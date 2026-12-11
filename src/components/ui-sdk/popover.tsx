@@ -82,6 +82,25 @@ export function useOpenedSide(open: boolean) {
   return [opened ?? "bottom", watchSide] as const;
 }
 
+/**
+ * An `initialFocus` for a popover that opens on a filled text field the learner nudges rather than
+ * retypes (a stepper's number): focus lands with the caret at the end and nothing selected. ui-sdk
+ * selects a filled text field right after giving it initial focus, which on a phone shows the
+ * selection highlight and menu; this puts the caret back once it has, before anything is painted.
+ * Fields meant to be retyped (a node's label) keep ui-sdk's selection: don't use this there.
+ */
+export function focusWithCaretAtEnd(field: () => HTMLInputElement | null | undefined) {
+  return () => {
+    const el = field();
+    if (el) {
+      queueMicrotask(() => {
+        if (el.ownerDocument.activeElement === el) el.setSelectionRange(el.value.length, el.value.length);
+      });
+    }
+    return el;
+  };
+}
+
 /** PopoverContent — raised panel with the skin's texture; animates via starting/ending styles. */
 export function PopoverContent({ className, sideOffset = 10, ...props }: ComponentProps<typeof UIPopoverContent>) {
   // A popover anchored to a point (edge / node popups) has no toolbar plate to clear.

@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeftRight, Minus, MoveRight, Trash2 } from "lucide-react";
 import {
-  Button, Divider, Popover, PopoverContent, Stepper, Toggle, ToggleGroup, ToggleIcon, Tooltip, TooltipContent, TooltipTrigger,
+  Button, Divider, Popover, PopoverContent, Stepper, focusWithCaretAtEnd, Toggle, ToggleGroup, ToggleIcon, Tooltip, TooltipContent, TooltipTrigger,
 } from "@/components/ui-sdk";
 import { GraphEdge } from "./types";
 import { EDGE, EDGE_TYPE, type EdgeType } from "../../constants/graph";
@@ -40,6 +40,10 @@ export const EdgePopup = ({
     setIsOpen(true);
   }, []);
 
+  // The weight field takes focus with the caret at its end, as typing a new weight starts there.
+  const controls = useRef<HTMLDivElement>(null);
+  const focusWeight = focusWithCaretAtEnd(() => controls.current?.querySelector<HTMLInputElement>(".gs-stepper-control"));
+
   const hasReverseEdge = useGraphStore(selectHasReverseEdge(edge.from, edge.to));
   // Can only switch to undirected if: already undirected OR no reverse edge exists
   const canSwitchToUndirected = type === EDGE_TYPE.UNDIRECTED || !hasReverseEdge;
@@ -77,7 +81,7 @@ export const EdgePopup = ({
         side="top"
         sideOffset={8}
         anchor={anchorPosition}
-        initialFocus=".gs-stepper-control"
+        initialFocus={focusWeight}
         className="p-2"
         aria-label="Edge controls"
         onKeyDown={(e) => {
@@ -89,7 +93,7 @@ export const EdgePopup = ({
           if (e.key === "Escape" || e.target instanceof HTMLInputElement) handleClose();
         }}
       >
-        <div role="group" aria-label="Edge controls" className="flex items-center gap-2">
+        <div ref={controls} role="group" aria-label="Edge controls" className="flex items-center gap-2">
           <ToggleGroup
             aria-label="Edge type"
             value={[type]}
