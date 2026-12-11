@@ -6,12 +6,21 @@ import {
   PopoverTitle as UIPopoverTitle,
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
-import { useState, type ComponentProps } from "react";
+import { use, useState, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
+import { GlassContext, GlassPlaceContext } from "./glass";
+import { PopupScope } from "./glass-scope";
 import { POPUP_CLEARANCE } from "./popup-clearance";
 
-export const Popover = UIPopover;
+/** Popover. In glass mode it is made of the kit's glass (`PopupScope`): GlassPopover out of a button on its own, else a card. */
+export function Popover(props: ComponentProps<typeof UIPopover>) {
+  return (
+    <PopupScope kind="popover">
+      <UIPopover {...props} />
+    </PopupScope>
+  );
+}
 export { PopoverTrigger, PopoverClose, PopoverDescription };
 
 /**
@@ -101,17 +110,45 @@ export function focusWithCaretAtEnd(field: () => HTMLInputElement | null | undef
   };
 }
 
-/** PopoverContent — raised panel with the skin's texture; animates via starting/ending styles. */
-export function PopoverContent({ className, sideOffset = 10, ...props }: ComponentProps<typeof UIPopoverContent>) {
+/**
+ * PopoverContent — raised panel with the skin's texture; animates via starting/ending styles. In
+ * glass mode its surface is the kit's glass: GlassPopover's, lying edge on edge with its button,
+ * or a card (from a toolbar's key, or at a point on the graph).
+ */
+export function PopoverContent({ className, sideOffset = 10, children, ...props }: ComponentProps<typeof UIPopoverContent>) {
+  const glass = use(GlassContext);
   // A popover anchored to a point (edge / node popups) has no toolbar plate to clear.
   const clearance = props.anchor ? 0 : POPUP_CLEARANCE;
+  if (!glass) {
+    return (
+      <UIPopoverContent
+        ref={standOnBottomEdge}
+        sideOffset={Number(sideOffset) + clearance}
+        className={cn("gs-popover gs-panel", className as string)}
+        {...props}
+      >
+        {children}
+      </UIPopoverContent>
+    );
+  }
+  const point = !!props.anchor && !(typeof Element !== "undefined" && props.anchor instanceof Element) && typeof props.anchor !== "function";
   return (
-    <UIPopoverContent
-      ref={standOnBottomEdge}
-      sideOffset={Number(sideOffset) + clearance}
-      className={cn("gs-popover gs-panel", className as string)}
-      {...props}
-    />
+    <glass.Surface kind="popover" point={point}>
+      {({ props: { sideOffset: over, ...surface }, glass: layer }) => (
+        <UIPopoverContent
+          ref={standOnBottomEdge}
+          sideOffset={over ?? Number(sideOffset) + clearance}
+          className={cn("gs-popover gs-panel", className as string)}
+          {...surface}
+          {...props}
+        >
+          {layer}
+          <GlassPlaceContext value="surface">
+            <div data-glass-list="">{children as ReactNode}</div>
+          </GlassPlaceContext>
+        </UIPopoverContent>
+      )}
+    </glass.Surface>
   );
 }
 

@@ -1,5 +1,5 @@
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from "./button";
-export { Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from "./toolbar";
+export { GlassStrip, Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from "./toolbar";
 export { Toggle, ToggleGroup, ToggleIcon } from "./toggle";
 export { SegmentedControl, SegmentedControlItem } from "./segmented";
 export { Tabs, TabsList, TabsTab, TabsPanel } from "./tabs";

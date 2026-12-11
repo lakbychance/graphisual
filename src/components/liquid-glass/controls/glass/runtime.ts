@@ -8,6 +8,11 @@
 // Plain WebGL2, no dependencies. It was written on three.js (WebGPURenderer on its WebGL
 // backend, the shader as a TSL node graph), and this draws the same pixels: FRAGMENT is the GLSL
 // three made of that graph, statement for statement, with its variables given names.
+//
+// Graphisual fork of bd3f621 (each change is marked "(Graphisual fork)"; no constant changed):
+// a page can name a control's palette with `data-glass-palette` on an element around it, so the
+// control need not carry a `data-theme` of its own (which would pull a page theme's styles in);
+// a view let go of while another view of the same canvas lives has that view draw again.
 import { HANDED_ON, LIGHT, stepSpring, type Spring } from '../../engine'
 import type { LensState } from './physics'
 import { glassTokens, hexToRgb, type GlassThemeName, type GlassTokens } from './tokens'
@@ -356,6 +361,9 @@ function makeLayer() {
 }
 
 function themeOf(el: HTMLElement): GlassThemeName {
+  // (Graphisual fork) A palette named for the controls inside (`data-glass-palette`) wins.
+  const palette = el.closest('[data-glass-palette]')?.getAttribute('data-glass-palette')
+  if (palette) return palette === 'dark' ? 'dark' : 'light'
   // The nearest data-theme wins; otherwise a Tailwind/shadcn-style class="dark" on <html>.
   const scoped = el.closest('[data-theme]')?.getAttribute('data-theme')
   if (scoped) return scoped === 'dark' ? 'dark' : 'light'
@@ -861,6 +869,14 @@ async function createRuntime() {
         dispose: () => {
           views.delete(view)
           io.unobserve(canvas)
+          // (Graphisual fork) A view made for this canvas and let go at once (an effect mounted
+          // twice) sized the canvas, which wiped it: another view still drawing it draws again.
+          for (const other of views) {
+            if (other.canvas === canvas) {
+              other.dirty = true
+              wake()
+            }
+          }
           gl.deleteTexture(view.bgTex)
           gl.deleteTexture(view.fgTex)
         },

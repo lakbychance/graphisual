@@ -2,6 +2,10 @@
 
 // Behaviour (role, keyboard, the hidden input a form reads) comes from UI SDK's switch.
 // Needs @ui-sdk/core and @ui-sdk/react.
+//
+// Graphisual fork of bd3f621 (each change is marked "(Graphisual fork)"; no constant changed):
+// `controlProps` passes props to the switch itself (the page's id for it, an accessible name);
+// `onChange` also hears what caused the change (`ChangeCause`, shared.ts).
 
 import { Switch as SwitchControl } from '@ui-sdk/react/switch'
 import { useId, useRef, type PointerEvent } from 'react'
@@ -9,11 +13,11 @@ import { useId, useRef, type PointerEvent } from 'react'
 import { drawTrack, scaleOptics } from './glass/draw'
 import { PRESS, pressedLens, saturate, sliderOptics, stepSpring, type Spring } from './glass/physics'
 import { useGlassCanvas } from './glass/useGlassCanvas'
-import { focusRing, useSyncedState, type Theme } from './shared'
+import { focusRing, useSyncedState, type ChangeCause, type Theme } from './shared'
 
 export type SwitchProps = {
   checked?: boolean
-  onChange?: (checked: boolean) => void
+  onChange?: (checked: boolean, cause?: ChangeCause /* (Graphisual fork) */) => void
   label?: string
   description?: string
   theme?: Theme
@@ -28,6 +32,8 @@ export type SwitchProps = {
   lensScale?: number
   refraction?: number
   knobBounce?: number
+  /** (Graphisual fork) Props of the switch itself (an id, an accessible name). */
+  controlProps?: Record<string, unknown>
 }
 
 // Design units: a 60-unit-tall track with a 51-unit frosted knob (iOS proportions).
@@ -53,6 +59,7 @@ export function Switch({
   lensScale = 1.55,
   refraction = 26,
   knobBounce = 0.3,
+  controlProps,
 }: SwitchProps) {
   const id = useId()
   const [on, setOn] = useSyncedState(checked, onChange)
@@ -154,16 +161,17 @@ export function Switch({
     const next = !d.moved ? !on : Math.abs(speed) >= FLICK.speed ? speed > 0 : (s.dragPos ?? 0) > 0.5
     s.dragPos = null
     pointerToggled.current = true
-    setOn(next)
+    setOn(next, { reason: 'press', event: e.nativeEvent } /* (Graphisual fork) */)
   }
 
   const control = (
     <SwitchControl
       id={id}
+      {...controlProps /* (Graphisual fork) */}
       checked={on}
       // Pointer presses toggle on pointerup; keyboard and label clicks only arrive here.
       onCheckedChange={(next, details) => {
-        if (!pointerToggled.current) return setOn(next)
+        if (!pointerToggled.current) return setOn(next, details /* (Graphisual fork) */)
         pointerToggled.current = false
         details.cancel()
       }}

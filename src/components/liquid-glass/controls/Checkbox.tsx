@@ -2,6 +2,10 @@
 
 // Behaviour (role, keyboard, the hidden input a form reads) comes from UI SDK's checkbox.
 // Needs @ui-sdk/core and @ui-sdk/react.
+//
+// Graphisual fork of bd3f621 (each change is marked "(Graphisual fork)"; no constant changed):
+// `controlProps` passes props to the checkbox itself (the page's id for it, an accessible name);
+// `onChange` also hears what caused the change (`ChangeCause`, shared.ts).
 
 import { Checkbox as CheckboxControl } from '@ui-sdk/react/checkbox'
 import { useId, useRef, type ReactNode } from 'react'
@@ -10,11 +14,11 @@ import { roundRect, scaleOptics } from './glass/draw'
 import { PRESS, pressedLens, saturate, sliderOptics, stepSpring, type Spring } from './glass/physics'
 import type { GlassTokens } from './glass/tokens'
 import { useGlassCanvas } from './glass/useGlassCanvas'
-import { focusRing, useSyncedState, type Theme } from './shared'
+import { focusRing, useSyncedState, type ChangeCause, type Theme } from './shared'
 
 export type CheckboxProps = {
   checked?: boolean
-  onChange?: (checked: boolean) => void
+  onChange?: (checked: boolean, cause?: ChangeCause /* (Graphisual fork) */) => void
   label?: string
   description?: string
   theme?: Theme
@@ -27,6 +31,8 @@ export type CheckboxProps = {
   name?: string
   /** Lens swell while pressed. */
   swell?: number
+  /** (Graphisual fork) Props of the checkbox itself (an id, an accessible name). */
+  controlProps?: Record<string, unknown>
 }
 
 const boxSizes = { sm: 18, md: 22, lg: 28 }
@@ -124,6 +130,7 @@ export function Checkbox({
   disabled = false,
   name,
   swell = 1.18,
+  controlProps,
 }: CheckboxProps) {
   const id = useId()
   const [on, setOn] = useSyncedState(checked, onChange)
@@ -166,8 +173,9 @@ export function Checkbox({
     <div data-theme={theme} className="inline-flex items-start gap-3">
       <CheckboxControl
         id={id}
+        {...controlProps /* (Graphisual fork) */}
         checked={on}
-        onCheckedChange={(next) => setOn(next === true)}
+        onCheckedChange={(next, details) => setOn(next === true, details /* (Graphisual fork) */)}
         disabled={disabled}
         name={name}
         onPointerDown={() => (pressedRef.current = true)}

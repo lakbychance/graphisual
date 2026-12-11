@@ -264,6 +264,24 @@
   --glass-key-selected: rgb(255 255 255 / 0.16);
   --glass-well: rgb(255 255 255 / 0.06);
   --glass-disabled-opacity: 0.4;
+  /* How far the kit's small canvas controls draw their glass past their boxes: the slider's ends,
+     and below a checkbox or a switch (a form's last row). */
+  --glass-control-spill-x: 20px;
+  --glass-control-spill-y: 24px;
+  /* The kit's small slider: how far its bar lies inside the box that takes the pointer, above and below. */
+  --glass-slider-bar-inset: 8.5px;
+  /* a popup's surface of glass (a card, until its glass has drawn): the kit's dark card, its corners */
+  --glass-surface-veil: rgb(40 40 40 / 0.62);
+  --glass-surface-rim: rgb(255 255 255 / 0.45);
+  --glass-surface-blur: 3px;
+  --glass-surface-radius: 24px;
+  --glass-popover-radius: 26px;
+  /* a lens's group and options: the kit's dark GlassTabs (Tailwind's neutral-700 and -400) */
+  --glass-lens-group: rgb(255 255 255 / 0.08);
+  --glass-lens: oklch(37.1% 0 0);
+  --glass-option-fg: oklch(70.8% 0 0);
+  --glass-option-hover-fg: #fff;
+  --glass-option-on-fg: #fff;
 
   /* canvas */
   --canvas-texture: none;
@@ -1673,6 +1691,8 @@
   --lq-teal: #40c8e0;
   --lq-coral: #ff7a5c;
   --lq-red: #ff5147;
+  /* The kit's slider rings its whole track when focused: the key moments over it sit clear of that ring. */
+  --scrub-marks-tuck: -1px;
 
   --color-paper: #15161a;
   --color-surface: #24262c;

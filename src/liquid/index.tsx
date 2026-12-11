@@ -3,11 +3,15 @@
  * ui-sdk wrappers. A lazily loaded chunk with its own stylesheet; nothing in it reaches a page that
  * does not load it.
  *
- * Inside `<LiquidGlass>` the wrappers take their glass path (`GlassContext`): each toolbar is one
- * body of the kit's clear glass (its button group's model), bending the board behind it, swelling
- * under the pointer and moving on the kit's springs, with our own key caps and press physics
- * stepping aside (`liquid.css`). The board is painted into the glass by our own renderer, and the
- * glass takes a new picture of it whenever it changes (`board-backdrop.ts`). All the glass reads
+ * Inside `<LiquidGlass>` the wrappers take their glass path (`GlassContext`, the kit's parts in
+ * `kit.tsx`): each toolbar is one body of the kit's clear glass (its button group's model), bending
+ * the board behind it, swelling under the pointer and moving on the kit's springs, with our own key
+ * caps and press physics stepping aside (`liquid.css`); a button on its own is the kit's glass
+ * button, segmented controls and tabs slide the kit's lens, menus, selects and popovers are the
+ * kit's popups (out of their own button, or out of the whole toolbar for a toolbar's key, as the
+ * kit's menu swells out of its button group), and switches, checkboxes and sliders are the kit's
+ * canvas controls. The board is painted into the glass by our own renderer, and the glass takes a
+ * new picture of it whenever it changes (`board-backdrop.ts`). All the glass reads
  * one picture of the page, taken again only when something behind it changes (`page-picture.ts`).
  *
  * Two ways in: `<LiquidGlass>` around a board (the glass lab), and `<LiquidTheme>` beside the app's
@@ -18,17 +22,11 @@ import "./liquid.css";
 import { useEffect, type ReactNode } from "react";
 import { setElementPainter } from "@/components/liquid-glass/dom-snapshot";
 import { disposeGlassEngine } from "@/components/liquid-glass/engine";
-import { backdropChanged, GlassLayer, setPagePicture } from "@/components/liquid-glass/glass-layer";
+import { backdropChanged, setPagePicture } from "@/components/liquid-glass/glass-layer";
 import { GlassContext, type GlassKit } from "@/components/ui-sdk/glass";
 import { paintBoard, watchBoard } from "./board-backdrop";
+import { KIT } from "./kit";
 import { pagePicture, repicture, watchPage } from "./page-picture";
-
-/** A toolbar's body: clear glass, the kit's own optics, springs and pull. */
-function BarGlass() {
-  return <GlassLayer material="clear" />;
-}
-
-const KIT: GlassKit = { Layer: BarGlass };
 
 /**
  * The app's cascade layers, in the app stylesheet's order. The kit's CSS (`GLASS_CSS`) puts a rule in

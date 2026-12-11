@@ -29,6 +29,10 @@
 //   data-glass-moving     — hide the flat highlight:  [[data-glass-moving]_&]:opacity-0
 //   data-glass-traveling  — paint the selected label as unselected, so it reads under clear glass
 // Without WebGL2 or with reduced motion the highlight simply jumps. COPY VERBATIM. MIT.
+//
+// Graphisual fork of bd3f621 (each change is marked "(Graphisual fork)"; no constant changed):
+// the options can be other elements than radios and tabs (`options`, a CSS selector), for a
+// toggle group whose one pressed toggle is the choice.
 
 import { useEffect, useRef } from 'react'
 
@@ -162,9 +166,14 @@ export type GlassLensProps = {
   /** Drag axis. Omit to follow `aria-orientation` / `data-orientation` on the container, or the options' layout. */
   orientation?: 'horizontal' | 'vertical'
   disabled?: boolean
+  /** (Graphisual fork) The options, as a CSS selector (default: radios and tabs). */
+  options?: string
 }
 
-export function GlassLens({ value, orientation, disabled = false }: GlassLensProps) {
+/** (Graphisual fork) The options the lens travels between, unless `options` says otherwise. */
+const OPTIONS = '[role="radio"], [role="tab"]'
+
+export function GlassLens({ value, orientation, disabled = false, options: optionSelector = OPTIONS }: GlassLensProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const syncRef = useRef<((slide: boolean) => void) | null>(null)
 
@@ -232,7 +241,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       mx.v = my.v = mw.v = mh.v = mr.v = 0
     }
     const options = () =>
-      [...root.querySelectorAll<HTMLElement>('[role="radio"], [role="tab"]')].map((el) => {
+      [...root.querySelectorAll<HTMLElement>(optionSelector) /* (Graphisual fork) */].map((el) => {
         const a = root.getBoundingClientRect()
         const b = el.getBoundingClientRect()
         return { el, x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2, w: b.width, h: b.height }
@@ -576,7 +585,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
     const onDown = (e: PointerEvent) => {
       byKey = false
       if (e.button !== 0 || finger !== -1 || reduced.matches || !target || !view.visible) return
-      const option = e.target instanceof Element ? e.target.closest('[role="radio"], [role="tab"]') : null
+      const option = e.target instanceof Element ? e.target.closest(optionSelector) /* (Graphisual fork) */ : null
       if (!option) return
       clearTimeout(holdTimer)
       clearTimeout(graceTimer)
@@ -643,7 +652,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       delete root.dataset.glassMoving
       delete root.dataset.glassTraveling
     }
-  }, [disabled, orientation])
+  }, [disabled, orientation, optionSelector]) // (Graphisual fork) `optionSelector`
 
   useEffect(() => {
     syncRef.current?.(true)

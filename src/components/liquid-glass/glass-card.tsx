@@ -12,6 +12,10 @@
 // The glass takes the card's corners (rounded-[28px] unless you bring a `rounded-*` class)
 // and stays still under the pointer: a card holds content, it is not a button. Size and
 // padding are yours, with classes. COPY VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
+//
+// Graphisual fork of bd3f621 (each change is marked "(Graphisual fork)"; no constant changed):
+// the card's glass alone, for a host of the page's own (`GlassCardGlass`: a popup's content that
+// a library renders), drawn as GlassCard draws it.
 
 import { useMemo, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
 
@@ -113,6 +117,36 @@ export function GlassCard({ children, material = 'clear', tint, blur = BLUR, liv
       <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit]" style={{ zIndex: -2, boxShadow: SHADOW }} />
       {children}
     </div>
+  )
+}
+
+/**
+ * (Graphisual fork) GlassCard's glass and drop shadow alone, the first children of a host of your
+ * own (`data-glass-host`, with the card's corners): the same layer, optics and shadow GlassCard
+ * renders, with the same `tint`, `blur` and `optics` merged as it merges them.
+ */
+export function GlassCardGlass({ tint, blur = BLUR, optics }: Pick<GlassCardProps, 'tint' | 'blur' | 'optics'>) {
+  const glass = useMemo<GlassOptics>(
+    () => ({
+      ...CARD_OPTICS,
+      ...optics,
+      dark: {
+        tintColor: DARK.tintColor,
+        tint: tint ?? DARK.tint,
+        borderColor: optics?.borderColor ?? DARK.borderColor,
+        borderAlpha: optics?.borderAlpha ?? DARK.borderAlpha,
+        outlineColor: optics?.outlineColor ?? DARK.outlineColor,
+        outlineAlpha: optics?.outlineAlpha ?? DARK.outlineAlpha,
+        ...optics?.dark,
+      },
+    }),
+    [optics, tint],
+  )
+  return (
+    <>
+      <GlassLayer material="clear" tint={tint ?? TINT} blur={blur} swell={false} optics={glass} />
+      <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit]" style={{ zIndex: -2, boxShadow: SHADOW }} />
+    </>
   )
 }
 

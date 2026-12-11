@@ -4,6 +4,10 @@ import { useCallback, useEffect, useRef } from 'react'
 
 import type { GlassViewHandle, GlassViewSpec, GlassViewStats } from './runtime'
 
+// Graphisual fork of bd3f621 (each change is marked "(Graphisual fork)"; no constant changed):
+// no view is made for a canvas whose effect was already cleaned up (an effect mounted twice),
+// since making one sizes the canvas and wipes what the live view drew.
+
 /**
  * Registers a canvas with the shared glass renderer. The spec is read fresh every
  * frame, so callers keep animation state in refs and simply return a new spec.
@@ -21,8 +25,10 @@ export function useGlassCanvas(spec: GlassViewSpec) {
     // The renderer loads lazily: it is the control's own chunk, fetched when one is on the page.
     import('./runtime')
       .then(({ getGlassRuntime }) => getGlassRuntime())
-      .then((runtime) => runtime.createView(canvas, () => specRef.current))
+      // (Graphisual fork) Let go of before the renderer came: no view.
+      .then((runtime) => (disposed ? null : runtime.createView(canvas, () => specRef.current)))
       .then((view) => {
+        if (!view) return
         if (disposed) view.dispose()
         else handle.current = view
       })

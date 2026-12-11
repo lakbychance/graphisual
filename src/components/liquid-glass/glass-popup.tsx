@@ -56,11 +56,16 @@
 // out of a blur and the dark.
 // Without WebGL2 the surface is a plain frosted panel and the anchor keeps its CSS look.
 // COPY VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
+// Graphisual fork of bd3f621 (each change is marked "(Graphisual fork)"; no constant changed):
+// a popup whose surface is written inside its anchor (a menu out of a bar of glass, which UI SDK
+// shows in the top layer from inside the bar) is not part of the anchor: a press in it does not
+// press the anchor and the pointer on it has left the anchor, as the kit's own popup, lying
+// outside its button or group, never is and always has (`pressIn` in engine.ts).
 
 import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 
 import { drawAround, drawDom } from './dom-snapshot'
-import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
+import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, lerp, mixRgb, pressIn, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
 import { GlassStyles, whenSettled, type GlassOptics } from './glass-layer'
 
 const DESIGN_HEIGHT = 120
@@ -1323,6 +1328,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const off = () => el.matches(":disabled, [aria-disabled='true']")
     const onDown = (ev: PointerEvent) => {
       if (off() || ev.button > 0 || HANDED_ON.has(ev)) return
+      // (Graphisual fork) A press in a surface written inside the anchor is that surface's.
+      if (!(ev.target instanceof Node) || !pressIn(el, ev.target)) return
       pressed = true
       light(ev.clientX, ev.clientY)
       dirty()
@@ -1342,7 +1349,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const onGate = (ev: PointerEvent) => {
       if (HANDED_ON.has(ev) || ev.button !== 0 || ev.pointerType === 'touch' || !(ev.target instanceof Element)) return
       const control = ev.target.closest('[aria-haspopup]')
-      if (!control || !el.contains(control) || control.matches(":disabled, [data-disabled], [aria-disabled='true']")) return
+      if (!control || !pressIn(el, control) /* (Graphisual fork) */ || control.matches(":disabled, [data-disabled], [aria-disabled='true']")) return
       if (control.getAttribute('aria-expanded') === 'true' || isOpen()) return
       ev.stopPropagation()
       waiting = { id: ev.pointerId, control }
@@ -1393,6 +1400,14 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       pressed = hovered = false
       dirty()
     }
+    // (Graphisual fork) Onto a surface written inside the anchor, the pointer has left the anchor
+    // (no `pointerleave` says so: it is still inside the element); back off it, it has come in.
+    const onOver = (ev: PointerEvent) => {
+      if (!(ev.target instanceof Node)) return
+      const on = pressIn(el, ev.target)
+      if (on && !hovered) onEnter(ev)
+      else if (!on && (hovered || pressed)) onLeave()
+    }
     // What last pressed anything on the page: a key or a pointer (see `byKey`).
     const onKey = () => {
       byKey = true
@@ -1410,6 +1425,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     el.addEventListener('pointercancel', onUp)
     el.addEventListener('pointerenter', onEnter)
     el.addEventListener('pointerleave', onLeave)
+    el.addEventListener('pointerover', onOver) // (Graphisual fork)
     const io = new IntersectionObserver(([entry]) => {
       view.visible = entry.isIntersecting
       dirty()
@@ -1438,6 +1454,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       el.removeEventListener('pointercancel', onUp)
       el.removeEventListener('pointerenter', onEnter)
       el.removeEventListener('pointerleave', onLeave)
+      el.removeEventListener('pointerover', onOver) // (Graphisual fork)
       for (const name of ['--glass-sway-y', '--glass-sway-sx', '--glass-sway-sy', '--glass-label', '--glass-label-blur', '--glass-lit']) el.style.removeProperty(name)
       delete el.dataset.glassAnchor
       delete el.dataset.glassMorphing

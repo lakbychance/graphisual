@@ -1,6 +1,7 @@
 import { Button as UIButton } from "@ui-sdk/react/button";
-import type { ComponentProps } from "react";
+import { use, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { GlassContext, GlassPlaceContext } from "./glass";
 
 export type ButtonVariant =
   | "default"
@@ -42,13 +43,33 @@ export interface ButtonProps extends ComponentProps<typeof UIButton>, ButtonLook
  * runs, `data-disabled`, and `focusableWhenDisabled` so disabled actions can
  * still host a tooltip. Everything visual comes from `ui-sdk.css` and the
  * active skin's tokens.
+ *
+ * In glass mode (`GlassContext`) a button on its own is the kit's glass button: its glass comes
+ * first (the anchor of the popup it opens, if it opens one), and its cap steps aside through
+ * tokens (`data-glass-button`). Inside a toolbar's body or a popup's surface it has no glass of
+ * its own, and a skip link never has any.
  */
 export function Button({
   variant = "default",
   size = "md",
   tone,
   className,
+  children,
   ...props
 }: ButtonProps) {
-  return <UIButton {...buttonLook({ variant, size, tone }, className)} {...props} />;
+  const glass = use(GlassContext);
+  const place = use(GlassPlaceContext);
+  if (!glass || place || variant === "skipLink" || variant === "link") {
+    return (
+      <UIButton {...buttonLook({ variant, size, tone }, className)} {...props}>
+        {children}
+      </UIButton>
+    );
+  }
+  return (
+    <UIButton {...buttonLook({ variant, size, tone }, className)} data-glass-host="" data-glass-button="" {...props}>
+      <glass.Button />
+      {children as ReactNode}
+    </UIButton>
+  );
 }

@@ -37,6 +37,33 @@ springs, light and cohesion constants are untouched):
     (the Liquid theme switched off): its frame, every listener it added (one abort signal; this
     changes their options, `capture: true` where they took `true`), its two theme watchers and its
     WebGL context. The next glass makes a new engine.
+  - Changes an existing code path (`under`): a press inside a popup's surface written inside a
+    glass's host (`data-glass-popup`, `data-glass-card`: a menu opened from a key of a bar) is not
+    a press on that glass, as the kit's own popup, which lies outside its group, never is
+    (`pressIn`): the pointer light, a button's flash and the pull ask it instead of `contains`.
+- `glass-popup.tsx`: the same for the popup's anchor (`pressIn`): a press in a surface written
+  inside the anchor does not press it, and the pointer on that surface has left it.
+- `glass-lens.tsx`: the options the lens travels between can be named (`options`, a selector;
+  default the kit's own `[role="radio"], [role="tab"]`), so a toggle group of one choice
+  (`[aria-pressed]`) takes the lens too.
+- `glass-card.tsx`: `GlassCardGlass`, the card's own glass (its optics, tint and shadow, exactly as
+  `GlassCard` merges them) without its box, for a surface whose box is someone else's (a popover
+  of the app's, beside the control that opens it).
+- `controls/Switch.tsx`, `controls/Checkbox.tsx`: `controlProps`, attributes for the control
+  element itself (its accessible name, `id`, the app's handlers), spread after the kit's own.
+- `controls/RangeSlider.tsx`: `thumbLabel`, the accessible name of the thumb's input when the
+  field has no label of its own; `disabled` (no drag, no keys, faded by the kit's own 40% as its
+  disabled switch and checkbox are).
+- `controls/shared.ts` and the three controls: `onChange` also hears what caused the change
+  (`ChangeCause`): UI SDK's change details when its control made it, else the kit's gesture
+  (`press`, `track-press`, `drag`) and its DOM event.
+- `controls/glass/runtime.ts`: a control's palette can be named around it (`data-glass-palette`),
+  so it needs no `data-theme` of its own (which would bring a page theme's styles in with it). A
+  view let go of while another view of the same canvas lives has that view draw again (making a
+  view sizes its canvas, which wipes it).
+- `controls/glass/useGlassCanvas.ts`: no view is made for a canvas whose effect was already
+  cleaned up (an effect mounted twice): that view would wipe what the live one drew, and the
+  control stayed blank until the pointer passed over it.
 
 Lint relaxes two style rules here only (`eslint.config.js`). Only `src/liquid/` imports this folder,
 as its own lazy chunk with its own stylesheet (the glass lab and the Liquid theme).

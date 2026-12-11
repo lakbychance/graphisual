@@ -248,9 +248,10 @@
 /*
  * Key moments, over the steps they mark (the row spans the scrubber, the marks stay inside it); each
  * a symbol or a short text, never colour alone. They tuck into the room above the thumb, so the
- * scrubber is no taller than without them.
+ * scrubber is no taller than without them (by `--scrub-marks-tuck`: a theme whose slider's focus ring
+ * runs the track's length tucks them in less, so the ring passes under them).
  */
-.nb-moments { position: relative; height: 16px; margin-bottom: -6px; }
+.nb-moments { position: relative; height: 16px; margin-bottom: var(--scrub-marks-tuck, -6px); }
 .nb-moment {
   --ink: var(--color-text-muted);
   position: absolute;

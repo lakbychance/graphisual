@@ -151,6 +151,31 @@
   --glassless-led-display: var(--led-display);
 }
 
+/* A popup of a body's key is written inside the body (UI SDK shows it in the top layer, where it
+   stands), so it would be one of the body's children, which sway with its glass (the kit's anchor
+   moves its labels so). The kit's popup is never inside its group: it does not sway. */
+[data-glass-anchor] > :is([data-glass-popup], [data-glass-card]) {
+  translate: none;
+  scale: none;
+  filter: none;
+}
+
+/* A key whose popup grows out of the body: no fill of its own while that popup is open, as the
+   kit's group items have none; the body's glass, swelling into the popup, shows which it is. */
+[data-glass-body][data-glass-anchor] [aria-haspopup][data-open] {
+  --control-pressed-bg: transparent;
+  --ghost-pressed-bg: transparent;
+}
+
+/* A key held down in a body of glass: only the glass answers (its press, its light), as the kit's
+   group items have no fill of their own. A key that is on (`data-pressed`) or whose popup is open
+   keeps its fill, and so does a coloured key (primary, destructive), whose fill is its colour.
+   Keys of a panel or tooltip opened inside the body keep their own press. */
+[data-glass-body] .gs-button:active:not([data-pressed], [data-open], [data-variant="primary"], [data-variant="destructive"], [data-glass-body] :is(.gs-panel, .gs-tooltip):not([data-glass-body]) *) {
+  --control-pressed-bg: transparent;
+  --ghost-pressed-bg: transparent;
+}
+
 @layer ui-sdk {
   :where([data-glass-body] :is(.gs-panel, .gs-tooltip)) {
     --panel-bg: var(--glassless-panel-bg);
@@ -215,4 +240,234 @@
     --latch-pressed-shadow: var(--glassless-latch-pressed-shadow);
     --led-display: var(--glassless-led-display);
   }
+}
+
+/* A button on its own (`data-glass-button`): the kit's glass button (GlassButton, clear). Its cap
+   steps aside as a toolbar's keys do, and it is a pill. Until the glass has drawn, and for good
+   without WebGL2, its seat is frosted, as the kit's button is. */
+[data-glass-button] {
+  --control-radius: 9999px;
+  --control-seat-bg: var(--glass-veil);
+  --control-seat: inset 0 0 0 1px var(--glass-rim), 0 1px 2px var(--glass-shade);
+  --control-seat-pressed: var(--control-seat);
+  --control-bg: transparent;
+  --control-hover-bg: transparent;
+  --control-pressed-bg: transparent;
+  --control-face: none;
+  --control-face-pressed: none;
+  --control-text-shadow: none;
+  --control-icon-filter: none;
+  --key-wall-in: 0px;
+  --key-travel: 0px;
+  --key-travel-x: 0px;
+  --key-lean: 0;
+  --key-press-shade: transparent;
+  --key-texture: none;
+  --disabled-bg: transparent;
+  --disabled-face: none;
+  --disabled-seat: var(--control-seat);
+  --disabled-opacity: var(--glass-disabled-opacity);
+  --legend-shadow: none;
+}
+
+/* A plate of the app's that only holds buttons of their own glass (the corner's shortcuts and
+   settings): each button is the kit's glass, and its menu grows out of it, so the plate steps
+   aside and the buttons stand on the page as the kit's do. Every child is such a button or a box
+   around one; a plate with anything else (a count, a divider) keeps its plate. */
+.gs-panel:not([data-glass-body]):has(> [data-glass-button], > * > [data-glass-button]):not(:has(> :not([data-glass-button], div))) {
+  --panel-bg: transparent;
+  --panel-shadow: none;
+  --panel-backdrop: none;
+  --panel-texture: none;
+  --panel-marks: none;
+}
+
+/* The kit's canvas controls draw their glass past their boxes (room for its swell and pull), so a
+   scroller holding them would scroll by that much. It keeps that room inside its own box and
+   gives it back outside (a negative margin as large), so nothing moves and its glass is not cut. */
+:is(.overflow-y-auto, .overflow-auto):has([data-glass-control]) {
+  margin-bottom: calc(-1 * var(--glass-control-spill-y));
+  margin-inline-end: calc(-1 * var(--glass-control-spill-x));
+}
+:is(.overflow-y-auto, .overflow-auto):has([data-glass-control]) > * {
+  margin-inline-end: var(--glass-control-spill-x);
+}
+:is(.overflow-y-auto, .overflow-auto):has([data-glass-control]) > :last-child {
+  margin-bottom: var(--glass-control-spill-y);
+}
+
+/* A popup's surface in glass: the kit's popup surface (`data-glass-popup`, out of its button) or
+   the card a surface beside its control wears (`data-glass-card`). The glass is the plate: our
+   plate, its marks and its shadow step aside, and its corners are the kit's. The kit's popup moves
+   itself; a card keeps our popup's way in. Until a card's glass has drawn, and for good without
+   WebGL2, it is frosted, as the kit's card is on a dark page. */
+[data-glass-popup],
+[data-glass-card] {
+  --panel-bg: transparent;
+  --panel-shadow: none;
+  --panel-backdrop: none;
+  --panel-texture: none;
+  --panel-marks: none;
+  --panel-radius: var(--glass-surface-radius);
+  --popup-shadow: none;
+  --popup-start-shadow: none;
+}
+[data-glass-card] {
+  --panel-bg: var(--glass-surface-veil);
+  --panel-shadow: inset 0 0 0 1px var(--glass-surface-rim);
+  --panel-backdrop: blur(var(--glass-surface-blur));
+}
+[data-glass-popup] {
+  --popup-start-opacity: 1;
+  --popup-start-scale: 1;
+  --popup-start-shift: 0px;
+  --popup-start-clip: none;
+  /* The kit's glass is the popup's whole motion, in and out: the surface itself does not move or
+     fade (as the kit's own surfaces do not), so it is gone the moment the glass has taken it back. */
+  transition: none;
+}
+[data-glass-popup]::after {
+  animation: none;
+}
+/* The popup's content sits in one element of the kit's (`data-glass-list`, what fades as the glass
+   comes and goes): it lays its children out as the surface would have (a column with its gap), and
+   shrinks with a surface held to the window's height, so a long one still scrolls inside it. */
+:is([data-glass-popup], [data-glass-card]) > [data-glass-list] {
+  display: inherit;
+  flex-direction: inherit;
+  flex-wrap: inherit;
+  align-items: inherit;
+  justify-content: inherit;
+  gap: inherit;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: inherit;
+}
+
+/* A card's glass reaches past its box (its rim and shadow): the surface does not clip it. */
+[data-glass-card] {
+  overflow: visible;
+}
+
+/* A popover out of its button lies edge on edge with it, growing away from it (the kit's
+   `over="edge"`, `OVER_EDGE` of glass-popup.tsx): pulled back by the button's whole height. */
+[data-glass-over="edge"] {
+  --panel-radius: var(--glass-popover-radius);
+}
+[data-glass-over="edge"][data-side="bottom"] {
+  transform: translateY(calc(var(--anchor-height) * -1));
+}
+[data-glass-over="edge"][data-side="top"] {
+  transform: translateY(var(--anchor-height));
+}
+
+/* A segmented control, a tab list or a toggle group of one choice, in glass: the kit's GlassTabs
+   (its dark look), and its lens slides between the options. The chosen option holds the flat
+   highlight the lens settles into: its colour is the lens's colour. While the lens is out the
+   highlight hides (`data-glass-moving`), and the chosen label reads as the others do under it
+   (`data-glass-traveling`). Sizes `sm` and `md` are GlassTabs' own. */
+[data-glass-lens-group] {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9999px;
+  background: var(--glass-lens-group);
+}
+[data-glass-option] {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding-inline: 12px;
+  border-radius: 9999px;
+  font-size: 12px;
+  line-height: calc(1 / 0.75);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--glass-option-fg);
+  cursor: pointer;
+  outline: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: color 200ms cubic-bezier(0.4, 0, 0.2, 1), background-color 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* Where the app holds the group narrower than the kit's options (a popover's width), they give up
+   a little of their padding rather than spill out of it. */
+[data-glass-lens-group] > [data-glass-option] {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+[data-glass-option][data-size="md"] {
+  height: 32px;
+  padding-inline: 14px;
+  font-size: 13px;
+  line-height: inherit;
+}
+[data-glass-option] svg { flex-shrink: 0; width: 14px; height: 14px; }
+[data-glass-option][data-size="md"] svg { width: 16px; height: 16px; }
+[data-glass-option]:hover:not(:is([data-disabled], :disabled, [aria-disabled="true"])) { color: var(--glass-option-hover-fg); }
+/* A disabled option fades as the kit's disabled group items do (`disabled:opacity-40`), its flat
+   highlight with it; a disabled group's lens is off (the kit's own `disabled`). */
+[data-glass-option]:is([data-disabled], :disabled, [aria-disabled="true"]) {
+  opacity: var(--glass-disabled-opacity);
+  cursor: not-allowed;
+}
+[data-glass-option][data-selected] { color: var(--glass-option-on-fg); }
+[data-glass-traveling] [data-glass-option][data-selected] { color: var(--glass-option-fg); }
+[data-glass-moving] [data-glass-option] { transition: none; }
+[data-glass-highlight] {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--glass-lens);
+}
+[data-glass-moving] [data-glass-highlight] { opacity: 0; }
+[data-glass-option-label] {
+  position: relative;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+}
+
+/* The kit's canvas controls (switch, checkbox, slider) carry a few utility classes of the kit's
+   own that the app's stylesheet does not compile (the kit's folder is kept out of it): they are
+   here, inside those controls only. The kit's 40% fade of a disabled control is the
+   `--glass-disabled-opacity` token. */
+@layer components {
+  :where([data-glass-control]) .touch-none { touch-action: none; }
+  :where([data-glass-control]) .touch-pan-y { touch-action: pan-y; }
+  :where([data-glass-control]) .size-px { width: 1px; height: 1px; }
+  :where([data-glass-control]) .rounded-full { border-radius: 9999px; }
+  :where([data-glass-control]) .cursor-grab { cursor: grab; }
+  :where([data-glass-control]) .active\:cursor-grabbing:active { cursor: grabbing; }
+  :where([data-glass-control]) .disabled\:cursor-not-allowed:disabled { cursor: not-allowed; }
+  :where([data-glass-control]) .disabled\:opacity-40:disabled { opacity: var(--glass-disabled-opacity); }
+  :where([data-glass-control]) .opacity-40 { opacity: var(--glass-disabled-opacity); }
+  :where([data-glass-control]) .\[-webkit-tap-highlight-color\:transparent\] { -webkit-tap-highlight-color: transparent; }
+  :where([data-glass-card]) .rounded-\[inherit\] { border-radius: inherit; }
+}
+
+/* The app's own focus ring on the kit's options and controls (the kit's is its blue ring). */
+:is([data-glass-option], [data-glass-control] :is([role="switch"], [role="checkbox"])):focus-visible,
+[data-glass-option]:has(:focus-visible),
+[data-glass-control] :has(> * > input[type="range"]:focus-visible)::before {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+  animation:
+    gs-focus-grow calc(var(--focus-duration) * 0.25) var(--ease-out),
+    gs-focus-shrink calc(var(--focus-duration) * 0.75) calc(var(--focus-duration) * 0.25) var(--ease-out) forwards;
+}
+/* The slider's ring is the app's, around its bar (not the taller box that takes the pointer), beneath its glass thumb (drawn after it). */
+[data-glass-control] :has(> * > input[type="range"]:focus-visible)::before {
+  content: "";
+  position: absolute;
+  inset: var(--glass-slider-bar-inset) 0;
+  border-radius: 9999px;
+  pointer-events: none;
 }

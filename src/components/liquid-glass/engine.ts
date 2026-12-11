@@ -29,6 +29,22 @@
 //   go, with its frame and its WebGL context, when a page stops using glass (the Liquid theme
 //   switched off). This changes existing code: those listeners take an options object with the
 //   signal (`capture: true` where they took `true`).
+// - A press inside a popup's surface written inside a glass's host (`data-glass-popup`,
+//   `data-glass-card`: a menu opened from a key of a bar) is not a press on that glass, as the
+//   kit's popup, which lies outside its group, never is (`pressIn`). This changes existing code:
+//   the pointer light (`under`), a button's flash and the pull ask `pressIn`, not `contains`.
+
+/**
+ * (Graphisual fork) Whether a press on `target` is a press on the glass whose host (or press area)
+ * is `host`: it lies in it, and not inside a popup's surface written inside it (`data-glass-popup`,
+ * `data-glass-card`: a menu opened from a key of a bar), which is that surface's, as the kit's own
+ * popup, lying outside its group, always is.
+ */
+export function pressIn(host: Element, target: Node) {
+  if (!host.contains(target)) return false
+  const popup = (target instanceof Element ? target : target.parentElement)?.closest('[data-glass-popup], [data-glass-card]')
+  return !popup || popup === host || popup.contains(host) || !host.contains(popup)
+}
 
 export type Rgb = [number, number, number]
 export type Rgba = [number, number, number, number]
@@ -2000,7 +2016,7 @@ function createEngine(): GlassEngine | null {
     if ((Math.abs(beam.x - s.sx) > s.hx || Math.abs(beam.y - s.sy) > s.hy) && !onBlob(s)) return false
     if (s.free) return true
     const host = hostOf(v)
-    return !!host && beam.over instanceof Node && host.contains(beam.over) && !host.matches(':disabled, [data-disabled], [aria-disabled="true"]')
+    return !!host && beam.over instanceof Node && pressIn(host, beam.over) /* (Graphisual fork) */ && !host.matches(':disabled, [data-disabled], [aria-disabled="true"]')
   }
   /** A press belongs to the innermost glass under it: a button on a card lights up, the card does not. */
   const innermost = (v: GlassView) => {
@@ -3074,7 +3090,7 @@ function createEngine(): GlassEngine | null {
       let heldHost: HTMLElement | null = null
       for (const v of views) {
         const host = hostOf(v)
-        if (v.pull !== true || !host || !host.contains(e.target) || host.matches(':disabled, [data-disabled], [aria-disabled="true"]')) continue
+        if (v.pull !== true || !host || !pressIn(host, e.target) /* (Graphisual fork) */ || host.matches(':disabled, [data-disabled], [aria-disabled="true"]')) continue
         if (pulls.get(v)?.by) return
         if (!heldHost || heldHost.contains(host)) {
           held = v
@@ -3169,7 +3185,7 @@ function createEngine(): GlassEngine | null {
       for (const v of views) {
         const host = hostOf(v)
         if (!host || host.matches(':disabled, [data-disabled], [aria-disabled="true"]')) continue
-        if (v.button === true ? !(v.pressArea ?? host).contains(e.target) : !chosen || v.choices === false || !v.visible || !host.contains(chosen)) continue
+        if (v.button === true ? !pressIn(v.pressArea ?? host, e.target) : !chosen || v.choices === false || !v.visible || !pressIn(host, chosen)) continue // (Graphisual fork) pressIn
         if (!hitHost || hitHost.contains(host)) {
           hit = v
           hitHost = host

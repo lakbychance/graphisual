@@ -1,6 +1,7 @@
-import type { ComponentProps, ReactNode } from "react";
+import { use, type ComponentProps, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui-sdk";
+import { GlassContext } from "@/components/ui-sdk/glass";
 
 interface StepControlsProps {
   stepIndex: number;
@@ -36,18 +37,16 @@ function StepKey({ label, children, ...props }: { label: string; children: React
  * Deliberately a plain group, not a roving-focus Toolbar: in step mode the
  * arrow keys, Home and End are the global transport shortcuts
  * (useGraphActions), so they must not also move focus between these keys.
+ *
+ * In glass mode (`GlassContext`) the group is one body of glass, as a toolbar is (bare or not).
  */
 export const StepControls = ({
   stepIndex, totalSteps, isPlaying, canStepBackward, canStepForward,
   onJumpToStart, onStepBackward, onStepForward, onJumpToEnd, onTogglePlay, onStop, bare = false,
 }: StepControlsProps) => {
-  return (
-    <div
-      role="group"
-      aria-label="Step controls"
-      data-surface={bare ? undefined : "panel"}
-      className={bare ? "gs-toolbar gap-1" : "gs-toolbar gs-panel justify-around gap-1 md:gap-2"}
-    >
+  const glass = use(GlassContext);
+  const keys = (
+    <>
       <StepKey label="Jump to start" disabled={!canStepBackward} onClick={onJumpToStart}><SkipBack aria-hidden="true" /></StepKey>
       <StepKey label="Previous step" disabled={!canStepBackward} onClick={onStepBackward}><ChevronLeft aria-hidden="true" /></StepKey>
       <span className="gs-value text-xs md:text-sm px-2 min-w-12 whitespace-nowrap text-center" aria-live="polite">
@@ -63,6 +62,30 @@ export const StepControls = ({
         <TooltipTrigger render={<Button variant="ghost" size="sm" tone="danger" onClick={onStop} />}>Done</TooltipTrigger>
         <TooltipContent>End visualization</TooltipContent>
       </Tooltip>
+    </>
+  );
+  if (glass) {
+    return (
+      <div
+        role="group"
+        aria-label="Step controls"
+        data-surface={bare ? undefined : "panel"}
+        data-glass-host=""
+        data-glass-body=""
+        className={`gs-toolbar gs-panel rounded-[var(--panel-radius)] ${bare ? "gap-1" : "justify-around gap-1 md:gap-2"}`}
+      >
+        <glass.Body>{keys}</glass.Body>
+      </div>
+    );
+  }
+  return (
+    <div
+      role="group"
+      aria-label="Step controls"
+      data-surface={bare ? undefined : "panel"}
+      className={bare ? "gs-toolbar gap-1" : "gs-toolbar gs-panel justify-around gap-1 md:gap-2"}
+    >
+      {keys}
     </div>
   );
 };

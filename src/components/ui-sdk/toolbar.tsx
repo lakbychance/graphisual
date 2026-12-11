@@ -4,7 +4,7 @@ import {
   ToolbarGroup as UIToolbarGroup,
   ToolbarSeparator as UIToolbarSeparator,
 } from "@ui-sdk/react/toolbar";
-import { use, type ComponentProps } from "react";
+import { use, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { buttonLook, type ButtonLook } from "./button";
 import { GlassContext } from "./glass";
@@ -17,8 +17,10 @@ export interface ToolbarProps extends ComponentProps<typeof UIToolbar> {
 /**
  * Toolbar — one tab stop, arrow keys move between items. In glass mode (`GlassContext`) it is one
  * body of the kit's glass: the glass layer comes first, and the body's tokens put its plate and
- * keys aside (`data-glass-body`). A bare bar is a body too: it takes the plate (the frosted look
- * until the glass draws) and the plate's corners, over any corners of its own.
+ * keys aside (`data-glass-body`). Its keys are the body's (no glass of their own), and the popups
+ * they open grow out of the whole body (`GlassKit.Body`), as the kit's menu swells out of a
+ * GlassButtonGroup; while one is open the body holds still, as the kit's does. A bare bar is a body too: it takes the plate
+ * (the frosted look until the glass draws) and the plate's corners, over any corners of its own.
  */
 export function Toolbar({ surface = "panel", className, children, ...props }: ToolbarProps) {
   const glass = use(GlassContext);
@@ -42,19 +44,26 @@ export function Toolbar({ surface = "panel", className, children, ...props }: To
       {...props}
     >
       {typeof children === "function" ? (
-        (state) => (
-          <>
-            <glass.Layer />
-            {children(state)}
-          </>
-        )
+        (state) => <glass.Body>{children(state)}</glass.Body>
       ) : (
-        <>
-          <glass.Layer />
-          {children}
-        </>
+        <glass.Body>{children}</glass.Body>
       )}
     </UIToolbar>
+  );
+}
+
+/**
+ * A strip of keys that is not a toolbar (no roving focus of its own): in glass mode one body of
+ * glass, as a toolbar is (`data-glass-body`), its keys the body's and the popups they open growing
+ * out of it. Without the glass it is nothing: its children stand as they are.
+ */
+export function GlassStrip({ className, children }: { className?: string; children?: ReactNode }) {
+  const glass = use(GlassContext);
+  if (!glass) return children;
+  return (
+    <div data-glass-host="" data-glass-body="" className={cn("gs-toolbar gs-panel rounded-[var(--panel-radius)]", className)}>
+      <glass.Body>{children}</glass.Body>
+    </div>
   );
 }
 

@@ -1,14 +1,140 @@
-import { createContext, type ComponentType } from "react";
+import { createContext, type ComponentType, type ReactNode } from "react";
 
 /**
  * The glass path of the ui-sdk wrappers. Off by default (null): every control renders exactly as
  * its theme draws it. `<LiquidGlass>` (`src/liquid/`, its own lazily loaded chunk with the Liquid
- * Glass kit) switches it on: a toolbar is then one body of the kit's glass, and its own plate and
- * keys step aside through tokens (`[data-glass-body]` in `src/liquid/liquid.css`).
+ * Glass kit) switches it on: each wrapper then takes the kit's glass for its kind, and its own
+ * plate, caps and press physics step aside through tokens (`src/liquid/liquid.css`). Nothing of the
+ * kit is in this file: only the shapes the chunk hands over.
  */
 export interface GlassKit {
-  /** The kit's glass layer for a body of glass, rendered as the body's first child. */
-  Layer: ComponentType;
+  /**
+   * A body of glass (a toolbar, a strip of keys): its glass, rendered as the host's first child, and
+   * its keys after it (`GlassPlaceContext` "body"). The popups those keys open grow out of the whole
+   * body (`GlassBodyContext`), as the kit's menu swells out of a GlassButtonGroup.
+   */
+  Body: ComponentType<{ children?: ReactNode }>;
+  /**
+   * The glass of a button on its own, its first child: the kit's button glass, or, on the button
+   * that opens a popup (inside `Popup`), that popup's share of the glass.
+   */
+  Button: ComponentType;
+  /** The kit's sliding lens of a segmented control or a tab list, the container's first child. */
+  Lens: ComponentType<{ value: string | number | null; disabled?: boolean; options?: string }>;
+  /** The kit's canvas controls, with the app's accessible names and ids passed through. */
+  Switch: ComponentType<GlassSwitchProps>;
+  Checkbox: ComponentType<GlassCheckboxProps>;
+  Slider: ComponentType<GlassSliderProps>;
+  /**
+   * Makes one popup of the kit's glass (a menu, a select, a popover) for a popup whose button is a
+   * glass of its own, and hands it up (`onPopup`; null once it is gone). Rendered beside the
+   * popup's root by `PopupScope`, so the root itself never remounts when the theme changes.
+   */
+  PopupMaker: ComponentType<{ kind: GlassPopupKind; body?: boolean; onPopup: (popup: GlassPopupHandle | null) => void }>;
+  /**
+   * A popup's surface: hands its content the attributes it takes (`props`: the kit's popup surface,
+   * or a card; `sideOffset`, the kit's own distance from the button it grows out of) and the glass
+   * to render as its first child. `point`: the content is anchored to a point (no button of glass).
+   * `queue`: how its list's items take their places in the queue they arrive in, one after
+   * another (see `GlassQueue`), where the kit's own popup of that kind queues them.
+   */
+  Surface: ComponentType<{
+    kind: GlassPopupKind;
+    point?: boolean;
+    children: (surface: { props: GlassSurfaceProps; glass: ReactNode; queue?: GlassQueue }) => ReactNode;
+  }>;
+}
+
+export type GlassPopupKind = "menu" | "select" | "popover";
+
+/**
+ * The places of a popup list's items in the queue they arrive in (`--glass-i`), as the kit's own
+ * popups give them: each child of the list its place, as GlassDropdownMenuContent does (what lies
+ * inside a child shares its place), or each option its own, as GlassSelect does.
+ */
+export type GlassQueue = "children" | "options";
+
+/** A popup made by the kit (opaque here). */
+export type GlassPopupHandle = { readonly glassPopup: true };
+
+/**
+ * The popup a control lies in, while the glass is on: the kit's popup when its button is a glass
+ * of its own (`popup`, with how many glass buttons have taken it, `anchors`), else null and the
+ * popup is a card. See `PopupScope`.
+ */
+export interface GlassPopupScope {
+  popup: GlassPopupHandle | null;
+  anchors: number;
+  setAnchors: (change: (n: number) => number) => void;
+  /** The body of glass the popup grows out of, when its button is one of that body's keys. */
+  body: GlassBodyHandle | null;
+}
+
+/**
+ * A body of glass whose keys open popups (`GlassKit.Body`): each popup is registered with it, and
+ * the one that opens claims the body's glass, which it then grows out of.
+ */
+export interface GlassBodyHandle {
+  register: (popup: GlassPopupHandle) => () => void;
+  claim: (popup: GlassPopupHandle) => void;
+}
+
+export const GlassBodyContext = createContext<GlassBodyHandle | null>(null);
+
+export const GlassPopupScopeContext = createContext<GlassPopupScope | null>(null);
+
+export interface GlassSurfaceProps {
+  "data-glass-popup"?: "";
+  "data-glass-skip"?: "";
+  "data-glass-host"?: "";
+  "data-glass-card"?: "";
+  /** The surface lies edge on edge with its button, growing away from it: no gap, and `liquid.css` lays it there. */
+  "data-glass-over"?: "edge";
+  sideOffset?: number;
+}
+
+export interface GlassSwitchProps {
+  checked: boolean;
+  onChange: (checked: boolean, cause?: GlassChangeCause) => void;
+  disabled?: boolean;
+  name?: string;
+  /** Props of the switch itself: its id and accessible name. */
+  control?: Record<string, unknown>;
+}
+
+export interface GlassCheckboxProps {
+  checked: boolean;
+  onChange: (checked: boolean, cause?: GlassChangeCause) => void;
+  disabled?: boolean;
+  name?: string;
+  control?: Record<string, unknown>;
+}
+
+export interface GlassSliderProps {
+  value: number;
+  onChange: (value: number, cause?: GlassChangeCause) => void;
+  min: number;
+  max: number;
+  step: number;
+  disabled?: boolean;
+  name?: string;
+  thumbLabel: string;
+}
+
+/**
+ * What caused a glass control's change: UI SDK's own change details when its control made the
+ * change, else the glass's gesture (`press`, `track-press`, `drag`) and its DOM event.
+ */
+export interface GlassChangeCause {
+  reason: string;
+  event?: Event;
 }
 
 export const GlassContext = createContext<GlassKit | null>(null);
+
+/**
+ * Where a control lies in glass: `body` inside a toolbar's body of glass (its keys are the body's,
+ * its popups grow out of the body), `surface` inside a popup's glass (its buttons have no glass of their own,
+ * as the kit's popover keeps its actions plain). Null: on the page.
+ */
+export const GlassPlaceContext = createContext<"body" | "surface" | null>(null);

@@ -3,6 +3,11 @@
 // Behaviour (keyboard steps, the label, screen-reader gestures, the hidden input a form
 // reads) comes from UI SDK's slider; the drag is the glass's own. Needs @ui-sdk/core and
 // @ui-sdk/react.
+//
+// Graphisual fork of bd3f621 (each change is marked "(Graphisual fork)"; no constant changed):
+// the thumb's input can be named on its own (`thumbLabel`), and the slider can be disabled
+// (`disabled`: no drag, no keys, faded as the kit fades its other disabled controls), and
+// `onChange` also hears what caused the change (`ChangeCause`, shared.ts).
 
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Slider, SliderThumb, SliderTrack } from '@ui-sdk/react/slider'
@@ -12,11 +17,11 @@ import { drawTrack, scaleOptics } from './glass/draw'
 import { PRESS, pressedLens, sliderOptics, stepSpring, saturate, type Spring } from './glass/physics'
 import { useGlassCanvas } from './glass/useGlassCanvas'
 import { Icon, type IconName } from './Icon'
-import { useElementSize, useSyncedState, type Theme } from './shared'
+import { useElementSize, useSyncedState, type ChangeCause, type Theme } from './shared'
 
 export type RangeSliderProps = {
   value?: number
-  onChange?: (value: number) => void
+  onChange?: (value: number, cause?: ChangeCause /* (Graphisual fork) */) => void
   min?: number
   max?: number
   step?: number
@@ -42,6 +47,10 @@ export type RangeSliderProps = {
   motionSmoothing?: number
   pressSpeed?: number
   pressBounce?: number
+  /** (Graphisual fork) The accessible name of the thumb's input, when the field has no label of its own. */
+  thumbLabel?: string
+  /** (Graphisual fork) No drag and no keys; faded as the kit's disabled switch and checkbox are. */
+  disabled?: boolean
 }
 
 // The hero slider's design units (params.ts / engine.ts).
@@ -78,6 +87,8 @@ export function RangeSlider({
   motionSmoothing = 30,
   pressSpeed = PRESS.omega,
   pressBounce = 1 - PRESS.zeta,
+  thumbLabel,
+  disabled = false,
 }: RangeSliderProps) {
   const [current, setCurrent] = useSyncedState(value, onChange)
   const [areaRef, { width: areaW }] = useElementSize<HTMLDivElement>()
@@ -153,14 +164,14 @@ export function RangeSlider({
     },
   })
 
-  const setFraction = (f: number) => {
+  const setFraction = (f: number, cause?: ChangeCause /* (Graphisual fork) */) => {
     const raw = min + saturate(f) * (max - min)
-    setCurrent(Math.min(max, Math.max(min, Math.round(raw / step) * step)))
+    setCurrent(Math.min(max, Math.max(min, Math.round(raw / step) * step)), cause)
   }
   const localX = (e: PointerEvent<HTMLDivElement>) => e.clientX - e.currentTarget.getBoundingClientRect().left
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || drag.current) return
+    if (e.button !== 0 || drag.current || disabled /* (Graphisual fork) */) return
     e.currentTarget.setPointerCapture(e.pointerId)
     sim.current.pressed = true
     const x = localX(e)
@@ -169,7 +180,7 @@ export function RangeSlider({
     // Clicked the track rather than the glass: jump there, then drag relative to it.
     if (Math.abs(x / unit - gx) > lens.hx + 8) {
       start = x / areaW
-      setFraction(start)
+      setFraction(start, { reason: 'track-press', event: e.nativeEvent } /* (Graphisual fork) */)
     }
     drag.current = { id: e.pointerId, startX: x, startFraction: start, before: current, moved: false }
     e.preventDefault()
@@ -179,13 +190,13 @@ export function RangeSlider({
     if (!d || e.pointerId !== d.id) return
     const dx = localX(e) - d.startX
     if (Math.abs(dx) > 3) d.moved = true
-    setFraction(d.startFraction + dx / areaW)
+    setFraction(d.startFraction + dx / areaW, { reason: 'drag', event: e.nativeEvent } /* (Graphisual fork) */)
   }
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current
     if (d && e.pointerId !== d.id) return
     // A touch the page took for a scroll leaves the value as it found it.
-    if (d && e.type === 'pointercancel' && !d.moved) setCurrent(d.before)
+    if (d && e.type === 'pointercancel' && !d.moved) setCurrent(d.before, { reason: 'drag', event: e.nativeEvent } /* (Graphisual fork) */)
     drag.current = null
     sim.current.pressed = false
   }
@@ -200,13 +211,14 @@ export function RangeSlider({
       )}
       <Slider
         value={current}
-        onValueChange={(next) => setCurrent(next as number)}
+        onValueChange={(next, details) => setCurrent(next as number, details /* (Graphisual fork) */)}
         min={min}
         max={max}
         step={step}
         largeStep={(max - min) / 10}
         name={name}
-        className="flex items-center gap-4 text-neutral-500"
+        disabled={disabled /* (Graphisual fork) */}
+        className={`flex items-center gap-4 text-neutral-500 ${disabled ? 'opacity-40' : '' /* (Graphisual fork) */}`}
       >
         {startIcon !== 'none' && <Icon name={startIcon} size={Math.max(14, trackHeights[size] + 4)} className="relative z-10" />}
         <SliderTrack
@@ -230,7 +242,7 @@ export function RangeSlider({
             }}
           />
           {/* The thumb carries the input that takes focus; the canvas draws the glass. */}
-          <SliderThumb className="pointer-events-none size-px" />
+          <SliderThumb className="pointer-events-none size-px" aria-label={thumbLabel /* (Graphisual fork) */} />
         </SliderTrack>
         {endIcon !== 'none' && <Icon name={endIcon} size={Math.max(14, trackHeights[size] + 4)} className="relative z-10" />}
       </Slider>

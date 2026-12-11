@@ -84,6 +84,37 @@ glass?"
     by more than 8 levels; the motion sampled every frame (position, scale, lens shape) tracks the
     kit within 1 px and 1 frame; the same states exist (hover swell, press, drag stretch, spring
     back, disabled). Any difference is listed for the owner, never shipped silently.
+- **Quick tempo** (added 2026-12-11, owner: "the speed of each liquid transition is too slow").
+  Liquid turns on the kit's `quick` tempo; motions it doesn't cover (press and hover swell, tab and
+  segmented lens slide, switch, checkbox, slider, pull spring-back, toolbar menus growing out,
+  disabled fades) are retimed by the same Emil Kowalski rules, shape unchanged.
+  - *Acceptance:* every Liquid motion settles (within 2%) inside its budget: menus and lists open
+    ≤250 ms and close ≤200 ms; popovers and disclosures ≤300 ms; label or icon changes ≤250 ms;
+    hover and press responses ≤150 ms to peak; lens, switch and slider slides ≤250 ms; spring-backs
+    after a pull ≤400 ms; keyboard-initiated changes no slower than pointer ones. Covered motions
+    match the kit run at `quick` frame for frame (≤0.5% pixels by >8 levels; 1 px, 1 frame);
+    uncovered ones keep their path and shape (same frames, fewer of them). Reduced motion still
+    respected. Frame budgets hold; other themes and landing pages unchanged.
+- **Glass ready before it shows** (added 2026-12-11, owner: "loading it first time shows flat UI
+  over which the glassy surface comes in"). When Liquid is the saved theme, the glass loads with the
+  app, and controls appear only once their glass is drawn.
+  - *Acceptance:* cold load with Liquid saved (WebKit iPhone profile, 4× CPU, fast-4G network; and
+    desktop): no frame shows a flat (non-glass) Liquid control; Liquid's first paint of the app is at
+    most 300 ms later than Tungsten's on the same profile; switching to Liquid in Settings shows no
+    flat frame either; other themes download nothing extra and load as fast as on main.
+- **Glass in its own lane** (added 2026-12-11, owner: "fastly switching components leave a laggy
+  feeling"). The glass draws off the app's main thread, straight onto each surface, and keeps the
+  picture behind each control between switches; the page is re-pictured only when it changed.
+  - *Acceptance:* WebKit iPhone profile at 4× CPU, rapid switching (Auto/Step and the Notebook tabs
+    back and forth 10 times in 2 s; open and close each toolbar menu 5 times in 3 s; press-and-pull):
+    frame p95 ≤16.7 ms and no frame over 33 ms; glass work on the main thread ≤2 ms per frame p95;
+    0 page re-pictures for a switch when the page didn't change; idle 0 draws; kit fidelity
+    unchanged (≤0.5% pixels by >8 levels, motion within 1 px and 1 frame); a browser without
+    off-thread drawing falls back to today's path with no visible difference. If drawing off the
+    main thread proves infeasible for part of the kit, stop and report options before building more.
+    Also fixes the ghost menu (owner, 2026-12-11): clicking another toolbar key while a toolbar
+    menu is open closes that menu as in every other theme, and no menu's words or surface remain
+    after any switch (every ordered pair of toolbar menus, mouse, touch, keyboard).
 - **Phones and landing pages.** Phones get the same glass (touch: press and pull, no hover swell);
   landing pages keep their approved look under Liquid (owner, 2026-12-10).
   - *Acceptance:* phone flows pass; landing pages unchanged in every theme, Liquid included.
