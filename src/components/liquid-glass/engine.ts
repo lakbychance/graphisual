@@ -33,6 +33,11 @@
 //   `data-glass-card`: a menu opened from a key of a bar) is not a press on that glass, as the
 //   kit's popup, which lies outside its group, never is (`pressIn`). This changes existing code:
 //   the pointer light (`under`), a button's flash and the pull ask `pressIn`, not `contains`.
+// - `quick` also times the motions the kit's own QUICK leaves at their made-with time
+//   (`QUICK_PACE`, `paced`, `pace`): the press and hover swell, a press's light and flash, a lens's
+//   slide, the canvas controls and the spring back after a pull run faster, damping unchanged.
+//   This changes existing code: those springs are read through `paced` (or `pace`) here, in
+//   glass-layer, glass-lens, glass-popup and the canvas controls; at `default` they are the same.
 
 /**
  * (Graphisual fork) Whether a press on `target` is a press on the glass whose host (or press area)
@@ -730,6 +735,23 @@ export function setGlassTempo(tempo: GlassTempo) {
     else delete document.documentElement.dataset.glassTempo
   }
   tempoListeners.forEach((l) => l())
+}
+/**
+ * (Graphisual fork) `quick` for the motions QUICK leaves at the time they were made with, after the
+ * same rules: each family's springs run `k ×` as fast (speed × k, damping as it is), so each traces
+ * the same path in 1/k of the time. `swell`: a press or a hover swelling the glass (SPRINGS.press,
+ * hoverX, hoverY), a press's LIGHT and a button's flash (GLOW), at their peak by 150 ms. `slide`: a
+ * lens sliding to its choice and lifting as it goes (SPRINGS.slide, SPRINGS.press), a switch's knob
+ * and its swell, a checkbox's fill and press, in place within 2% by 250 ms. `pull`: a pulled glass
+ * let go (PULL.release, PULL.driftOut), at rest within 2% by 400 ms; as fast as the swell, which
+ * shrinks back with it, so the two stay one motion.
+ */
+export const QUICK_PACE = { swell: 2, slide: 2.5, pull: 2 }
+/** (Graphisual fork) How many times as fast a family (QUICK_PACE) runs at the page's tempo: 1 at `default`. */
+export const pace = (k: number) => (tempoNow === 'quick' ? k : 1)
+/** (Graphisual fork) A spring at the page's tempo: itself at `default`, `k ×` as fast at `quick`. */
+export function paced<S extends { omega: number; zeta: number }>(spring: S, k: number): S {
+  return tempoNow === 'quick' ? { ...spring, omega: spring.omega * k } : spring
 }
 /** Told whenever the page's tempo changes (for React: useGlassTempo in glass-layer.tsx). */
 export function onGlassTempo(listener: () => void) {
@@ -2039,7 +2061,9 @@ function createEngine(): GlassEngine | null {
       s.glow.v = 0
       return changed
     }
-    return stepSpring(s.glow, target, held ? { omega: (2 * Math.PI) / Math.max(LIGHT.rise, 0.01), zeta: clamp(1 - LIGHT.riseBounce, 0.05, 1) } : { omega: (2 * Math.PI) / Math.max(LIGHT.fade, 0.01), zeta: 1 }, dt)
+    // (Graphisual fork) At the page's tempo (QUICK_PACE.swell).
+    const k = pace(QUICK_PACE.swell)
+    return stepSpring(s.glow, target, held ? { omega: (k * 2 * Math.PI) / Math.max(LIGHT.rise, 0.01), zeta: clamp(1 - LIGHT.riseBounce, 0.05, 1) } : { omega: (k * 2 * Math.PI) / Math.max(LIGHT.fade, 0.01), zeta: 1 }, dt)
   }
 
   // The flash of a press on a button (GLOW): the rule above GLOW, applied. A view that says
@@ -2100,10 +2124,12 @@ function createEngine(): GlassEngine | null {
     }
     const lit = f.by !== -1 || f.key || f.hold > 0
     const holding = f.hold > 0
-    f.hold = Math.max(0, f.hold - dt)
+    // (Graphisual fork) The flash at the page's tempo (QUICK_PACE.swell): its hold, rise, spread and fade.
+    const k = pace(QUICK_PACE.swell)
+    f.hold = Math.max(0, f.hold - dt * k)
     const tune = flashTune(f.small, f.brief)
-    const a = stepSpring(f.glow, lit ? f.level : 0, { omega: lit ? tune.riseSpeed : tune.fadeSpeed, zeta: 1 }, dt)
-    const b = stepSpring(f.spread, lit || f.glow.x > 0.004 ? 1 : 0, { omega: tune.spreadSpeed, zeta: 1 }, dt)
+    const a = stepSpring(f.glow, lit ? f.level : 0, { omega: (lit ? tune.riseSpeed : tune.fadeSpeed) * k, zeta: 1 }, dt)
+    const b = stepSpring(f.spread, lit || f.glow.x > 0.004 ? 1 : 0, { omega: tune.spreadSpeed * k, zeta: 1 }, dt)
     // A press held still changes nothing: the loop rests until the hold runs out or the press ends.
     return holding || a || (b && f.glow.x > 0.004)
   }
@@ -2243,10 +2269,12 @@ function createEngine(): GlassEngine | null {
         by.lastX = at.x
         by.lastY = at.y
       } else {
-        s.driftX = Math.abs(s.driftX) < 1 ? 0 : s.driftX * Math.exp(-dt * PULL.driftOut)
-        s.driftY = Math.abs(s.driftY) < 1 ? 0 : s.driftY * Math.exp(-dt * PULL.driftOut)
+        // (Graphisual fork) Let go, at the page's tempo (QUICK_PACE.pull), as is the spring back below.
+        const out = PULL.driftOut * pace(QUICK_PACE.pull)
+        s.driftX = Math.abs(s.driftX) < 1 ? 0 : s.driftX * Math.exp(-dt * out)
+        s.driftY = Math.abs(s.driftY) < 1 ? 0 : s.driftY * Math.exp(-dt * out)
       }
-      const spring = by ? { omega: (2 * Math.PI) / (PULL.follow + PULL.followPerPx * by.size), zeta: 1 } : { omega: (2 * Math.PI) / PULL.release, zeta: 1 - PULL.releaseBounce }
+      const spring = by ? { omega: (2 * Math.PI) / (PULL.follow + PULL.followPerPx * by.size), zeta: 1 } : paced({ omega: (2 * Math.PI) / PULL.release, zeta: 1 - PULL.releaseBounce }, QUICK_PACE.pull)
       const mx = stepSpring(s.x, tx, spring, dt)
       const my = stepSpring(s.y, ty, spring, dt)
       const most = small ? PULL.smallStretchMax : PULL.stretchMax

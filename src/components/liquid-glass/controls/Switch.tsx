@@ -5,11 +5,13 @@
 //
 // Graphisual fork of bd3f621 (each change is marked "(Graphisual fork)"; no constant changed):
 // `controlProps` passes props to the switch itself (the page's id for it, an accessible name);
-// `onChange` also hears what caused the change (`ChangeCause`, shared.ts).
+// `onChange` also hears what caused the change (`ChangeCause`, shared.ts); its knob travels and
+// swells at the page's tempo (QUICK_PACE in engine.ts).
 
 import { Switch as SwitchControl } from '@ui-sdk/react/switch'
 import { useId, useRef, type PointerEvent } from 'react'
 
+import { QUICK_PACE, pace } from '../engine'
 import { drawTrack, scaleOptics } from './glass/draw'
 import { PRESS, pressedLens, saturate, sliderOptics, stepSpring, type Spring } from './glass/physics'
 import { useGlassCanvas } from './glass/useGlassCanvas'
@@ -93,8 +95,10 @@ export function Switch({
       }
       // The knob swells into the clear lens while it crosses the track, then settles.
       const travelling = s.dragPos === null && Math.abs(s.pos.x - target) > 0.08
-      const a = s.dragPos !== null ? stepSpring(s.pos, target, 40, 1, dt) : stepSpring(s.pos, target, 15, 1 - knobBounce, dt)
-      const b = stepSpring(s.press, s.pressed || travelling ? 1 : 0, PRESS.omega, PRESS.zeta, dt)
+      // (Graphisual fork) The knob's travel and swell at the page's tempo (QUICK_PACE); a finger's drag as it was.
+      const k = pace(QUICK_PACE.slide)
+      const a = s.dragPos !== null ? stepSpring(s.pos, target, 40, 1, dt) : stepSpring(s.pos, target, 15 * k, 1 - knobBounce, dt)
+      const b = stepSpring(s.press, s.pressed || travelling ? 1 : 0, PRESS.omega * k, PRESS.zeta, dt)
       return a || b
     },
     draw(bg, _fg, tokens) {

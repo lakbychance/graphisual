@@ -47,6 +47,8 @@
 //   glass; other glass that lies in this glass's picture (and that it has not melted into) is drawn
 //   on a copy of it as the glass's own walk of the page drew it (`withGlass`), kept as long as its
 //   own picture was kept (`read`).
+// - The press and hover swell runs at the page's tempo (`paced`, QUICK_PACE in engine.ts): as
+//   it was at `default`, faster at `quick`.
 // - Changed code paths, not only hooks: the host is measured through the engine, once a frame,
 //   before anything is written to the page (`engine.rectOf` in place of `getBoundingClientRect` in
 //   the lens and both painters), and its border (`clientLeft`, `clientTop`) is read with its size
@@ -71,6 +73,8 @@ import {
   stepSpring,
   surfaceColorOf,
   onGlassTempo,
+  paced,
+  QUICK_PACE,
   tempoOf,
   type GlassTempo,
   type GlassView,
@@ -823,10 +827,11 @@ export function GlassLayer({
         // (A pointer that holds the glass to pull it keeps it pressed outside it too.)
         const down = pressed || (swell && view.held === true) || greeting
         const target = down ? Math.min(PRESS_SCALE, maxScale()) : hov ? Math.min(HOVER_SCALE, maxScale()) : 1
-        const a = stepSpring(press, down ? 1 : 0, SPRINGS.press, dt)
-        const b = stepSpring(growX, hov, SPRINGS.hoverX, dt)
-        const c = stepSpring(growY, hov, SPRINGS.hoverY, dt)
-        const d = stepSpring(scale, target, SPRINGS.press, dt)
+        // (Graphisual fork) The swell at the page's tempo (QUICK_PACE.swell).
+        const a = stepSpring(press, down ? 1 : 0, paced(SPRINGS.press, QUICK_PACE.swell), dt)
+        const b = stepSpring(growX, hov, paced(SPRINGS.hoverX, QUICK_PACE.swell), dt)
+        const c = stepSpring(growY, hov, paced(SPRINGS.hoverY, QUICK_PACE.swell), dt)
+        const d = stepSpring(scale, target, paced(SPRINGS.press, QUICK_PACE.swell), dt)
         const apart = dropletRef.current === 'apart' && view.visible && !pressed
         const row = buds.length > 0
         let e = hasDroplet ? stepSpring(drop, apart ? 1 : 0, row ? (apart ? SPRINGS.budBody : SPRINGS.budIn) : apart ? SPRINGS.dropletOut : SPRINGS.dropletIn, dt) : false

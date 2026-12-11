@@ -5,11 +5,13 @@
 //
 // Graphisual fork of bd3f621 (each change is marked "(Graphisual fork)"; no constant changed):
 // `controlProps` passes props to the checkbox itself (the page's id for it, an accessible name);
-// `onChange` also hears what caused the change (`ChangeCause`, shared.ts).
+// `onChange` also hears what caused the change (`ChangeCause`, shared.ts); its fill and press run
+// at the page's tempo (QUICK_PACE in engine.ts).
 
 import { Checkbox as CheckboxControl } from '@ui-sdk/react/checkbox'
 import { useId, useRef, type ReactNode } from 'react'
 
+import { QUICK_PACE, pace } from '../engine'
 import { roundRect, scaleOptics } from './glass/draw'
 import { PRESS, pressedLens, saturate, sliderOptics, stepSpring, type Spring } from './glass/physics'
 import type { GlassTokens } from './glass/tokens'
@@ -76,8 +78,10 @@ export function useGlassCap({
         s.press = { x: pressed() ? 1 : 0, v: 0 }
         return false
       }
-      const a = stepSpring(s.fill, on ? 1 : 0, 18, 1, dt)
-      const b = stepSpring(s.press, pressed() ? 1 : 0, PRESS.omega, PRESS.zeta, dt)
+      // (Graphisual fork) At the page's tempo (QUICK_PACE).
+      const k = pace(QUICK_PACE.slide)
+      const a = stepSpring(s.fill, on ? 1 : 0, 18 * k, 1, dt)
+      const b = stepSpring(s.press, pressed() ? 1 : 0, PRESS.omega * k, PRESS.zeta, dt)
       return a || b
     },
     draw(bg, _fg, tokens) {

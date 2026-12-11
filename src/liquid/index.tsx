@@ -17,11 +17,15 @@
  * Two ways in: `<LiquidGlass>` around a board (the glass lab), and `<LiquidTheme>` beside the app's
  * board while the Liquid theme is on. When the last of them goes, the kit's engine is shut down, so
  * a page in another theme keeps nothing of the glass.
+ *
+ * The Liquid theme plays every glass motion at the kit's `quick` tempo (menus in place by 250 ms,
+ * gone by 200; the swell, lens, controls and spring back after a pull faster, the same motion).
+ * The glass lab keeps the kit's `default` tempo, the time each motion was made with.
  */
 import "./liquid.css";
 import { useEffect, type ReactNode } from "react";
 import { setElementPainter } from "@/components/liquid-glass/dom-snapshot";
-import { disposeGlassEngine } from "@/components/liquid-glass/engine";
+import { disposeGlassEngine, setGlassTempo } from "@/components/liquid-glass/engine";
 import { backdropChanged, setPagePicture } from "@/components/liquid-glass/glass-layer";
 import { GlassContext, type GlassKit } from "@/components/ui-sdk/glass";
 import { paintBoard, watchBoard } from "./board-backdrop";
@@ -85,6 +89,10 @@ export function LiquidGlass({ children }: { children: ReactNode }) {
  */
 export function LiquidTheme({ onKit }: { onKit: (kit: GlassKit | null) => void }) {
   useGlassOnPage();
+  useEffect(() => {
+    setGlassTempo("quick");
+    return () => setGlassTempo("default");
+  }, []);
   useEffect(() => {
     onKit(KIT);
     return () => onKit(null);

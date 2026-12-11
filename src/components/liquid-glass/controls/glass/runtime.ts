@@ -12,8 +12,9 @@
 // Graphisual fork of bd3f621 (each change is marked "(Graphisual fork)"; no constant changed):
 // a page can name a control's palette with `data-glass-palette` on an element around it, so the
 // control need not carry a `data-theme` of its own (which would pull a page theme's styles in);
-// a view let go of while another view of the same canvas lives has that view draw again.
-import { HANDED_ON, LIGHT, stepSpring, type Spring } from '../../engine'
+// a view let go of while another view of the same canvas lives has that view draw again; a press's
+// light comes and goes at the page's tempo (QUICK_PACE in engine.ts).
+import { HANDED_ON, LIGHT, QUICK_PACE, pace, stepSpring, type Spring } from '../../engine'
 import type { LensState } from './physics'
 import { glassTokens, hexToRgb, type GlassThemeName, type GlassTokens } from './tokens'
 
@@ -643,7 +644,9 @@ async function createRuntime() {
       l.glow.x = target
       l.glow.v = 0
     } else {
-      moving = stepSpring(l.glow, target, held ? { omega: (2 * Math.PI) / Math.max(LIGHT.rise, 0.01), zeta: Math.min(1, Math.max(0.05, 1 - LIGHT.riseBounce)) } : { omega: (2 * Math.PI) / Math.max(LIGHT.fade, 0.01), zeta: 1 }, dt)
+      // (Graphisual fork) At the page's tempo (QUICK_PACE.swell).
+      const k = pace(QUICK_PACE.swell)
+      moving = stepSpring(l.glow, target, held ? { omega: (k * 2 * Math.PI) / Math.max(LIGHT.rise, 0.01), zeta: Math.min(1, Math.max(0.05, 1 - LIGHT.riseBounce)) } : { omega: (k * 2 * Math.PI) / Math.max(LIGHT.fade, 0.01), zeta: 1 }, dt)
     }
     const shine = Math.min(1, Math.max(0, l.glow.x))
     const strength = themeOf(v.canvas) === 'dark' ? LIGHT.strengthDark : LIGHT.strength

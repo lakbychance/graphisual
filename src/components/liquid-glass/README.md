@@ -43,6 +43,20 @@ springs, light and cohesion constants are untouched):
     (`pressIn`): the pointer light, a button's flash and the pull ask it instead of `contains`.
 - `glass-popup.tsx`: the same for the popup's anchor (`pressIn`): a press in a surface written
   inside the anchor does not press it, and the pointer on that surface has left it.
+- Tempo: `quick` also times the motions the kit's own `QUICK` leaves at their made-with time
+  (`QUICK_PACE`, `pace`, `paced` in `engine.ts`): the press and hover swell, a press's light and a
+  button's flash, and the spring back after a pull run twice as fast; a lens's slide and lift, a
+  switch's knob and a checkbox's fill 2.5 times (in place by 250 ms); a slider thumb's press as the
+  swell. Damping is unchanged: the same path in less time. At `default` every one is as it was. A
+  finger's drag (the lens's, the switch's, the slider's value, a pull while held) follows as it did.
+  At `quick` a stretching surface (a select, a menu out of a toolbar) also starts back in the moment
+  it closes and is gone by 200 ms (`QUICK_CLOSE_BY` in `glass-popup.tsx`; owner's decision,
+  2026-12-11): its rewind skips only the opening's end within half a pixel of open (the kit also
+  waits out the neck's last softness and every item's turn, a still pause of about 250 ms), and is
+  played faster where it would take longer. This departs from the kit's own quick close on purpose.
+  This changes existing code paths: those springs are read through `paced`/`pace` (in
+  `glass-layer.tsx`, `glass-lens.tsx`, `glass-popup.tsx`, the canvas controls and their
+  `runtime.ts`), and `glass-popup.tsx` is forked.
 - `glass-lens.tsx`: the options the lens travels between can be named (`options`, a selector;
   default the kit's own `[role="radio"], [role="tab"]`), so a toggle group of one choice
   (`[aria-pressed]`) takes the lens too.

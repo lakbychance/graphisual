@@ -60,12 +60,15 @@
 // a popup whose surface is written inside its anchor (a menu out of a bar of glass, which UI SDK
 // shows in the top layer from inside the bar) is not part of the anchor: a press in it does not
 // press the anchor and the pointer on it has left the anchor, as the kit's own popup, lying
-// outside its button or group, never is and always has (`pressIn` in engine.ts).
+// outside its button or group, never is and always has (`pressIn` in engine.ts);
+// the control's press and hover swell runs at the page's tempo (`paced`, QUICK_PACE in engine.ts);
+// at `quick`, a stretching surface closes from the moment it starts to and is gone by 200 ms
+// (QUICK_CLOSE_BY), the opening's frames played backwards, skipping only what no longer shows.
 
 import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 
 import { drawAround, drawDom } from './dom-snapshot'
-import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, lerp, mixRgb, pressIn, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
+import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, QUICK_PACE, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, lerp, mixRgb, paced, pressIn, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
 import { GlassStyles, whenSettled, type GlassOptics } from './glass-layer'
 
 const DESIGN_HEIGHT = 120
@@ -109,6 +112,13 @@ const SEAM_OVERLAP = 1
 const PAD = 28
 const PAD_BOTTOM = 56
 const TUNE = GOOEY
+/**
+ * (Graphisual fork) At `quick`, a stretching surface (a select, a menu out of a toolbar) is back
+ * in by this many seconds after it starts closing: the kit's quick close (QUICK.stretch.close)
+ * where that is soon enough, else the same frames played faster. Owner's decision, 2026-12-11:
+ * the menus start shrinking at once and are gone by 200 ms (a little under it here, for the last frame).
+ */
+const QUICK_CLOSE_BY = 0.18
 const ITEMS = ':is([role=option],[role=menuitem],[data-glass-item])'
 /** What lights the surface where it is pressed: the items, and anything marked `data-glass-pick` (a popover's Close). */
 const PICKS = ':is([role=option],[role=menuitem],[data-glass-item],[data-glass-pick])'
@@ -328,6 +338,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
   let rec: { t: number; open: number; bridge: number; rc: number; reveal: number; snapped: boolean; cross: number; calm: number; drop: number }[] = []
   let recT = 0
   let rewind: number | null = null
+  /** (Graphisual fork) How much faster than the kit's own pace the rewind plays (1: as the kit; see QUICK_CLOSE_BY). */
+  let rewindPace = 1
   let panelDrawn = false
   let ready = false
   let dir = 1
@@ -524,10 +536,11 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     if (triggerView) triggerView.pull = shut
     const down = (pressed || triggerView?.held === true) && shut
     const target = down ? Math.min(PRESS_SCALE, maxScale()) : hov ? Math.min(HOVER_SCALE, maxScale()) : 1
-    const a = stepSpring(swPress, down ? 1 : 0, SPRINGS.press, dt)
-    const b = stepSpring(swX, hov, SPRINGS.hoverX, dt)
-    const c = stepSpring(swY, hov, SPRINGS.hoverY, dt)
-    const d = stepSpring(swScale, target, SPRINGS.press, dt)
+    // (Graphisual fork) The swell at the page's tempo (QUICK_PACE.swell).
+    const a = stepSpring(swPress, down ? 1 : 0, paced(SPRINGS.press, QUICK_PACE.swell), dt)
+    const b = stepSpring(swX, hov, paced(SPRINGS.hoverX, QUICK_PACE.swell), dt)
+    const c = stepSpring(swY, hov, paced(SPRINGS.hoverY, QUICK_PACE.swell), dt)
+    const d = stepSpring(swScale, target, paced(SPRINGS.press, QUICK_PACE.swell), dt)
     // The engine writes the host's scale: this, times the stretch of a pull.
     if (triggerView) triggerView.grow = swScale.x
     const e = stepGlow(dt)
@@ -1106,8 +1119,17 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         // (A morph landed past the surface and came back: that swell is undone too, only its rest is skipped.)
         const rested = (f: (typeof rec)[number]) =>
           morphs ? Math.abs(f.open - 1) < 0.012 && Math.abs(f.cross - 1) < 0.012 && f.calm > 0.95 && Math.abs(f.rc) < 0.01 && f.drop > 0.995 : f.open >= 0.995 && f.bridge <= 0.02 && f.reveal >= shown
-        while (i > 0 && rested(rec[i])) i--
+        // (Graphisual fork) At `quick`, a stretching surface's rest begins where nothing visible is
+        // left to undo: its outline within half a pixel of open. The kit waits for the neck's last
+        // softness and every item's turn as well, which play back as a still pause before the
+        // surface moves (measured: about 250 ms in a menu out of a toolbar).
+        const quickRest = quick() && !morphs
+        const size = quickRest ? Math.max(panelRect()?.width ?? 0, panelRect()?.height ?? 0, 1) : 1
+        const unseen = (f: (typeof rec)[number]) => (1 - f.open) * size < 0.5
+        while (i > 0 && (quickRest ? unseen(rec[i]) : rested(rec[i]))) i--
         rewind = rec[Math.min(i + 1, rec.length - 1)].t
+        // (Graphisual fork) And it is back in by QUICK_CLOSE_BY, the same frames played faster if need be.
+        rewindPace = quickRest ? Math.max(1, rewind / (QUICK_CLOSE_BY * QUICK.stretch.close * (TUNE.closeSpeed / Math.max(TUNE.openSpeed, 0.1)))) : 1
       }
       if (goal && rewind !== null) {
         // Reopened on the way back: the opening carries on from this very frame.
@@ -1119,7 +1141,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         pushed = open.x > 0.02
       }
       if (rewind !== null) {
-        rewind -= dt * (morphs ? MORPH.closePace : TUNE.closeSpeed / Math.max(TUNE.openSpeed, 0.1))
+        rewind -= dt * (morphs ? MORPH.closePace : (TUNE.closeSpeed / Math.max(TUNE.openSpeed, 0.1)) * rewindPace)
         if (rewind <= 0) {
           rewind = null
           rec = []

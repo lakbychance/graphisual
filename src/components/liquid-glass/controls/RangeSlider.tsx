@@ -7,12 +7,14 @@
 // Graphisual fork of bd3f621 (each change is marked "(Graphisual fork)"; no constant changed):
 // the thumb's input can be named on its own (`thumbLabel`), and the slider can be disabled
 // (`disabled`: no drag, no keys, faded as the kit fades its other disabled controls), and
-// `onChange` also hears what caused the change (`ChangeCause`, shared.ts).
+// `onChange` also hears what caused the change (`ChangeCause`, shared.ts); the thumb's press runs
+// at the page's tempo (QUICK_PACE in engine.ts).
 
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Slider, SliderThumb, SliderTrack } from '@ui-sdk/react/slider'
 import { useRef, type PointerEvent } from 'react'
 
+import { QUICK_PACE, pace } from '../engine'
 import { drawTrack, scaleOptics } from './glass/draw'
 import { PRESS, pressedLens, sliderOptics, stepSpring, saturate, type Spring } from './glass/physics'
 import { useGlassCanvas } from './glass/useGlassCanvas'
@@ -135,7 +137,8 @@ export function RangeSlider({
       const stretch = Math.max(-0.04, Math.min(0.04, speed * 3e-5 * motionStretch))
       s.stretch += (stretch - s.stretch) * Math.min(1, dt * 18)
       const zeta = Math.min(1, Math.max(0.05, 1 - pressBounce))
-      const pressing = stepSpring(s.press, pressTarget, Math.max(pressSpeed, 0.01), zeta, dt)
+      // (Graphisual fork) The press at the page's tempo (QUICK_PACE.swell); the value, which also follows a finger, as it was.
+      const pressing = stepSpring(s.press, pressTarget, Math.max(pressSpeed, 0.01) * pace(QUICK_PACE.swell), zeta, dt)
       return moving || pressing || Math.abs(s.stretch) > 1e-4
     },
     draw(bg, _fg, tokens) {

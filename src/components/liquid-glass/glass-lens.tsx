@@ -32,13 +32,14 @@
 //
 // Graphisual fork of bd3f621 (each change is marked "(Graphisual fork)"; no constant changed):
 // the options can be other elements than radios and tabs (`options`, a CSS selector), for a
-// toggle group whose one pressed toggle is the choice.
+// toggle group whose one pressed toggle is the choice. Its slide and press run at the page's tempo
+// (`paced`, QUICK_PACE in engine.ts).
 
 import { useEffect, useRef } from 'react'
 
 import { drawAround } from './dom-snapshot'
 import { GlassStyles } from './glass-layer'
-import { SPRINGS, clamp, getGlassEngine, lerp, stepSpring, surfaceColorOf, type GlassView, type Rgb, type Spring } from './engine'
+import { QUICK_PACE, SPRINGS, clamp, getGlassEngine, lerp, paced, stepSpring, surfaceColorOf, type GlassView, type Rgb, type Spring } from './engine'
 
 /** One option is designed 80 units tall; the optics are scaled to the slider's 120-unit lens. */
 const OPTION_UNITS = 80
@@ -325,7 +326,8 @@ export function GlassLens({ value, orientation, disabled = false, options: optio
           const near = nearest(px, py, all)
           if (near && all.length) goal = clampGoal(px, py, all, near, target.r)
         } else if (apart) goal = { x: mx.x, y: my.x, w: mw.x, h: mh.x, r: target.r } // Let go, it stays where it appeared.
-        const spring = dragging ? SPRINGS.drag : SPRINGS.slide
+        // (Graphisual fork) The slide (not a finger's drag) at the page's tempo (QUICK_PACE.slide).
+        const spring = dragging ? SPRINGS.drag : paced(SPRINGS.slide, QUICK_PACE.slide)
         const a = stepSpring(mx, goal.x, spring, dt)
         const b = stepSpring(my, goal.y, spring, dt)
         const c = stepSpring(mw, goal.w, spring, dt)
@@ -340,8 +342,9 @@ export function GlassLens({ value, orientation, disabled = false, options: optio
         const open = pressed || traveling || apart
         if (!open || leaving) delete root.dataset.glassTraveling
         else if ('glassMoving' in root.dataset) root.dataset.glassTraveling = ''
-        const e = stepSpring(press, open ? 1 : 0, SPRINGS.press, dt)
-        const g = stepSpring(bud, leaving ? 0 : 1, SPRINGS.press, dt)
+        // (Graphisual fork) At the page's tempo, as its slide (QUICK_PACE.slide): it lifts as it travels.
+        const e = stepSpring(press, open ? 1 : 0, paced(SPRINGS.press, QUICK_PACE.slide), dt)
+        const g = stepSpring(bud, leaving ? 0 : 1, paced(SPRINGS.press, QUICK_PACE.slide), dt)
         if (leaving && bud.x < 0.02) {
           stop()
           return false
