@@ -4,7 +4,7 @@ From [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) at 
 MIT (see `LICENSE` in this folder). Only the parts Graphisual uses: the engine and its page
 snapshot, the glass layer, button, button group, lens and tabs, popup, menu, dropdown menu,
 popover, select, card (the menu's surface) and the canvas controls (switch, checkbox, range slider)
-with their own glass runtime. Every file's header and its credits to the projects it ports from
+with their own glass runtime (its drawing in `controls/glass/gl.ts`). Every file's header and its credits to the projects it ports from
 are kept.
 
 Changes from upstream (each forked file says so in its header, under the MIT line; the optics,
@@ -175,6 +175,48 @@ springs, light and cohesion constants are untouched):
   so it needs no `data-theme` of its own (which would bring a page theme's styles in with it). A
   view let go of while another view of the same canvas lives has that view draw again (making a
   view sizes its canvas, which wipes it).
+- The canvas controls in the glass's lane (`controls/glass/`): only their drawing leaves the page,
+  as the clear glass's did. This changes existing code paths in `runtime.ts`.
+  - `gl.ts` (new): everything `runtime.ts` asked of the GPU (the shader, the two layers' textures
+    and uploads, the draw, the copy onto the control's canvas), cut out of it word for word, with
+    no page in it. A view's uniforms go to it as one row of numbers (`packUniforms`).
+  - `runtime.ts` keeps the kit's motion and reads: each control's `step`, its lens, the cursor
+    light and the press light, the theme and surface reads, the loop that sleeps at rest. Where
+    the glass has a lane it sends each frame to the worker as those numbers and a tape of what
+    the control painted on its two layers (`tape.ts`, new: the control's own `draw` runs against
+    a stand-in context that writes its Canvas2D calls down; a layer taped as it was last painted
+    is not sent again). `lane-worker.ts` (new, run by `lane/glass.worker.ts`) plays the tapes on
+    its own layers, uploads them, draws with `gl.ts` and copies onto the control's canvas. So in
+    the lane the page holds no WebGL context for the controls, and paints, uploads and copies
+    nothing for them.
+  - The worker's canvas is one `runtime.ts` makes itself, laid directly after the control's own
+    canvas with the same class and style (read again when the control re-renders) and handed
+    over; the control's own canvas stays empty in the lane. So an effect mounted twice hands
+    over two canvases in turn, never one twice, and a worker that can no longer draw (its
+    context lost, the lane's worker gone: `LaneGuest.gone`, `controls-lost`) just takes its
+    canvas along: the control's own canvas is then drawn on the page by the same `gl.ts`, as
+    with `?glasslane=main` or where a worker cannot draw.
+  - Words wait for their glass here too: the one thing a control's frame writes on the page
+    (the worker's canvas's box, when the control's own was moved or resized) goes on the page
+    when the worker answers that frame. The worker answers from a later task than the one it
+    drew in, so the picture reaches the page before the answer or with it (nothing on the page
+    moves with a control's glass, so its glass may show a frame early, unlike the clear
+    glass's). Measured on displayed frames (2026-12-12; a switch toggled 10 times, a slider
+    dragged 2 s): 0 changing frames in which the page was ahead of a control's glass, in Chrome
+    (screencast, phone-sized and desktop, also at 4x CPU) and WebKit (read before each paint,
+    and back-to-back screenshots). What is not held: the control's glass itself shows one frame
+    (1/60 s) after the frame that worked it out, where the page drew it in that same frame, and
+    the app's own words beside a control (a slider's number) are not the kit's to hold.
+  - A worker that is eight frames behind is sent no more until it answers (`BEHIND`); the
+    controls' motion goes on, and they are drawn as they then stand.
+  - `stop` (through `onLeaveGlass` in `lane/lane.ts`, when the kit's engine is shut down): the
+    runtime's listeners (one abort signal; `capture: true` where they took `true`), its
+    watchers, its frame and the page's own WebGL context for the controls (if it made one) are
+    taken away, where the kit kept them for the life of the page. The next control starts it again.
+  - `lane/lane.ts`: `join` (another drawing in the lane's worker: it hears the worker's messages
+    that are not the engine's, and when the worker is gone) and `onLeaveGlass`; `lane/protocol.ts`
+    and `lane/glass.worker.ts` pass the controls' messages on. `?glassdebug=stamp` also numbers
+    the controls' frames (each control canvas's corner, and a second square on the page).
 - `controls/glass/useGlassCanvas.ts`: no view is made for a canvas whose effect was already
   cleaned up (an effect mounted twice): that view would wipe what the live one drew, and the
   control stayed blank until the pointer passed over it.

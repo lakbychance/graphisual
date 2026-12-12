@@ -1,5 +1,6 @@
 // (Graphisual fork) What the page and the glass's lane (a worker that draws, lane/glass.worker.ts)
 // say to each other. The page's engine works every frame out; the lane draws it.
+import type { ControlsFromLane, ControlsToLane } from '../controls/glass/lane-worker'
 import type { Packet } from '../gl-backend'
 
 /** One thing for the lane to do, in the order the engine asked for it. */
@@ -26,6 +27,8 @@ export type ToLane =
   | { t: 'shown'; id: number }
   /** (For the tests.) The worker's drawing is taken from it, as the GPU may. */
   | { t: 'lose' }
+  /** The canvas controls' frames (controls/glass/lane-worker.ts). */
+  | ControlsToLane
 
 export type FromLane =
   | { t: 'ready' }
@@ -34,3 +37,4 @@ export type FromLane =
   | { t: 'lost' }
   | { t: 'shown'; id: number }
   | { t: 'stats'; id: number; stats: Record<string, number> }
+  | ControlsFromLane

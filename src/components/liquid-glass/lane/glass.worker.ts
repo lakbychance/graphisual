@@ -2,6 +2,7 @@
 // page runs where there is no lane), off the page's thread. The page's engine works every frame
 // out, motion and all, and sends it here as packets of numbers and pictures; this draws each onto
 // its glass's canvas (handed over by the page) and says when the frame is drawn.
+import { controlsInLane } from '../controls/glass/lane-worker'
 import { FRAGMENT, VERTEX } from '../engine'
 import { createGlBackend, type GlBackend, type Packet } from '../gl-backend'
 import type { FromLane, Op, ToLane } from './protocol'
@@ -184,7 +185,8 @@ function handle(m: ToLane) {
     // the page after the picture had, and on three frames in ten the page showed the glass a frame
     // ahead of its words. As it is, the page shows both together: see the kit's README.)
     if (m.seq) post({ t: 'ack', seq: m.seq })
-  } else if (m.t === 'lose') drawing?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
+  } else if (m.t === 'controls') controlsInLane(m, post, debug)
+  else if (m.t === 'lose') drawing?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
   else if (m.t === 'shown') {
     // What this worker draws on a canvas goes to the screen with its next frame, not with the
     // task that drew it: answered two of its frames on, everything drawn before the question is

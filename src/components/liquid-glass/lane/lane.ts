@@ -65,7 +65,13 @@ export type GlassLane = {
   drawer: (onLost: () => void) => GlassDrawer | null
   /** A view's canvas, handed over: what the view holds in place of its 2D context. Null where it cannot be handed over. */
   surface: (canvas: HTMLCanvasElement) => CanvasRenderingContext2D | null
+  /**
+   * Another drawing in this lane's worker (the canvas controls', controls/glass/runtime.ts): it hears the
+   * worker's messages that are not the engine's, and `gone` when the worker is no more.
+   */
+  join: (guest: LaneGuest) => { send: (message: ToLane, transfer?: Transferable[]) => void; leave: () => void }
 }
+export type LaneGuest = { message: (m: FromLane) => void; gone: () => void }
 
 /** Which way the glass is drawn when the address does not say (`?glasslane=main`, `?glasslane=worker`). */
 const DEFAULT: 'main' | 'worker' = 'worker'
@@ -155,11 +161,16 @@ export const glassLaneMode = () => (lane ? 'worker' : 'main')
 const handedBack = new Map<HTMLElement, () => void>()
 /** Each handed-over canvas that has left the page, and the page's canvas in its place. */
 const pairs = new WeakMap<Node, HTMLCanvasElement>()
+/** What else is shut down when the glass is gone from the page (the canvas controls' runtime), once. */
+const leavers = new Set<() => void>()
+export const onLeaveGlass = (leave: () => void) => void leavers.add(leave)
 /**
  * The glass is gone from the page (the kit's engine is shut down): nothing of the lane's stays on
  * the elements the glass was on (the stand-ins of lane/hold.ts, and what `revive` put on a host).
  */
 export function leaveGlassLane() {
+  for (const leave of [...leavers]) leave()
+  leavers.clear()
   dropHolds()
   for (const undo of handedBack.values()) undo()
   handedBack.clear()
@@ -193,6 +204,7 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
   const live = new Map<number, Surface>()
   let onLost: (() => void) | null = null
   let ended = false
+  const guests = new Set<LaneGuest>()
 
   // ── Frames ────────────────────────────────────────────────────────────────────────────────
   /** What the frame being worked out asks of the worker, the pictures it hands over, and what to call once it is drawn. */
@@ -638,7 +650,7 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
     } else if (m.t === 'stats') {
       stats.get(m.id)?.(m.stats)
       stats.delete(m.id)
-    }
+    } else if (m.t !== 'ready') for (const guest of guests) guest.message(m)
   }
   worker.addEventListener('error', () => lost(false))
   send({ t: 'init', debug: asked('glassdebug') === 'stamp' })
@@ -651,6 +663,8 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
     showing.clear()
     clearTimeout(sweeping)
     worker.terminate()
+    for (const guest of [...guests]) guest.gone()
+    guests.clear()
     if (lane === self) lane = undefined
     if (debug) delete (window as { __glassLane?: unknown }).__glassLane
     tag?.remove()
@@ -661,6 +675,10 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
       return drawer
     },
     surface,
+    join: (guest: LaneGuest) => {
+      guests.add(guest)
+      return { send: (message: ToLane, transfer?: Transferable[]) => void (ended || send(message, transfer)), leave: () => void guests.delete(guest) }
+    },
     end,
     shown: (done: () => void) => {
       if (ended) return done()
