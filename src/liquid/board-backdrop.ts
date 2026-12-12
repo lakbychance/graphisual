@@ -148,13 +148,21 @@ export const paintBoard: ElementPainter = (element, ctx, { origin, region, opaci
  * (an SVG attribute, a node added, the view box following the zoom and pan springs, a canvas
  * redrawn). Changes elsewhere (the bars themselves, which the glass writes to) are left out.
  */
-export function watchBoard(changed: () => void): () => void {
+export function watchBoard(changed: (where: Set<Element>) => void): () => void {
   const main = document.querySelector("main");
   if (!main) return () => {};
   const observer = new MutationObserver((records) => {
     const board = document.querySelector(GRAPH)?.closest("main > *");
     // (`inert` shows nothing: a popup that opens makes the board inert, and lets it go as it closes.)
-    if (board && records.some((record) => board.contains(record.target) && !(record.type === "attributes" && record.attributeName === "inert"))) changed();
+    if (!board) return;
+    // (The elements that changed, for the pictures of the page: see `repicture`.)
+    const where = new Set<Element>();
+    for (const record of records) {
+      if (!board.contains(record.target) || (record.type === "attributes" && record.attributeName === "inert")) continue;
+      const element = record.target instanceof Element ? record.target : record.target.parentElement;
+      if (element) where.add(element);
+    }
+    if (where.size) changed(where);
   });
   observer.observe(main, { subtree: true, childList: true, attributes: true, characterData: true });
   return () => observer.disconnect();

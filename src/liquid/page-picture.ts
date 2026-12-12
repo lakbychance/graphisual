@@ -52,6 +52,8 @@ const READ_ROOM = 2;
  * kit pictures the page.
  */
 const AGE = 120;
+/** A band pictured for the board this long ago (ms) or less is one of a board that moves (`SharedPicture.live`). */
+const LIVE = 250;
 
 type Band = {
   canvas: HTMLCanvasElement;
@@ -68,6 +70,8 @@ type Band = {
   version: number;
   /** Pictured again when next read: the board, the window or a scroll changed. */
   stale: boolean;
+  /** It was last pictured for that (`stale`): glass with other glass in its picture copies it on the same frame (`SharedPicture.live`). */
+  live: boolean;
   /** Something that lies in it changed since it was pictured, or moves by itself: pictured again once AGE old. */
   touched: boolean;
   /** The part of it the glass has read since it was pictured; `far`: something changed in the rest of it (pictured again once the glass reads past `read`). */
@@ -160,7 +164,7 @@ function bandFor(whole: Edges, scale: number, group: string): Band | null {
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
-    band = { canvas, ctx, left: 0, top: 0, right: 0, bottom: 0, scale, group, seen: new WeakSet(), version: 0, stale: true, touched: false, read: null, far: false, at: 0, used: 0 };
+    band = { canvas, ctx, left: 0, top: 0, right: 0, bottom: 0, scale, group, seen: new WeakSet(), version: 0, stale: true, live: false, touched: false, read: null, far: false, at: 0, used: 0 };
   }
   Object.assign(band, want, { scale, group, stale: true });
   bands.push(band);
@@ -179,6 +183,7 @@ export const pagePicture: PagePicture = (box, dpr, group = "") => {
   if (band.far && read && (reads.left < read.left || reads.top < read.top || reads.right > read.right || reads.bottom > read.bottom)) band.touched = true;
   if (band.stale || (band.touched && performance.now() - band.at > AGE)) {
     tallyUp(band.stale ? (band.version ? "band:stale" : "band:new") : "band:touched");
+    band.live = band.stale && band.version > 0;
     paint(band);
   }
   const now = band.read;
@@ -189,14 +194,74 @@ export const pagePicture: PagePicture = (box, dpr, group = "") => {
     now.right = Math.max(now.right, reads.right);
     now.bottom = Math.max(now.bottom, reads.bottom);
   }
-  const picture: SharedPicture = { canvas: band.canvas, version: band.version, scale: band.scale, x: box.left - band.left, y: box.top - band.top };
+  const picture: SharedPicture = { canvas: band.canvas, version: band.version, scale: band.scale, x: box.left - band.left, y: box.top - band.top, live: band.live && performance.now() - band.at < LIVE };
   return picture;
 };
 
-/** Every band is pictured again when next read (the board has changed). */
-export function repicture() {
-  stale();
+/**
+ * The board has changed: every band it changed in is pictured again when next read. `where`: the
+ * elements of the board that changed. A band is left as it is when all of them lay clear of it
+ * before the change and lie clear of it now (a node dragged under one bar changes nothing under a
+ * bar across the screen, and that bar's glass has nothing to draw). Where an element lay is known
+ * from its last change; an element first heard of or one that is gone makes every band stale, as
+ * no `where` does.
+ */
+export function repicture(where?: Iterable<Element>) {
+  if (!where) {
+    lay.clear();
+    stale();
+    return;
+  }
+  let whole = false;
+  const areas: Edges[] = [];
+  const changed = new Set(where);
+  const heard = new Set(where);
+  // An element around or inside one that changed, and not itself heard of now, may lie elsewhere:
+  // it is measured again with the others (a node's group and its circles change in turns).
+  let more = 0;
+  for (const known of [...lay.keys()]) {
+    if (changed.has(known)) continue;
+    for (const element of where) {
+      if (!known.contains(element) && !element.contains(known)) continue;
+      if (++more > MOST_MORE) lay.delete(known);
+      else changed.add(known);
+      break;
+    }
+  }
+  if (more > MOST_MORE) whole = true;
+  for (const element of changed) {
+    const was = lay.get(element);
+    if (!element.isConnected) {
+      lay.delete(element);
+      whole = true;
+      continue;
+    }
+    const rect = element.getBoundingClientRect();
+    // No box, yet it may show: a gradient, a marker or a filter that shapes use, or a box left to its children.
+    if (!rect.width && !rect.height && (element.closest(USED_ELSEWHERE) || (!(element instanceof SVGElement) && element.firstElementChild))) {
+      lay.delete(element);
+      whole = true;
+      continue;
+    }
+    // (Any other element with no box shows nothing: it lies nowhere.)
+    const now = rect.width || rect.height ? { left: rect.left - BOARD_ROOM, top: rect.top - BOARD_ROOM, right: rect.right + BOARD_ROOM, bottom: rect.bottom + BOARD_ROOM } : NOWHERE;
+    if (lay.size >= MOST_LAY && !was) lay.clear();
+    lay.set(element, now);
+    if (!was) whole = true;
+    // (One only measured again counts where its box is no longer the same.)
+    else if (heard.has(element) || was.left !== now.left || was.top !== now.top || was.right !== now.right || was.bottom !== now.bottom) areas.push(was, now);
+  }
+  tallyUp(whole ? "board:whole" : "board:part");
+  if (whole) return stale();
+  for (const band of bands) if (areas.some((a) => a.left < band.right && a.right > band.left && a.top < band.bottom && a.bottom > band.top)) band.stale = true;
 }
+/** Where each element of the board that has changed lay after its last change (the viewport's px, BOARD_ROOM wider each side: a stroke, a ring, a badge beside it). */
+const lay = new Map<Element, Edges>();
+const BOARD_ROOM = 24;
+const MOST_LAY = 256;
+const MOST_MORE = 24;
+const USED_ELSEWHERE = "defs,marker,linearGradient,radialGradient,pattern,clipPath,mask,filter,symbol,style";
+const NOWHERE: Edges = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
 
 function touched() {
   for (const band of bands) band.touched = true;
@@ -276,6 +341,11 @@ function settle() {
 function stale() {
   for (const band of bands) band.stale = true;
 }
+/** (The window's size or a scroll: where the board's elements lay is no longer known.) */
+function moved() {
+  lay.clear();
+  stale();
+}
 
 /** Something the bands hold has changed by itself (an image has loaded): pictured again, and the glass told. */
 function changed() {
@@ -327,19 +397,20 @@ export function watchPage(): () => void {
   measureWindow();
   const resized = () => {
     measureWindow();
-    stale();
+    moved();
   };
   addEventListener("resize", resized, { passive: true });
-  addEventListener("scroll", stale, { passive: true, capture: true });
+  addEventListener("scroll", moved, { passive: true, capture: true });
   return () => {
     observer.disconnect();
     removeEventListener("resize", resized);
-    removeEventListener("scroll", stale, { capture: true });
+    removeEventListener("scroll", moved, { capture: true });
     for (const band of bands) {
       forgetPicture(band.canvas);
       band.canvas.width = band.canvas.height = 0;
     }
     bands.length = 0;
     pending.clear();
+    lay.clear();
   };
 }

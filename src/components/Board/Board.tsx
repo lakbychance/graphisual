@@ -1,4 +1,4 @@
-import { useRef, useCallback, useEffect, useState, type ComponentProps } from "react";
+import { useRef, useCallback, useEffect, useLayoutEffect, useState, type ComponentProps } from "react";
 import { useIsDesktop, useIsPhone, useIsShortWindow } from "../../hooks/useMediaQuery";
 import { GraphRenderer, type GraphRendererHandle } from "../GraphRenderer";
 import { algorithmRegistry } from "../../algorithms";
@@ -79,6 +79,11 @@ export const Board = () => {
   // watch for now (D8).
   const runItHere = isDesktop && !isShortWindow;
   const runningItYourself = useGraphStore((state) => state.visualization.runIt !== null);
+  // The board's page never scrolls as a whole (globals.css): the page's element says the board is on it.
+  useLayoutEffect(() => {
+    document.documentElement.setAttribute("data-board", "");
+    return () => document.documentElement.removeAttribute("data-board");
+  }, []);
   useEffect(() => {
     if (!runItHere && runningItYourself) useGraphStore.getState().setRunItMode(false);
   }, [runItHere, runningItYourself]);

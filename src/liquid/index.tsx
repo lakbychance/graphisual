@@ -60,9 +60,10 @@ function useGlassOnPage() {
     setElementPainter(paintBoard);
     const unwatchPage = watchPage();
     setPagePicture(pagePicture);
-    const stop = watchBoard(() => {
-      repicture();
-      backdropChanged();
+    // (`true`: the board moves frame after frame, and the glass shows each change on the frame the page does; see `backdropChanged`.)
+    const stop = watchBoard((where) => {
+      repicture(where);
+      backdropChanged(true);
     });
     return () => {
       stop();

@@ -42,6 +42,15 @@
 // - The drawing is a module of its own (gl-backend.ts), behind a seam (`GlassDrawer`, `localDrawer`,
 //   `glassSurface`): the engine works every frame out here, motion and all, and hands it over as a
 //   packet; where a worker can draw, the same module draws it there (lane/), off the page's thread.
+// - What moves behind the glass shows in it on the frame the page shows it (`late`): while the
+//   backdrop changes frame after frame, the engine works each frame out at the end of the page's
+//   script for that frame (a ResizeObserver on an element of its own that nothing shows), not in
+//   its animation frame callback, which may run before the page's own and picture it a frame old.
+//   `glassIn` also says where other glass's body lay when last drawn (`shows`). This changes
+//   existing code: `frame` hands over to that observer while the backdrop moves.
+// - Glass that is pulled takes a finger's drag for itself (`claim`: its host carries
+//   `data-glass-pull`, `touch-action: none` in GLASS_CSS): a phone otherwise takes the drag for a
+//   scroll, ends the press after a few px and shows the page's scroll bar. The pull is untouched.
 
 import { createGlBackend, type Packet, type Part } from './gl-backend'
 import { glassLane, leaveGlassLane, noGlassLane, revivedSurface } from './lane/lane'
@@ -62,10 +71,33 @@ export function pressIn(host: Element, target: Node) {
 export type Rgb = [number, number, number]
 export type Rgba = [number, number, number, number]
 /** (Graphisual fork) A picture of the page that glass reads in place of its own (`refraction.picture`). */
-export type SharedPicture = { canvas: HTMLCanvasElement; version: number; scale: number; x: number; y: number }
+export type SharedPicture = {
+  canvas: HTMLCanvasElement
+  version: number
+  scale: number
+  x: number
+  y: number
+  /** This version was taken because what lies behind the glass moves by itself (the board): glass that draws other glass on a copy of it (`pageReader`) takes that copy on the same frame. */
+  live?: boolean
+}
 
 /** (Graphisual fork) Other glass in a glass's picture (`GlassEngine.glassIn`): its host, its canvas and where that is (CSS px of the viewport). */
-export type GlassIn = { host: Element; canvas: HTMLCanvasElement; left: number; top: number; width: number; height: number; /** How many frames of it have been drawn that differed in more than the picture of the page they read. */ changed: number }
+export type GlassIn = {
+  host: Element
+  canvas: HTMLCanvasElement
+  left: number
+  top: number
+  width: number
+  height: number
+  /** How many frames of it have been drawn that differed in more than the picture of the page they read. */
+  changed: number
+  /**
+   * Where its body lay when it was last drawn (CSS px of the viewport), for glass at rest: a plain
+   * body, with no light past its edge, melted into no other glass, with no droplet. Null: it may
+   * show anywhere on its canvas.
+   */
+  shows: { left: number; top: number; right: number; bottom: number } | null
+}
 
 /** One frame of one glass shape. Lengths in CSS px; origin = the canvas's top-left. */
 export type GlassLens = {
@@ -371,6 +403,15 @@ export type GlassEngine = {
   glassIn: (view: GlassView, box: { left: number; top: number; width: number; height: number }) => GlassIn[]
   /** (Graphisual fork) Lets go of the texture of a shared picture (`refraction.picture`) whose canvas is no longer used. */
   forget: (canvas: HTMLCanvasElement) => void
+  /**
+   * (Graphisual fork) What lies behind the glass has changed by itself, and goes on changing frame
+   * after frame (a node dragged under a bar, the graph of a run): until it stops, each frame is
+   * worked out at the end of the page's own script for that frame (after every animation frame
+   * callback, before the page is shown), not in the engine's own callback, which may run before the
+   * page's and would picture the page as it was a frame ago. The glass then shows what moves behind
+   * it on the frame the page shows it. Call it on every such change.
+   */
+  late: () => void
   /**
    * (Graphisual fork) Shuts the engine down once nothing on the page uses glass: no frame is asked
    * for again, every listener and watcher it set up goes, and its WebGL context is given back.
@@ -1829,6 +1870,7 @@ function laneEngine(): GlassEngine | null {
     rectOf: (v) => now().rectOf(v),
     glassIn: (v, box) => now().glassIn(v, box),
     forget: (canvas) => now().forget(canvas),
+    late: () => now().late(),
     dispose: () => now().dispose(),
   }
 }
@@ -1964,7 +2006,8 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
     sent.push(a, b ?? 0, c ?? 0, d ?? 0)
   }
   /** What a view's canvas shows now: its uniforms (empty = nothing usable) and its CSS box. */
-  const shown = new WeakMap<GlassView, { sent: number[]; box: string; changed: number }>()
+  /** (`out`, Graphisual fork: how far past its host's box the body of the last frame drawn of it went, each side, in the host's own px; null: it may show anywhere on its canvas. See `GlassIn.shows`.) */
+  const shown = new WeakMap<GlassView, { sent: number[]; box: string; changed: number; out: { left: number; top: number; right: number; bottom: number } | null }>()
 
   const views = new Set<GlassView>()
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -2210,7 +2253,12 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
       const c = s.canvas
       const left = c.left + now.left + now.width / 2 - (s.rect.left + s.rect.width / 2)
       const top = c.top + now.top + now.height / 2 - (s.rect.top + s.rect.height / 2)
-      if (left + c.width > box.left && left < box.left + box.width && top + c.height > box.top && top < box.top + box.height) found.push({ host, canvas: o.canvas, left, top, width: c.width, height: c.height, changed: shown.get(o)?.changed ?? 0 })
+      if (!(left + c.width > box.left && left < box.left + box.width && top + c.height > box.top && top < box.top + box.height)) continue
+      // (Where its body lay when it was last drawn: its host's box, and as far past it as the body went.)
+      const out = shown.get(o)?.out
+      const k = now.width / Math.max(s.w, 1e-3)
+      const shows = out ? { left: now.left - out.left * k, top: now.top - out.top * k, right: now.right + out.right * k, bottom: now.bottom + out.bottom * k } : null
+      found.push({ host, canvas: o.canvas, left, top, width: c.width, height: c.height, changed: shown.get(o)?.changed ?? 0, shows })
     }
     return found
   }
@@ -2228,6 +2276,22 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
   const letGo = (v: GlassView, p: Pulled) => {
     p.by = null
     v.held = false
+  }
+  // (Graphisual fork) Glass that a pointer may pull takes a finger's drag for itself: its host is
+  // marked (`data-glass-pull`: `touch-action: none`, GLASS_CSS in glass-layer.tsx) for as long as
+  // its view says `pull`. Left to the browser, a drag that starts on it is a scroll of the page:
+  // the press is ended (`pointercancel`) after a few px, and a phone shows the page's scroll bar.
+  // A box that scrolls inside the glass (a menu's list) still scrolls: the rule ends at such a box.
+  const claimed = new Map<GlassView, HTMLElement>()
+  const claim = (v: GlassView, gone = false) => {
+    const host = !gone && v.pull === true && PULL.on ? hostOf(v) : null
+    const was = claimed.get(v)
+    if (was === (host ?? undefined)) return
+    was?.removeAttribute('data-glass-pull')
+    if (host) {
+      host.setAttribute('data-glass-pull', '')
+      claimed.set(v, host)
+    } else claimed.delete(v)
   }
   /** Advances a view's pull and writes its host's `translate` and `scale`; true while it still moves. */
   const stepPull = (v: GlassView, dt: number, still: boolean) => {
@@ -2588,7 +2652,7 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
   const draw = (v: GlassView, refresh: boolean, repaint: boolean, read?: GlassLens | null) => {
     const m = read !== undefined ? read : v.lens(refresh)
     let on = shown.get(v)
-    if (!on) shown.set(v, (on = { sent: [], box: '', changed: 0 }))
+    if (!on) shown.set(v, (on = { sent: [], box: '', changed: 0, out: null }))
     if (!m || m.width < 2 || m.height < 2) {
       v.ctx.clearRect(0, 0, v.canvas.width, v.canvas.height)
       on.sent.length = 0
@@ -2900,6 +2964,20 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
     // (Graphisual fork) A frame that differs in more than the picture it reads: other glass that has this one in its picture hears of it (`glassIn`).
     if (!alike) on.changed++
     on.sent = sent.slice()
+    // (Graphisual fork) Where this frame's body lies, as far as that is past the host's box: for `GlassIn.shows`.
+    const only = shownOf(m, dpr, devW, devH, count, !!glow?.halo)
+    const size = snaps.get(v)
+    const plain = !count && !glow?.halo && !m.blob && !(m.droplet && m.droplet.r > 0) && !m.droplets?.length
+    const bx = m.cx + m.bodyX
+    on.out =
+      plain && size
+        ? {
+            left: Math.max(0, -(m.left + bx - m.hx)),
+            top: Math.max(0, -(m.top + m.cy - m.hy)),
+            right: Math.max(0, m.left + bx + m.hx - size.w),
+            bottom: Math.max(0, m.top + m.cy + m.hy - size.h),
+          }
+        : null
     // (Graphisual fork) The frame as a packet, for the drawer (gl-backend.ts): the pictures taken on
     // this frame (the others are the ones this view already has), every uniform, the frost's own
     // pass and where the frame is anything but empty.
@@ -2941,7 +3019,7 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
         values: sent,
         frost: texel >= 2 ? { texel, fw, fh } : null,
         // Only where this frame is anything but empty (see `shownOf`): the rest of the canvas is cleared.
-        only: shownOf(m, dpr, devW, devH, count, !!glow?.halo),
+        only,
       },
       () => v.drawn?.(),
     )
@@ -2977,14 +3055,71 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
 
   let raf = 0
   let last = 0
-  const frame = (now: number) => {
+  // (Graphisual fork) Frames at the end of the page's script (`GlassEngine.late`). An animation
+  // frame callback cannot ask to run after the others of its frame; a ResizeObserver's does (the
+  // browser runs it after all of them and the layout, before it shows the page). So while what
+  // lies behind the glass changes by itself (`moved`: since the last frame; `live`: in the frame
+  // before), the engine's callback only changes the size of an element of its own that nothing
+  // shows (`poke`), and the frame is worked out when that is observed, with the frame's own time,
+  // so the springs step as from the callback. Once a frame has passed without such a change, the
+  // callback works the frames out again.
+  let moved = false
+  let live = false
+  let poked = false
+  /** The frame of the page (its timeline's time, an animation frame's own) the last frame was worked out for. */
+  let ranFor = -1
+  let sentinel: HTMLElement | null = null
+  let sentinelWide = false
+  let observer: ResizeObserver | null = null
+  const pageTime = () => {
+    const at = document.timeline?.currentTime
+    return at == null ? -1 : Number(at)
+  }
+  const poke = () => {
+    if (poked) return
+    if (!sentinel) {
+      if (typeof ResizeObserver === 'undefined' || !document.body) return
+      sentinel = document.createElement('div')
+      sentinel.setAttribute('aria-hidden', 'true')
+      sentinel.dataset.glassSkip = ''
+      sentinel.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;contain:strict'
+      document.body.appendChild(sentinel)
+      observer = new ResizeObserver(() => {
+        if (!poked) return
+        poked = false
+        const at = pageTime()
+        // (A frame worked out for this frame of the page already: the next one is the callback's, or the next change's.)
+        if (dead || at < 0 || at === ranFor || at < last) return
+        cancelAnimationFrame(raf)
+        frame(at, true)
+      })
+      observer.observe(sentinel)
+    }
+    poked = true
+    sentinelWide = !sentinelWide
+    sentinel.style.width = sentinelWide ? '1px' : '0'
+  }
+  const late = () => {
+    if (dead) return
+    moved = true
+    poke()
+  }
+  const frame = (now: number, atEnd = false) => {
     raf = 0
     if (dead) return
+    // (Graphisual fork) See `late`, above. (Where nothing can be observed, the callback works every frame out.)
+    if (!atEnd && (moved || live)) {
+      poke()
+      if (poked) return
+    }
     // (Graphisual fork) A drawer that has yet to draw the last frame (the lane's): this one waits for it.
     if (!drawer.begin()) {
       raf = requestAnimationFrame(frame)
       return
     }
+    ranFor = pageTime()
+    live = moved
+    moved = false
     const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60
     last = now
     const still = reduced.matches
@@ -3017,6 +3152,7 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
       const stepped = v.step(dt, still)
       // After the view's own springs: its `grow` is this frame's.
       const pulled = stepPull(v, dt, still)
+      claim(v)
       const moving = stepped || pulled
       // (Both lights of a press: what a surface takes, and a button's flash.)
       const lit = stepLight(v, dt, still)
@@ -3313,6 +3449,9 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
   const lost = () => {
     if (dead) return
     dead = true
+    observer?.disconnect()
+    sentinel?.remove()
+    for (const v of [...claimed.keys()]) claim(v, true)
     for (const v of views) {
       v.lost()
       v.ctx.clearRect(0, 0, v.canvas.width, v.canvas.height)
@@ -3337,6 +3476,7 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
     },
     remove: (v) => {
       views.delete(v)
+      claim(v, true)
       lights.delete(v)
       flashes.delete(v)
       // The glass that melted into it lets go.
@@ -3373,6 +3513,7 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
     lit: (v) => (flashes.get(v)?.glow.x ?? 0) > 0.004 || (lights.get(v)?.glow.x ?? 0) > 0.004,
     rectOf,
     glassIn,
+    late,
     forget: (canvas) => {
       const s = sharedPictures.get(canvas)
       if (!s) return
@@ -3390,6 +3531,9 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
       dead = true
       if (raf) cancelAnimationFrame(raf)
       raf = 0
+      observer?.disconnect()
+      sentinel?.remove()
+      for (const v of [...claimed.keys()]) claim(v, true)
       drivers.clear()
       for (const a of mirrored.values()) clearTimeout(a.timer)
       shut.abort()

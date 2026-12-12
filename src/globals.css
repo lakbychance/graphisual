@@ -45,6 +45,25 @@
     min-height: 100vh;
   }
 
+  /*
+   * The board is a full-screen tool: its page never scrolls as a whole. A phone's `100vh` is the
+   * screen with the address bar away, taller than the visible part the board fills (`dvh`), so
+   * with the bar showing the page could be dragged up and down under the board, scroll bar and
+   * all. The page is as tall as the board, and nothing of it lies outside. Boxes that scroll
+   * inside the board (the Notebook, a long menu) are untouched; other pages are not the board's.
+   */
+  html[data-board] {
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  html[data-board] body {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    overflow: clip;
+  }
+
   ::selection {
     background: color-mix(in srgb, var(--color-accent-form) 30%, transparent);
     color: var(--color-text);

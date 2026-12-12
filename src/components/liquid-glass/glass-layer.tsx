@@ -53,6 +53,11 @@
 //   before anything is written to the page (`engine.rectOf` in place of `getBoundingClientRect` in
 //   the lens and both painters), and its border (`clientLeft`, `clientTop`) is read with its size
 //   on a refresh instead of on every frame (`rimLeft`, `rimTop`).
+// - `backdropChanged(true)`: the backdrop moves frame after frame, and the glass shows each change
+//   on the frame the page shows it (`GlassEngine.late`). In `pageReader`, a picture that is new
+//   because the board moves (`SharedPicture.live`) is copied on the same frame, and glass whose
+//   only neighbours are at rest and WITH_GLASS_APART away reads it without a copy.
+// - One rule in GLASS_CSS: `[data-glass-pull]{touch-action:none}` (see `claim` in engine.ts).
 
 import { isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 
@@ -253,9 +258,21 @@ export const lightGlass = (host: Element) => lightOf.get(host)?.()
  * size), not when the backdrop moves.
  */
 const backdropWatchers = new Set<() => void>()
-/** (Graphisual fork) What lies behind the glass has changed: every clear glass pictures the page again. */
-export function backdropChanged() {
+/** (Graphisual fork) For glass that stands on no GlassLayer (a popup's control and surface): told of `backdropChanged` as a layer's glass is. Returns how to stop. */
+export function watchBackdrop(watcher: () => void) {
+  backdropWatchers.add(watcher)
+  return () => {
+    backdropWatchers.delete(watcher)
+  }
+}
+/**
+ * (Graphisual fork) What lies behind the glass has changed: every clear glass pictures the page again.
+ * `moving`: it changes frame after frame (a node dragged under a bar): the glass shows each change on
+ * the frame the page shows it, not one later (`GlassEngine.late`).
+ */
+export function backdropChanged(moving = false) {
   for (const watcher of backdropWatchers) watcher()
+  if (moving && backdropWatchers.size) getGlassEngine()?.late()
 }
 
 /**
@@ -286,6 +303,11 @@ export function forgetPicture(canvas: HTMLCanvasElement) {
  * picture changes it is kept (see `pageReader`).
  */
 const WITH_GLASS_EVERY = 120
+/** (Graphisual fork) Other glass at rest this far (CSS px, body to body) from a glass is left out of its picture while the board moves (see `pageReader`). */
+const WITH_GLASS_APART = 4
+/** How far apart two boxes are (0: they touch or overlap). */
+const apart = (a: { left: number; top: number; right: number; bottom: number }, b: { left: number; top: number; right: number; bottom: number }) =>
+  Math.hypot(Math.max(a.left - b.right, b.left - a.right, 0), Math.max(a.top - b.bottom, b.top - a.bottom, 0))
 /** (Graphisual fork) The most copies kept at a time; past it, the one read longest ago is let go of (and made again if its glass draws). */
 const WITH_GLASS_MOST = 12
 /** How far (CSS px, each side) a copy for glass that reads all of its box grows past the box, to hold a box that sways. */
@@ -430,6 +452,16 @@ export function pageReader(
         from = null
         return base
       }
+      // The board is moving (`live`), and every other glass in the box is at rest, its body
+      // WITH_GLASS_APART or more from this one's: the glass reads the shared picture itself, as
+      // glass with no other in its box does. All that such glass adds to the picture is the far
+      // edge of its soft shadow (a few levels in the rim, measured), and a copy for it on every
+      // frame of a drag, glass by glass, is most of a frame on a phone. The copy is kept for when
+      // the board is still again.
+      if (base.live && reads && others.every((o) => !!o.shows && apart(o.shows, engine.rectOf(reads)) >= WITH_GLASS_APART)) {
+        tallyUp('mix:apart')
+        return base
+      }
       const now = performance.now()
       const reading = part ? { left: box.left + part.left, top: box.top + part.top, width: part.width, height: part.height } : box
       const kept =
@@ -444,7 +476,10 @@ export function pageReader(
         // Only the shared picture is a new one (the page changed under the glass, and was pictured
         // again on this frame): the copy is made on the next frame, not on top of that picturing.
         // The glass reads the copy it has for one frame more (it is AGE old at most as it is).
-        const based = !again && !!mixed && !!from && from.canvas === base.canvas && from.version !== base.version && inArea(reading) && others.length > 0
+        // Not when the picture is a new one because the board moves (`live`): the next frame
+        // brings another, and another, and a copy that waited for each would show none of them
+        // until the board came to rest (a node dragged under a bar stood still in its glass).
+        const based = !again && !base.live && !!mixed && !!from && from.canvas === base.canvas && from.version !== base.version && inArea(reading) && others.length > 0
         if (based && waited !== base.version) {
           waited = base.version
           how.later()
@@ -558,6 +593,8 @@ ${TEMPO_CSS}
 /* Unlayered on purpose: once the glass draws, it must beat the host's own fill utilities. */
 /* No grey flash on a tap: the glass answers the press itself. */
 [data-glass-host],[data-glass-anchor]{-webkit-tap-highlight-color:transparent}
+/* (Graphisual fork) Glass that is pulled (the engine marks its host, see \`claim\` in engine.ts) takes a finger's drag for itself. */
+[data-glass-pull]{touch-action:none}
 [data-glass-host][data-glass-ready]{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 @keyframes glass-marquee{to{transform:translateX(-50%)}}
 [data-glass-marquee]{animation:glass-marquee var(--glass-marquee-duration,5s) linear infinite}

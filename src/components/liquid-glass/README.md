@@ -57,6 +57,19 @@ springs, light and cohesion constants are untouched):
     glass's host (`data-glass-popup`, `data-glass-card`: a menu opened from a key of a bar) is not
     a press on that glass, as the kit's own popup, which lies outside its group, never is
     (`pressIn`): the pointer light, a button's flash and the pull ask it instead of `contains`.
+  - `late` (called by `backdropChanged(true)`): while what lies behind the glass changes frame
+    after frame (a node dragged under a bar), each frame is worked out at the end of the page's
+    script for that frame (a ResizeObserver on a hidden element of the engine's own), not in the
+    engine's animation frame callback, which can run before the page's own and show the board a
+    frame old. Changes an existing code path: `frame` hands over to that observer while the
+    backdrop moves, and takes the callback back one frame after it stops.
+  - `pageReader`: while the board moves (`SharedPicture.live`), a copy for other glass is made on
+    the same frame, not the next (the copy never caught up, and the glass stood still until the
+    board rested); and glass whose only neighbours are at rest, 4 px or more away (`GlassIn.shows`,
+    `WITH_GLASS_APART`), reads the shared picture itself for those frames.
+  - `claim`: the host of glass that is pulled carries `data-glass-pull` (`touch-action: none`,
+    one rule in GLASS_CSS), so a finger's drag on it is the pull's and not a scroll of the page.
+    The pull's own code is untouched.
 - `glass-popup.tsx`: the same for the popup's anchor (`pressIn`): a press in a surface written
   inside the anchor does not press it, and the pointer on that surface has left it.
 - Tempo: `quick` also times the motions the kit's own `QUICK` leaves at their made-with time

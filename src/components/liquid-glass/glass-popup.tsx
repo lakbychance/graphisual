@@ -70,7 +70,7 @@ import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties
 import { drawAround, drawDom } from './dom-snapshot'
 import { tallyUp } from './lane/tally'
 import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, QUICK_PACE, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, inView, undrawn, glassSurface, lerp, mixRgb, paced, pressIn, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
-import { GlassStyles, pageReader, whenSettled, type GlassOptics } from './glass-layer'
+import { GlassStyles, pageReader, watchBackdrop, whenSettled, type GlassOptics } from './glass-layer'
 
 const DESIGN_HEIGHT = 120
 /** The control is GlassButton's glass: its tint, no frost, its light and shadow. */
@@ -1487,6 +1487,14 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       e.wake()
     }
     addEventListener('scroll', onScroll, { passive: true, capture: true })
+    // (Graphisual fork) The backdrop changed by itself (`backdropChanged`: the board zoomed, tidied,
+    // a node moved): this glass pictures the page again on its next frame, as a GlassLayer's does.
+    // It heard of none of it before, and showed the board as it was until something else drew it.
+    const unwatch = watchBackdrop(() => {
+      for (const p of [...pages, panelPage]) if (p) p.stale = true
+      if (!view.visible) return
+      repaintSoon()
+    })
     e.add(view)
     return () => {
       removeEventListener('keydown', onKey, { capture: true })
@@ -1514,6 +1522,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       io.disconnect()
       ro.disconnect()
+      unwatch()
       removeEventListener('scroll', onScroll, { capture: true })
       for (const p of pages) clearTimeout(p.timer)
       for (const p of pages) p.reader?.dispose()
