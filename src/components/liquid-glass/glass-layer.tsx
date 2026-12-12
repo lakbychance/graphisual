@@ -67,6 +67,8 @@ import {
   clamp,
   cohesionSoftness,
   getGlassEngine,
+  inView,
+  undrawn,
   glassSurface,
   lerp,
   mixRgb,
@@ -1257,7 +1259,7 @@ export function GlassLayer({
               const r = engine.rectOf(view)
               const box = { left: r.left + (r.width - w) / 2 - padX, top: r.top + (r.height - h) / 2 - padTop, width: w + 2 * padX + spare, height: h + padTop + padBottom }
               drawAround(around, (backdrop ? host.closest(backdrop) : null) ?? document.body, box, reach, {
-                skip: (el) => el === host || el.hasAttribute('data-glass-skip') || (!!except && el.matches(except)),
+                skip: (el) => el === host || undrawn(el) /* (Graphisual fork) */ || el.hasAttribute('data-glass-skip') || (!!except && el.matches(except)),
                 onStale: dirty,
               })
             },
@@ -1451,7 +1453,9 @@ export function GlassLayer({
         }
       },
       drawn: () => {
-        if (ready) return
+        // (Graphisual fork) (`gone`: a frame of this glass that the lane drew after the glass had
+        // left its host says nothing of the glass that host has now.)
+        if (ready || gone) return
         ready = true
         host.dataset.glassReady = ''
       },
@@ -1460,6 +1464,7 @@ export function GlassLayer({
         view.grow = 1
       },
     }
+    let gone = false
 
     /** (Graphisual fork) This glass's reading of the shared picture of the page (`refraction.picture`; see `pageReader`). */
     const reader = pageReader(engine, () => view, {
@@ -1545,6 +1550,8 @@ export function GlassLayer({
       dirty()
     })
     io.observe(host)
+    // (Graphisual fork) Until the observer first answers (see `inView`).
+    view.visible = inView(host)
     const ro = new ResizeObserver(dirty)
     ro.observe(host)
     // The host's owner resized it by hand and says so (see the top of this file).
@@ -1579,6 +1586,7 @@ export function GlassLayer({
     engine.add(view)
 
     return () => {
+      gone = true
       engine.remove(view)
       reader.dispose()
       clearTimeout(page.timer)

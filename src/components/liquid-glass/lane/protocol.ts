@@ -22,6 +22,8 @@ export type ToLane =
   /** `seq`: the frame's number, answered with `ack` once it is drawn; 0 = nothing to answer. */
   | { t: 'frame'; seq: number; ops: Op[] }
   | { t: 'stats'; id: number }
+  /** Answered with `shown` once what has been drawn so far has gone to the screen. */
+  | { t: 'shown'; id: number }
   /** (For the tests.) The worker's drawing is taken from it, as the GPU may. */
   | { t: 'lose' }
 
@@ -30,4 +32,5 @@ export type FromLane =
   | { t: 'failed'; why: string }
   | { t: 'ack'; seq: number }
   | { t: 'lost' }
+  | { t: 'shown'; id: number }
   | { t: 'stats'; id: number; stats: Record<string, number> }

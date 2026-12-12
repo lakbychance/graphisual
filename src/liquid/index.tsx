@@ -21,16 +21,20 @@
  * The Liquid theme plays every glass motion at the kit's `quick` tempo (menus in place by 250 ms,
  * gone by 200; the swell, lens, controls and spring back after a pull faster, the same motion).
  * The glass lab keeps the kit's `default` tempo, the time each motion was made with.
+ *
+ * The theme is never seen without its glass: the page shows only once every glass in view has drawn
+ * (`ready.ts`; `src/theme/liquidEntry.ts` loads this chunk before the theme goes on the page).
  */
 import "./liquid.css";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, type ReactNode } from "react";
 import { setElementPainter } from "@/components/liquid-glass/dom-snapshot";
 import { disposeGlassEngine, setGlassTempo } from "@/components/liquid-glass/engine";
 import { backdropChanged, setPagePicture } from "@/components/liquid-glass/glass-layer";
-import { GlassContext, type GlassKit } from "@/components/ui-sdk/glass";
+import { GlassContext } from "@/components/ui-sdk/glass";
 import { paintBoard, watchBoard } from "./board-backdrop";
 import { KIT } from "./kit";
 import { pagePicture, repicture, watchPage } from "./page-picture";
+import { showWhenReady } from "./ready";
 
 /**
  * The app's cascade layers, in the app stylesheet's order. The kit's CSS (`GLASS_CSS`) puts a rule in
@@ -85,21 +89,24 @@ export function LiquidGlass({ children }: { children: ReactNode }) {
 /**
  * The Liquid theme's glass in the app, rendered beside the board, not around it, so that switching
  * themes never remounts the board: while it is mounted the app's wrappers take their glass path
- * (it hands the kit up through `onKit`, which the app puts in `GlassContext`).
+ * (the app puts `KIT` in `GlassContext` in the same commit, so no frame has the board without its
+ * glass). The page is kept from view until that glass has drawn (`showWhenReady`).
  */
-export function LiquidTheme({ onKit }: { onKit: (kit: GlassKit | null) => void }) {
+export function LiquidTheme() {
   useGlassOnPage();
+  useLayoutEffect(() => showWhenReady(), []);
   useEffect(() => {
     setGlassTempo("quick");
     return () => setGlassTempo("default");
   }, []);
-  useEffect(() => {
-    onKit(KIT);
-    return () => onKit(null);
-  }, [onKit]);
   return (
     <style href="liquid-glass-layers" precedence="default">
       {LAYERS}
     </style>
   );
 }
+
+export { KIT };
+export { glassShown, warmGlass } from "./ready";
+// (For `theme/liquidEntry.ts`, which puts the theme on the page in one go and imports nothing but this chunk.)
+export { flushSync } from "react-dom";

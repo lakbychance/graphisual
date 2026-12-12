@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App";
+import App, { isBoard } from "./App";
 import "./globals.css";
 import "./components/ui-sdk/physics/physics.css";
 import { installPressPhysics } from "./components/ui-sdk/press-physics";
@@ -8,6 +8,7 @@ import { setControlPhysicsEnabled } from "./components/ui-sdk/physics/controls";
 import { setPressSoundEnabled } from "./components/ui-sdk/press-sound";
 import { useSettingsStore } from "./store/settingsStore";
 import { warmUpTidy } from "./utils/graph/tidyRequest";
+import { openOnLiquid } from "./theme/liquidEntry";
 
 installPressPhysics();
 // Controls and the graph move as simulated masses in each theme's own material
@@ -18,6 +19,10 @@ setPressSoundEnabled(useSettingsStore.getState().soundEnabled);
 useSettingsStore.subscribe((state) => setPressSoundEnabled(state.soundEnabled));
 // Tidy's worker loads once the page is idle, so the first press of Tidy waits for nothing.
 warmUpTidy();
+
+// A page opened with the Liquid theme saved fetches its glass before the board renders, so the
+// theme is never seen without it (`theme/liquidEntry.ts`; only in builds that have the theme).
+if (__LIQUID_THEME__) openOnLiquid(isBoard, useSettingsStore.getState().theme);
 
 const rootElement = document.getElementById("root");
 

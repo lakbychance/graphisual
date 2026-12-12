@@ -120,6 +120,26 @@ glass?"
   - *Acceptance:* opening, switching tabs in and closing Generate at 4x CPU (Chrome) and in WebKit's
     iPhone profile: no frame over 33 ms and p95 within the 60 Hz budget, in every theme; the menu
     looks and behaves the same; landing pages unchanged.
+- **Every component in Liquid** (added 2026-12-12, owner: "every component, whatever is shown on
+  the Graphisual app, any component that we interact with which opens later ... should have an
+  equivalent semantics and fidelity of the kit, and nothing should be left out"). Widens Glass
+  controls part B to the whole app, after the engine rebuild. Inventory (53 surfaces) in scratch
+  inventory/inventory.md. Owner choices: Notebook panel (desktop, phone on its side) frosted glass
+  like the kit's cards; phone Notebook sheet frosted, dragged as today, settling with the glass's
+  spring and stretching a little past its ends; tooltips a small frosted label with no swell;
+  notifications the kit's own (frosted, stacking, swipe away) with the page kept still; the
+  algorithm hint pill frosted with its blue pulse kept; number boxes and the edge list's text box
+  frosted glass fields; chips, graph facts, timeline marks and cards inside menus stay flat like
+  the kit's menu contents; edge-weight and rename pop-ups grow out of the tapped spot like the kit's
+  menus. Also: Run it answer keys share one glass strip (the earlier "Notebook keys in one glass
+  strip" decision). A dialog, if one is ever added, uses the kit's dialog.
+  - *Acceptance:* every row of the inventory has its Liquid treatment, checked one by one on desktop
+    and phone (shots per row, before/after); kit-borrowed parts meet the kit-fidelity proof above;
+    frosted parts match the kit's frosted card material (≤0.5% pixels by >8 levels against a kit
+    card of the same size over the same backdrop); the glass keys inside the Notebook look like
+    glass on the frosted panel; the phone sheet drags at the finger with 0 frames over 33 ms on the
+    WebKit iPhone profile; keyboard use, focus and accessible names unchanged (smoke); the engine
+    rebuild's frame budgets still hold with the Notebook open; other themes match main.
 - **Phones and landing pages.** Phones get the same glass (touch: press and pull, no hover swell);
   landing pages keep their approved look under Liquid (owner, 2026-12-10).
   - *Acceptance:* phone flows pass; landing pages unchanged in every theme, Liquid included.

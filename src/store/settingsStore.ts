@@ -9,6 +9,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { THEME, type Theme } from "@/theme/constants";
+import { enterLiquid, themeChanged } from "@/theme/liquidEntry";
 import { STORE_NAME } from "../constants/store";
 
 export type RenderMode = 'svg' | 'canvas';
@@ -67,6 +68,11 @@ export const useSettingsStore = create<SettingsStore>()(
 
       // Actions
       setTheme: (theme) => {
+        // Liquid goes on the page only once its glass is here (`theme/liquidEntry.ts`).
+        if (__LIQUID_THEME__) {
+          if (theme === THEME.LIQUID) return enterLiquid(() => set({ theme }));
+          themeChanged();
+        }
         set({ theme });
       },
       setRenderMode: (renderMode) => {

@@ -75,8 +75,10 @@ const NONE: string[] = []
 const NONE_SIZES: number[] = []
 /** How long a frame waits for the worker to draw the one before it, ms. */
 const LATE = 250
+/** How long the first frame waits for a worker that has yet to answer any, ms: then the page draws (`lost`). */
+const MUTE = 600
 
-let lane: (GlassLane & { end: () => void }) | null | undefined
+let lane: (GlassLane & { end: () => void; shown: (done: () => void) => void }) | null | undefined
 /**
  * How often the worker lost its drawing on this load, and whether it is to be started again when
  * the glass next comes to the page (`leaveGlassLane`): after the first loss only. One that loses
@@ -128,7 +130,23 @@ export function glassLane(): GlassLane | null {
   if (asked('glassdebug') !== null) startTally()
   const mode = asked('glasslane') ?? DEFAULT
   lane = mode === 'worker' && supported() ? start() : null
+  // (No lane here: a worker started ahead for it has nothing to do.)
+  if (!lane) early()?.terminate()
   return lane
+}
+/**
+ * Tells `done` once the glass drawn so far is on the screen. A worker's canvas reaches the screen
+ * with the worker's own next frame, which can be a frame or more after the page has heard that the
+ * drawing is done; glass drawn on the page is on the screen with the page's own frame.
+ */
+export function glassOnScreen(done: () => void) {
+  if (lane) lane.shown(done)
+  else done()
+}
+/** No glass can be drawn here at all (no WebGL2): the lane, or a worker started ahead for it, is ended. */
+export function noGlassLane() {
+  lane?.end()
+  if (typeof window !== 'undefined') early()?.terminate()
 }
 /** Which way the glass is drawn here: 'worker', or 'main'. */
 export const glassLaneMode = () => (lane ? 'worker' : 'main')
@@ -149,9 +167,27 @@ export function leaveGlassLane() {
   again = false
 }
 
-function start(): GlassLane & { end: () => void } {
+/**
+ * A worker of this lane that the page started before this file had come (under `EARLY`, with its
+ * `init` sent, so its shaders are compiled by the time the first glass asks for a frame; the
+ * Liquid theme's page does so when it opens, see `liquidHead` in vite.config.ts), taken once. Not one
+ * that has failed since (`failed`, set by whoever started it): the lane then starts its own, and
+ * hears that one fail.
+ */
+const EARLY = '__glassWorker'
+function early(): Worker | null {
+  const held = window as unknown as Record<string, (Worker & { failed?: boolean }) | undefined>
+  const worker = held[EARLY]
+  if (!worker) return null
+  delete held[EARLY]
+  if (!worker.failed) return worker
+  worker.terminate()
+  return null
+}
+
+function start(): GlassLane & { end: () => void; shown: (done: () => void) => void } {
   const debug = asked('glassdebug') !== null
-  const worker = new Worker(new URL('./glass.worker.ts', import.meta.url), { type: 'module' })
+  const worker = early() ?? new Worker(new URL('./glass.worker.ts', import.meta.url), { type: 'module' })
   const send = (message: ToLane, transfer: Transferable[] = []) => worker.postMessage(message, transfer)
   const surfaces = new WeakMap<HTMLCanvasElement, Surface>()
   const live = new Map<number, Surface>()
@@ -180,15 +216,19 @@ function start(): GlassLane & { end: () => void } {
     tag.style.cssText = 'position:fixed;left:0;top:0;width:4px;height:4px;z-index:2147483647;pointer-events:none'
     document.body.appendChild(tag)
   }
-  const settle = () => {
+  /** (`drawn: false`: the frame was never drawn, and nobody is told that it was.) */
+  const settle = (drawn = true) => {
     const p = pending
     if (!p) return
     pending = null
     applyHeld(p.held)
     counts.applied = p.seq
     if (tag) tag.style.background = `rgb(${p.seq & 255} ${(p.seq >> 8) & 255} 7)`
-    for (const done of p.dones) done()
+    if (drawn) for (const done of p.dones) done()
   }
+  /** The worker has answered a frame. One that never has, by `MUTE` after its first frame, cannot draw. */
+  let answered = false
+  let giving = false
   /** What is asked outside a frame (a view taken away, a canvas emptied) goes at once, in order. */
   const loose = (op: Op) => {
     if (ended) return
@@ -341,7 +381,9 @@ function start(): GlassLane & { end: () => void } {
     }
     // All a view asks of its context is to empty its canvas (when it is taken away, or has nothing
     // to show). Without the worker it is the context of the canvas the page draws on in its place.
-    const stub = { canvas, clearRect: () => loose({ o: 'clear', surface: s.id }) }
+    // (A canvas already off the page is left as it is: the worker would empty it at once, a frame
+    // or more before the page is seen without it, and the control would stand there without its glass.)
+    const stub = { canvas, clearRect: () => void (canvas.isConnected && loose({ o: 'clear', surface: s.id })) }
     s.ctx = new Proxy(stub, {
       get: (_, key) => {
         if (!s.real) return Reflect.get(stub, key)
@@ -429,8 +471,17 @@ function start(): GlassLane & { end: () => void } {
       if (pending) {
         // The worker has yet to draw the last frame: this one waits (it is worked out when that
         // one shows). A worker that does not answer is not waited for long.
-        if (performance.now() - pending.at < LATE) {
+        const waited = performance.now() - pending.at
+        if (waited < LATE || (!answered && waited < MUTE)) {
           counts.waited++
+          return false
+        }
+        if (!answered) {
+          // No frame was ever answered: this worker does not draw (it never started, or hangs).
+          // The page draws from here on, as when the worker says it cannot; told outside this
+          // frame, which belongs to the engine that is then shut down.
+          if (!giving) setTimeout(() => lost(false))
+          giving = true
           return false
         }
         counts.late++
@@ -568,16 +619,23 @@ function start(): GlassLane & { end: () => void } {
     onLost?.()
   }
   const stats = new Map<number, (stats: Record<string, number>) => void>()
+  /** Who waits to hear that what the worker has drawn is on the screen (`shown`). */
+  const showing = new Map<number, () => void>()
   worker.onmessage = (e: MessageEvent<FromLane>) => {
     const m = e.data
     if (ended) return
     if (m.t === 'ack') {
+      answered = true
       // (An answer comes between two showings of the page, never between a frame's script and its
       // showing: what goes on the page here is read by all of the next frame's script before it shows.)
       if (pending?.seq === m.seq) settle()
     } else if (m.t === 'failed') lost(false)
     else if (m.t === 'lost') lost(true)
-    else if (m.t === 'stats') {
+    else if (m.t === 'shown') {
+      const done = showing.get(m.id)
+      showing.delete(m.id)
+      done?.()
+    } else if (m.t === 'stats') {
       stats.get(m.id)?.(m.stats)
       stats.delete(m.id)
     }
@@ -588,7 +646,9 @@ function start(): GlassLane & { end: () => void } {
   const end = () => {
     if (ended) return
     ended = true
-    settle()
+    settle(answered)
+    for (const done of showing.values()) done()
+    showing.clear()
     clearTimeout(sweeping)
     worker.terminate()
     if (lane === self) lane = undefined
@@ -602,6 +662,12 @@ function start(): GlassLane & { end: () => void } {
     },
     surface,
     end,
+    shown: (done: () => void) => {
+      if (ended) return done()
+      const id = ++numbered
+      showing.set(id, done)
+      send({ t: 'shown', id })
+    },
   }
   if (debug)
     (window as { __glassLane?: unknown }).__glassLane = {

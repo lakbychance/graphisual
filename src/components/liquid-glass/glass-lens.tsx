@@ -299,6 +299,11 @@ export function GlassLens({ value, orientation, disabled = false, options: optio
       }
       return best
     }
+    /** (Graphisual fork: named, for `sync` too.) The selected option's colour, read once it has arrived (its CSS transition is over). */
+    const recolour = () => {
+      const el = root.querySelector('[data-glass-highlight]')?.parentElement
+      if (!active && el) selectedColor = getComputedStyle(el).color
+    }
     const stop = () => {
       active = false
       press.x = press.v = 0
@@ -311,10 +316,7 @@ export function GlassLens({ value, orientation, disabled = false, options: optio
       delete root.dataset.glassMoving
       delete root.dataset.glassTraveling
       view.dirty = true
-      setTimeout(() => {
-        const el = root.querySelector('[data-glass-highlight]')?.parentElement
-        if (!active && el) selectedColor = getComputedStyle(el).color
-      }, 400)
+      setTimeout(recolour, 400)
     }
     let wasTraveling = false
     /** (Graphisual fork) What the lens last painted of its options, in words (`paintOptions`). */
@@ -525,6 +527,9 @@ export function GlassLens({ value, orientation, disabled = false, options: optio
       if (!slide || byKey || !next || !old || !view.visible || reduced.matches) {
         target = next
         if (active && !pressed) stop()
+        // (Graphisual fork) A selection that changes without a slide (unseen, or by key) was measured
+        // with its colour still on the way: it is read again once there, as after a slide.
+        else setTimeout(recolour, 400)
         return
       }
       selectedColor = keepColor

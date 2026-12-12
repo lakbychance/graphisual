@@ -1,9 +1,10 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, useSyncExternalStore, type ComponentType } from "react";
 import { LazyMotion, domMax } from "motion/react";
 import { Board } from "./components/Board/Board";
 import { Toaster } from "sonner";
 import { GlassContext, type GlassKit } from "@/components/ui-sdk/glass";
 import { THEME, useApplyTheme, useResolvedTheme } from "@/theme";
+import { liquidGlass, watchLiquidGlass } from "@/theme/liquidEntry";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 
 // Dev/design surface: every control in each theme. Local development only:
@@ -33,15 +34,20 @@ const isLiquidLab =
   typeof window !== "undefined" &&
   window.location.pathname.replace(/\/+$/, "") === "/liquid-lab";
 
-// The Liquid theme's glass (`src/liquid/`, its own chunk with the Liquid Glass kit), loaded only while
-// Liquid is on. Dev server and Vercel previews only: `__LIQUID_THEME__` is a build-time constant (see
+/** The page shows the board: the app itself, not one of the design surfaces above. */
+export const isBoard = !isPlayground && !isReworkLab && !isLiquidLab;
+
+// The Liquid theme's glass (`src/liquid/`, its own chunk with the Liquid Glass kit), loaded only for
+// Liquid. Dev server and Vercel previews only: `__LIQUID_THEME__` is a build-time constant (see
 // vite.config.ts), so a production build has neither the theme nor any of the glass code.
-const LiquidTheme = __LIQUID_THEME__ ? lazy(() => import("./liquid").then((m) => ({ default: m.LiquidTheme }))) : null;
 
 /**
- * The board, with glass toolbars while the Liquid theme is on. The glass is mounted beside the board,
- * never around it, so switching themes leaves the board (and the run on it) where it was.
+ * The board of a build without the Liquid theme (production). Left word for word as it was before
+ * the glass came to load ahead of the theme, glass branches and all (none of them can run there:
+ * `LiquidTheme` is null), so that this work changes nothing in a production build's files (the
+ * minifier's names follow how often each letter is used: even this constant's name is kept).
  */
+const LiquidTheme = null as ComponentType<{ onKit: (kit: GlassKit | null) => void }> | null;
 function ThemedBoard() {
   const { theme } = useResolvedTheme();
   const [kit, setKit] = useState<GlassKit | null>(null);
@@ -53,6 +59,27 @@ function ThemedBoard() {
           <LiquidTheme onKit={setKit} />
         </Suspense>
       )}
+      <Board />
+    </GlassContext>
+  );
+}
+
+/**
+ * The board, with glass controls while the Liquid theme is on. The glass is mounted beside the
+ * board, never around it, so switching themes leaves the board (and the run on it) where it was.
+ * Liquid is never on the page ahead of its glass (`theme/liquidEntry.ts`): the kit is here when the
+ * theme changes to it, and a page opened with Liquid saved renders its board once the kit has come
+ * (behind the curtain until then). Without the kit (it could not be downloaded) Liquid has its CSS look.
+ */
+function LiquidBoard() {
+  const { theme } = useResolvedTheme();
+  const glass = useSyncExternalStore(watchLiquidGlass, liquidGlass);
+  const liquid = theme === THEME.LIQUID;
+  if (liquid && glass.state === "loading") return null;
+  const kit = liquid ? glass.chunk : null;
+  return (
+    <GlassContext value={kit ? kit.KIT : null}>
+      {kit && <kit.LiquidTheme />}
       <Board />
     </GlassContext>
   );
@@ -76,6 +103,8 @@ function App() {
         <Suspense fallback={null}>
           <LiquidLab />
         </Suspense>
+      ) : __LIQUID_THEME__ ? (
+        <LiquidBoard />
       ) : (
         <ThemedBoard />
       )}

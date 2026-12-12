@@ -44,7 +44,7 @@
 //   packet; where a worker can draw, the same module draws it there (lane/), off the page's thread.
 
 import { createGlBackend, type Packet, type Part } from './gl-backend'
-import { glassLane, leaveGlassLane, revivedSurface } from './lane/lane'
+import { glassLane, leaveGlassLane, noGlassLane, revivedSurface } from './lane/lane'
 import { tallyUp } from './lane/tally'
 
 /**
@@ -967,6 +967,25 @@ export const MENU = {
   frostTo: 0.3,
 }
 
+/**
+ * (Graphisual fork) Does the element lie in the window, by its box as it is now? What a glass takes
+ * itself to be as it comes to the page, until its IntersectionObserver first answers (a frame
+ * later, and from then on): its first frame is then drawn on the page's next one, not the one after.
+ */
+export function inView(el: Element) {
+  const box = el.getBoundingClientRect()
+  return box.width > 0 && box.height > 0 && box.bottom > 0 && box.right > 0 && box.top < window.innerHeight && box.left < window.innerWidth
+}
+/**
+ * (Graphisual fork) While the page is kept from view until its glass has drawn (`setGlassUnseen`,
+ * by `src/liquid/ready.ts`), glass that has yet to draw is left out of what a rim mirrors
+ * (`undrawn`, asked by each glass's picture of its surroundings): it wears its CSS look, which
+ * is then on nobody's screen, and a rim that mirrored it would show that look's light beside
+ * glass that has none, until the picture is next taken.
+ */
+let unseen = false
+export const setGlassUnseen = (on: boolean) => void (unseen = on)
+export const undrawn = (el: Element) => unseen && el.hasAttribute('data-glass-host') && !el.hasAttribute('data-glass-ready')
 export const lerp =(a: number, b: number, t: number) => a + (b - a) * t
 export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 export const smooth = (a: number, b: number, v: number) => {
@@ -3393,6 +3412,10 @@ export function disposeGlassEngine() {
 /** The shared engine (created on first use, client only). `null` = no WebGL2: use the CSS look. */
 export function getGlassEngine(): GlassEngine | null {
   if (typeof window === 'undefined') return null
-  if (engine === undefined) engine = glassLane() ? laneEngine() : createEngine()
+  if (engine === undefined) {
+    engine = glassLane() ? laneEngine() : createEngine()
+    // (Graphisual fork)
+    if (engine === null) noGlassLane()
+  }
   return engine
 }

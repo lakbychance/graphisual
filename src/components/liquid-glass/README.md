@@ -73,6 +73,28 @@ springs, light and cohesion constants are untouched):
   This changes existing code paths: those springs are read through `paced`/`pace` (in
   `glass-layer.tsx`, `glass-lens.tsx`, `glass-popup.tsx`, the canvas controls and their
   `runtime.ts`), and `glass-popup.tsx` is forked.
+- The page's first glass (so that the Liquid theme can show all at once, `src/liquid/ready.ts`):
+  - `lane/lane.ts` takes over a worker the page's head has already started (`window.__glassWorker`,
+    see `plugins/vite-plugins/liquid-head.ts`) instead of starting its own, and
+    `lane/glass.worker.ts` answers a second `init` without setting up twice.
+  - A glass takes itself to be in view from its own box as it mounts (`inView` in `engine.ts`, used
+    by `glass-layer.tsx` and the anchor in `glass-popup.tsx`) until its IntersectionObserver first
+    answers: its first frame is drawn a frame sooner.
+  - While the page is kept from view (`setGlassUnseen`), glass that has yet to draw is left out of
+    what a rim mirrors (`undrawn`), so no rim shows a neighbour's CSS look.
+  - A frame the lane drew for a glass that has since left its host no longer marks the host
+    `data-glass-ready` (`glass-layer.tsx`, `glass-popup.tsx`).
+  - `lane/lane.ts` no longer empties a canvas that is already off the page: the worker emptied it
+    a frame before the page was seen without it (leaving Liquid showed a frame without glass).
+  - The lane says when what it has drawn is on the screen (`glassOnScreen` in `lane/lane.ts`; the
+    `shown` message of `lane/protocol.ts`, which `lane/glass.worker.ts` answers two of its own
+    frames later): a worker's canvas reaches the screen after the page hears of the drawing.
+  - A worker that never answers its first frame is given up after `MUTE` (600 ms; `lane/lane.ts`):
+    the page draws the glass itself, and no host is marked `data-glass-ready` for a frame nobody
+    drew. `noGlassLane` ends the lane, and a worker started early, where there is no WebGL2.
+  - `glass-lens.tsx`: a selection that changes without a slide (the lens unseen, or by key) has
+    its colour read again once it has arrived, as after a slide (`recolour`). Read on its way, the
+    lens kept the unselected colour, and repainted its labels on every later switch.
 - The glass's lane (`gl-backend.ts`, `lane/`, and the draw seam in `engine.ts`): the drawing can
   run in a worker, off the page's thread. The kit's motion is untouched and stays on the page (its
   springs, swell, lens, pull, light, and every uniform).

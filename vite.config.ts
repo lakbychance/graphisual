@@ -2,8 +2,10 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
-import { reactScanPlugin, pwaPlugin, bundleAnalyzerPlugin, prerenderPlugin, analyticsPlugin } from "./plugins/vite-plugins";
+import { reactScanPlugin, pwaPlugin, bundleAnalyzerPlugin, prerenderPlugin, analyticsPlugin, liquidHeadPlugin } from "./plugins/vite-plugins";
 import { AUTHOR_NAME, SITE_NAME, TWITTER_HANDLE } from "./src/utils/constants";
+import { STORE_NAME } from "./src/constants/store";
+import { THEME } from "./src/theme/constants";
 
 /**
  * The labs are design surfaces: the rework lab (`/rework-lab`, `src/lab/`) for reviewing the run UI,
@@ -78,6 +80,8 @@ export default defineConfig(({ command }) => ({
       siteName: SITE_NAME,
       twitterHandle: TWITTER_HANDLE,
     }),
+    // With the Liquid theme: its glass is fetched with the page when Liquid is saved (see the plugin).
+    labs(command) && liquidHeadPlugin({ storeName: STORE_NAME.SETTINGS, theme: THEME.LIQUID }),
     labs(command) && labPages(["rework-lab", "liquid-lab"]),
   ].filter(Boolean),
   resolve: {

@@ -69,7 +69,7 @@ import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties
 
 import { drawAround, drawDom } from './dom-snapshot'
 import { tallyUp } from './lane/tally'
-import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, QUICK_PACE, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, glassSurface, lerp, mixRgb, paced, pressIn, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
+import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, QUICK_PACE, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, inView, undrawn, glassSurface, lerp, mixRgb, paced, pressIn, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
 import { GlassStyles, pageReader, whenSettled, type GlassOptics } from './glass-layer'
 
 const DESIGN_HEIGHT = 120
@@ -990,7 +990,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     height,
     paint: (around, reach) => {
       drawAround(around, document.body, { left: box.L, top: box.T, width: box.W, height: box.H }, reach, {
-        skip: (el) => el === host || el === content || el.hasAttribute('data-glass-skip'),
+        skip: (el) => el === host || el === content || undrawn(el) /* (Graphisual fork) */ || el.hasAttribute('data-glass-skip'),
         onStale: dirty,
       })
     },
@@ -1339,7 +1339,9 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         }
       },
       drawn: () => {
-        if (ready) return
+        // (Graphisual fork) (A frame the lane drew after this glass had left its control says
+        // nothing of the glass the control has now.)
+        if (ready || triggerView !== view) return
         ready = true
         el.dataset.glassReady = ''
       },
@@ -1472,6 +1474,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       dirty()
     })
     io.observe(el)
+    // (Graphisual fork) Until the observer first answers (see `inView` in engine.ts).
+    view.visible = inView(el)
     const ro = new ResizeObserver(dirty)
     ro.observe(el)
     // A scroll changes what lies behind, never the glass: colours and sizes are not read again.

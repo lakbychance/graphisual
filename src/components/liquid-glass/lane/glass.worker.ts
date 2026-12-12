@@ -141,10 +141,13 @@ scope.addEventListener('message', (e) => handle(e.data))
 function handle(m: ToLane) {
   if (m.t === 'init') {
     debug = m.debug
-    bitmaps = bitmapsGoUp()
-    drawing = new OffscreenCanvas(300, 150)
-    backend = createGlBackend(drawing, () => new OffscreenCanvas(300, 150), { vertex: VERTEX, fragment: FRAGMENT }, () => post({ t: 'lost' }))
-    if (bitmaps === 'held') backend?.turnBitmaps()
+    // (Asked twice of a worker started ahead of the page's glass, see `EARLY` in lane.ts: the drawing is set up once.)
+    if (!drawing) {
+      bitmaps = bitmapsGoUp()
+      drawing = new OffscreenCanvas(300, 150)
+      backend = createGlBackend(drawing, () => new OffscreenCanvas(300, 150), { vertex: VERTEX, fragment: FRAGMENT }, () => post({ t: 'lost' }))
+      if (bitmaps === 'held') backend?.turnBitmaps()
+    }
     post(backend ? { t: 'ready' } : { t: 'failed', why: 'no WebGL2 in a worker' })
   } else if (m.t === 'surface') {
     const ctx = m.canvas.getContext('2d')
@@ -182,5 +185,13 @@ function handle(m: ToLane) {
     // ahead of its words. As it is, the page shows both together: see the kit's README.)
     if (m.seq) post({ t: 'ack', seq: m.seq })
   } else if (m.t === 'lose') drawing?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
-  else if (m.t === 'stats') post({ t: 'stats', id: m.id, stats: { ...stats, bitmaps: ['asked', 'held', 'other'].indexOf(bitmaps) } })
+  else if (m.t === 'shown') {
+    // What this worker draws on a canvas goes to the screen with its next frame, not with the
+    // task that drew it: answered two of its frames on, everything drawn before the question is
+    // on its way to the screen (where a worker has no frames of its own, a task later).
+    const answer = () => post({ t: 'shown', id: m.id })
+    const frame = (scope as unknown as { requestAnimationFrame?: (f: () => void) => number }).requestAnimationFrame
+    if (frame) frame.call(scope, () => frame.call(scope, answer))
+    else setTimeout(answer)
+  } else if (m.t === 'stats') post({ t: 'stats', id: m.id, stats: { ...stats, bitmaps: ['asked', 'held', 'other'].indexOf(bitmaps) } })
 }
