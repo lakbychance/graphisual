@@ -153,7 +153,8 @@ export function watchBoard(changed: () => void): () => void {
   if (!main) return () => {};
   const observer = new MutationObserver((records) => {
     const board = document.querySelector(GRAPH)?.closest("main > *");
-    if (board && records.some((record) => board.contains(record.target))) changed();
+    // (`inert` shows nothing: a popup that opens makes the board inert, and lets it go as it closes.)
+    if (board && records.some((record) => board.contains(record.target) && !(record.type === "attributes" && record.attributeName === "inert"))) changed();
   });
   observer.observe(main, { subtree: true, childList: true, attributes: true, characterData: true });
   return () => observer.disconnect();

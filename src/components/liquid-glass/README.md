@@ -21,6 +21,22 @@ springs, light and cohesion constants are untouched):
     `src/liquid/page-picture.ts`) instead of taking its own on every frame it moves. Other glass in
     its picture that it has not melted into is drawn on a copy of that picture, as its own picture
     held it (`withGlass`). `forgetPicture` lets go of a picture the owner no longer uses.
+    `pageReader` (used by the layer and by the popup's two canvases) keeps that copy between
+    frames: it is made again only when the shared picture is new (on the frame after the one
+    that pictured the page again, not on top of it), what the glass reads has moved out of the
+    copy, or other glass there has moved or been drawn differently (`glassIn`'s `changed`), and
+    for the last of these at most one copy a frame across all glass. A glass whose box moves a
+    little reads the copy it has from another place (`refraction.picture` is told which part of
+    its canvas the glass bends and blurs the picture in, `partOf`; a popup's panel, which reads
+    all of its box, has a copy that grows to hold the few px it sways over): nothing is copied or
+    handed to the worker for it.
+    A popup reads the shared picture too (its own group of pictures, `group`), where it took one
+    of its own on every frame of its opening.
+  - `glass-lens.tsx`: the lens's painter says whether what it painted differs from its last
+    painting (the options' texts, colours and icons, written down as it paints); the engine
+    keeps the lens's textures when it does not, so a switch hands the worker no new picture.
+  - `lane/tally.ts` (new): counters for the tests, on with `?glassdebug` (`window.__glassTally`):
+    pictures taken, copies made and why, pictures handed to the worker.
   - Changes existing code paths, not only adds hooks: the host is measured once a frame through
     the engine (`engine.rectOf`) in the lens and both painters, instead of
     `getBoundingClientRect` after the engine has written to the page; and its border
@@ -82,6 +98,13 @@ springs, light and cohesion constants are untouched):
   - `engine.ts`, `laneEngine`: a lane whose worker can no longer draw (its context is lost, or it
     fails) gives the glass back to the page: `lane.ts` puts a canvas of the page's beside each
     handed-over one (`revive`), and an engine that draws on the page takes the views over.
+    The handed-over canvas leaves the page then; the kit and React still hold it, so it answers
+    for the page's canvas (its parent, its box, its size), and its host takes the page's canvas
+    off when React takes the handed-over one off. When the kit's engine is shut down
+    (`disposeGlassEngine`), `leaveGlassLane` gives every element its own `style`, `dataset`,
+    `querySelector`, `children`, `removeChild` and `insertBefore` back. A worker that lost its
+    drawing once is started again when the glass next comes to the page; one that loses it a
+    second time draws on the page until the next load.
   - Which way: the lane where the browser can draw in a worker, else the page; `?glasslane=main`
     or `?glasslane=worker` in the address forces one for that load. `?glassdebug` adds counters
     and `window.__glassLane` (`pending()`, `worker()`, `lose()`), `?glassdebug=stamp` frame numbers
@@ -91,8 +114,26 @@ springs, light and cohesion constants are untouched):
     comes between two showings of the page (a browser runs a frame's script and shows the page
     in one turn), so script outside the kit that reads the page on the next frame (a popup
     placed by script after its swaying anchor) reads the whole frame before any of it shows, and
-    words, popup and glass show together. A test that steps the page's frames by hand pictures
-    the page before that next frame: it must call what is not the glass's own once more after
+    words, popup and glass mostly show together or the glass a frame first. Not always: a
+    browser shows a canvas drawn in a worker when it sees fit. Measured on the frames Chrome put
+    on the screen (2026-12-12, share of changing frames whose words were ahead of their glass,
+    by one or two frames; the commit before the picture cache alongside): a desktop page 0 in
+    every run of both; a phone-sized page 0 for a press, a pull, the lens and the notebook's tabs
+    in both, 0 to 6 in 100 for the Generate and Algorithm menus in both, and for the Export menu,
+    over 24 runs each, 2 to 7 in 100 (mean 5.2) in 21 runs against 4 to 7 (mean 5.4) in all 24
+    before. In the other 3 runs (1 of the first 3 measured before) Chrome held the glass's frames
+    back by one for the whole run: words and glass then showed on the same frame in about 85 of
+    100 changing frames, where otherwise the glass shows a frame first in about 85, and words
+    were ahead in 13 to 16. The frames with words ahead come in the few frames after the menu's
+    new canvas joins the page, on one canvas (the bar the key is on). WebKit (read just before
+    each paint, 8 runs, the commit before the picture cache in brackets): a desktop page 0 for a
+    pull, but 16 in 100 for the Generate menu (20), 3 for the Algorithm menu (3.5), under 1 for
+    Export (2.6), mostly the bar the key is on; a phone-sized page 1.3 to 1.6 in 100 (0.5 to
+    2.7). A run of back-to-back screenshots reads higher on both (desktop 7 to 11, phone 2 to 7)
+    and so did the commit before. Waiting one more frame
+    of the page, or for the worker's own next frame, did not lower Chrome's figure (and the
+    second halved the glass's frame rate), so neither is done. A test that steps the page's
+    frames by hand pictures the page before that next frame: it must call what is not the glass's own once more after
     each step, as the browser will.
 - `glass-lens.tsx`: the options the lens travels between can be named (`options`, a selector;
   default the kit's own `[role="radio"], [role="tab"]`), so a toggle group of one choice

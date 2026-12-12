@@ -22,8 +22,9 @@
 // whose worker can no longer draw gives its canvases back to the page (`revive`).
 import type { GlassDrawer, GlassView } from '../engine'
 import type { Packet } from '../gl-backend'
-import { applyHeld, beginHold, endHold, holdAround, holdOn, writeStyle, type Held } from './hold'
+import { applyHeld, beginHold, dropHolds, endHold, holdAround, holdOn, writeStyle, type Held } from './hold'
 import type { FromLane, Op, ToLane } from './protocol'
+import { startTally, tallyUp } from './tally'
 
 /** A glass's canvas, handed to the worker. */
 type Surface = {
@@ -76,6 +77,13 @@ const NONE_SIZES: number[] = []
 const LATE = 250
 
 let lane: (GlassLane & { end: () => void }) | null | undefined
+/**
+ * How often the worker lost its drawing on this load, and whether it is to be started again when
+ * the glass next comes to the page (`leaveGlassLane`): after the first loss only. One that loses
+ * it twice draws on the page until the next load.
+ */
+let losses = 0
+let again = false
 let numbered = 0
 
 /** The address as it was when this file was first run (an app may have rewritten it since). */
@@ -117,12 +125,29 @@ function supported() {
 export function glassLane(): GlassLane | null {
   if (lane !== undefined) return lane
   if (typeof window === 'undefined') return null
+  if (asked('glassdebug') !== null) startTally()
   const mode = asked('glasslane') ?? DEFAULT
   lane = mode === 'worker' && supported() ? start() : null
   return lane
 }
 /** Which way the glass is drawn here: 'worker', or 'main'. */
 export const glassLaneMode = () => (lane ? 'worker' : 'main')
+
+/** Hosts whose canvas was given back to the page (`revive`): what puts each one's own `removeChild` and `insertBefore` back. */
+const handedBack = new Map<HTMLElement, () => void>()
+/** Each handed-over canvas that has left the page, and the page's canvas in its place. */
+const pairs = new WeakMap<Node, HTMLCanvasElement>()
+/**
+ * The glass is gone from the page (the kit's engine is shut down): nothing of the lane's stays on
+ * the elements the glass was on (the stand-ins of lane/hold.ts, and what `revive` put on a host).
+ */
+export function leaveGlassLane() {
+  dropHolds()
+  for (const undo of handedBack.values()) undo()
+  handedBack.clear()
+  if (lane === null && again) lane = undefined
+  again = false
+}
 
 function start(): GlassLane & { end: () => void } {
   const debug = asked('glassdebug') !== null
@@ -333,9 +358,9 @@ function start(): GlassLane & { end: () => void } {
     holdOn(canvas, {
       set: (name, value) => {
         if (s.fresh) {
-          // (Without the worker: the page's own canvas is styled as the kit styles this one, which stays, unseen.)
+          // (Without the worker: the page's own canvas is styled as the kit styles this one.)
           if (name === 'css-text') return false
-          for (const style of name === 'visibility' ? [s.fresh.style] : [s.style, s.fresh.style]) {
+          for (const style of [s.style, s.fresh.style]) {
             if (value === '') style.removeProperty(name)
             else style.setProperty(name, value)
           }
@@ -390,6 +415,7 @@ function start(): GlassLane & { end: () => void } {
       out = canvas.transferToImageBitmap()
     }
     handed.push(out)
+    tallyUp('handed')
     return out
   }
 
@@ -477,23 +503,16 @@ function start(): GlassLane & { end: () => void } {
   // ── Without the worker ────────────────────────────────────────────────────────────────────
   /**
    * The worker can no longer draw, and a canvas handed to it cannot be taken back: the page puts a
-   * canvas of its own beside each one, in its place, and draws there (the engine is told, and
-   * takes its drawing back: `laneEngine` in engine.ts). The handed-over canvas stays where the kit
-   * has it, unseen; what the kit writes on it from here on is written on both.
+   * canvas of its own in each one's place, and draws there (the engine is told, and takes its
+   * drawing back: `laneEngine` in engine.ts). The handed-over canvas leaves the page. The kit and
+   * React still hold it, so it answers for the page's canvas from there: where it is (its parent,
+   * its box, whether it is on the page), what the kit writes on it, and its leaving (React takes
+   * it off its host, or puts a sibling before it: the host does that to the page's canvas).
    */
   const revive = () => {
-    const pairs = new Map<HTMLCanvasElement, HTMLCanvasElement>()
-    // (A glass taken off its host leaves the page's canvas behind: it goes with the kit's.)
-    const watch = new MutationObserver(() => {
-      for (const [kept, fresh] of pairs) {
-        if (kept.parentNode === fresh.parentNode) continue
-        fresh.remove()
-        pairs.delete(kept)
-      }
-      if (!pairs.size) watch.disconnect()
-    })
     for (const s of live.values()) {
-      const host = s.canvas.parentElement
+      const kept = s.canvas
+      const host = kept.parentElement
       if (!host) continue
       // The canvas as the kit has it: none of the lane's own placing, and the kit's own scale and cut.
       for (const name of ['zoom', 'object-fit', 'object-position', 'max-width', 'max-height', 'left', 'top', 'width', 'height']) s.style.removeProperty(name)
@@ -502,23 +521,41 @@ function start(): GlassLane & { end: () => void } {
         else s.style.removeProperty(name)
       }
       const fresh = document.createElement('canvas')
-      for (const a of s.canvas.attributes) if (a.name !== 'style' && a.name !== 'width' && a.name !== 'height') fresh.setAttribute(a.name, a.value)
+      for (const a of kept.attributes) if (a.name !== 'style' && a.name !== 'width' && a.name !== 'height') fresh.setAttribute(a.name, a.value)
       fresh.style.cssText = s.style.cssText
-      s.style.setProperty('visibility', 'hidden')
-      s.canvas.after(fresh)
+      kept.replaceWith(fresh)
       // (A handed-over canvas cannot be sized: its size is the page's canvas's.)
-      for (const side of ['width', 'height'] as const) Object.defineProperty(s.canvas, side, { configurable: true, get: () => fresh[side], set: (value: number) => void (fresh[side] = value) })
+      for (const side of ['width', 'height'] as const) Object.defineProperty(kept, side, { configurable: true, get: () => fresh[side], set: (value: number) => void (fresh[side] = value) })
+      for (const key of ['parentElement', 'parentNode', 'isConnected'] as const) Object.defineProperty(kept, key, { configurable: true, get: () => fresh[key] })
+      kept.getBoundingClientRect = () => fresh.getBoundingClientRect()
+      kept.remove = () => fresh.remove()
+      if (!handedBack.has(host)) {
+        host.removeChild = function <T extends Node>(this: HTMLElement, child: T): T {
+          const mine = pairs.get(child)
+          if (!mine) return Node.prototype.removeChild.call(this, child) as T
+          pairs.delete(child)
+          if (mine.parentNode === this) Node.prototype.removeChild.call(this, mine)
+          return child
+        }
+        host.insertBefore = function <T extends Node>(this: HTMLElement, node: T, before: Node | null): T {
+          return Node.prototype.insertBefore.call(this, node, (before && pairs.get(before)) ?? before) as T
+        }
+        handedBack.set(host, () => {
+          delete (host as { removeChild?: unknown }).removeChild
+          delete (host as { insertBefore?: unknown }).insertBefore
+        })
+      }
       s.fresh = fresh
       s.real = fresh.getContext('2d')
-      revived.set(s.canvas, s.ctx)
-      pairs.set(s.canvas, fresh)
-      watch.observe(host, { childList: true })
+      revived.set(kept, s.ctx)
+      pairs.set(kept, fresh)
     }
   }
-  /** The worker can no longer draw (`again`: it may be tried on the next load): the page draws from here on. */
-  const lost = (again: boolean) => {
+  /** The worker can no longer draw (`retry`: it may be tried again, see `again`): the page draws from here on. */
+  const lost = (retry: boolean) => {
     if (ended) return
-    if (!again) {
+    again = retry && ++losses < 2
+    if (!retry) {
       try {
         sessionStorage.setItem(FAILED, '1')
       } catch {

@@ -67,6 +67,37 @@ export function readStyle(style: CSSStyleDeclaration, name: string): string {
 }
 
 const held = new WeakSet<Element>()
+/** The elements that have a stand-in, and the hosts that hand theirs out (`holdAround`): taken off again by `dropHolds`. */
+let stood: WeakRef<HTMLElement>[] = []
+let around: WeakRef<HTMLElement>[] = []
+const noted = (list: WeakRef<HTMLElement>[], el: HTMLElement) => {
+  // (Those that have left the page since are let go of now and then.)
+  const out = list.length >= 256 ? list.filter((ref) => ref.deref()?.isConnected) : list
+  out.push(new WeakRef(el))
+  return out
+}
+/**
+ * The glass is gone from the page (the kit's engine is shut down): every element is given its own
+ * `style`, `dataset`, `querySelector` and `children` back.
+ */
+export function dropHolds() {
+  type Own = { style?: unknown; dataset?: unknown; querySelector?: unknown; children?: unknown }
+  for (const ref of stood) {
+    const el = ref.deref()
+    if (!el) continue
+    delete (el as Own).style
+    delete (el as Own).dataset
+    held.delete(el)
+  }
+  for (const ref of around) {
+    const host = ref.deref() as Own | undefined
+    if (!host) continue
+    delete host.querySelector
+    delete host.children
+  }
+  stood = []
+  around = []
+}
 /**
  * Stands in for an element's `style` and `dataset`: what the kit writes there while a frame is
  * worked out is held (the properties that move it, and its `data-glass-…` marks), everything else
@@ -75,6 +106,7 @@ const held = new WeakSet<Element>()
 export function holdOn(el: HTMLElement, own?: { set: (name: string, value: string) => boolean; get: (name: string) => string | undefined }) {
   if (held.has(el)) return
   held.add(el)
+  stood = noted(stood, el)
   const style = el.style
   const data = el.dataset
   const put = (name: string, value: string) => {
@@ -167,6 +199,7 @@ const childrenOf = typeof Element === 'undefined' ? undefined : Object.getOwnPro
 export function holdAround(host: HTMLElement) {
   if (held.has(host)) return
   holdOn(host)
+  around = noted(around, host)
   const query = host.querySelector
   host.querySelector = function (this: HTMLElement, selectors: string) {
     const found = query.call(this, selectors)

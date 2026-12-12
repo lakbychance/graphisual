@@ -68,8 +68,9 @@
 import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 
 import { drawAround, drawDom } from './dom-snapshot'
+import { tallyUp } from './lane/tally'
 import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, QUICK_PACE, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, glassSurface, lerp, mixRgb, paced, pressIn, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
-import { GlassStyles, whenSettled, type GlassOptics } from './glass-layer'
+import { GlassStyles, pageReader, whenSettled, type GlassOptics } from './glass-layer'
 
 const DESIGN_HEIGHT = 120
 /** The control is GlassButton's glass: its tint, no frost, its light and shadow. */
@@ -237,9 +238,11 @@ type Page = {
   /** A scroll of the page asked for the frame being drawn, and the timer of the picture taken once it has ended. */
   scrolled: boolean
   timer: number
+  /** (Graphisual fork) Its glass's reading of the shared picture of the page, where there is one (`pageReader` in glass-layer.tsx). */
+  reader: ReturnType<typeof pageReader> | null
 }
 
-const newPage = (): Page => ({ canvas: document.createElement('canvas'), ctx: null, key: '', at: 0, stale: true, fill: '', size: '', left: 0, top: 0, sx: 0, sy: 0, pinned: [], rigid: false, scrolled: false, timer: 0 })
+const newPage = (): Page => ({ canvas: document.createElement('canvas'), ctx: null, key: '', at: 0, stale: true, fill: '', size: '', left: 0, top: 0, sx: 0, sy: 0, pinned: [], rigid: false, scrolled: false, timer: 0, reader: null })
 
 /** The shared physics and shape of one popup: the anchor's canvas and the surface's both draw it. */
 function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: GlassPopupFrom) {
@@ -944,6 +947,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
             page.ctx.clearRect(0, 0, target.width, target.height)
             page.ctx.setTransform(back.getTransform())
             const found = { pinned: [] as Element[], touched: false, loose: false }
+            tallyUp('popup')
             drawDom(page.ctx, document.body, {
               origin: { left: box.L, top: box.T },
               region,
@@ -965,6 +969,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
           // opening uploads the page once and not on every frame.
           return again || recoloured
         },
+        // (Graphisual fork) The shared picture of the page, where there is one: nothing is painted for this glass then.
+        picture: page.reader ? (dpr: number, reads: { left: number; top: number; width: number; height: number } | null) => page.reader!.read({ left: box.L, top: box.T, width: box.W, height: box.H }, dpr, reads) : undefined,
         refract: 44,
         magnify: 0,
         dispersion: lerp(0.12, 0, card),
@@ -1347,6 +1353,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       },
     }
     triggerView = view
+    // (Graphisual fork) The control's glass reads the bars' shared picture of the page.
+    page.reader = pageReader(e, () => view, { changed: dirty, later: repaintSoon })
     const off = () => el.matches(":disabled, [aria-disabled='true']")
     const onDown = (ev: PointerEvent) => {
       if (off() || ev.button > 0 || HANDED_ON.has(ev)) return
@@ -1372,7 +1380,14 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       if (HANDED_ON.has(ev) || ev.button !== 0 || ev.pointerType === 'touch' || !(ev.target instanceof Element)) return
       const control = ev.target.closest('[aria-haspopup]')
       if (!control || !pressIn(el, control) /* (Graphisual fork) */ || control.matches(":disabled, [data-disabled], [aria-disabled='true']")) return
-      if (control.getAttribute('aria-expanded') === 'true' || isOpen()) return
+      // (Graphisual fork) Nor a press that found another popup open on the page (this anchor's,
+      // out of another of its controls: a toolbar's key, where the anchor is the whole bar; or
+      // any other's): the behaviour underneath closes that one for the press and opens nothing,
+      // as a press beside an open popup does everywhere else. Handed on when let go, the press
+      // came after that and opened this control's popup, over the one still on its way back in.
+      // (Asked twice: on the window, before that behaviour has heard of the press, and here,
+      // after it has: which of the two finds the popup open, or just shut, depends on the popup.)
+      if (control.getAttribute('aria-expanded') === 'true' || isOpen() || openAtPress || document.querySelector(OPEN_OR_SHUTTING)) return
       ev.stopPropagation()
       waiting = { id: ev.pointerId, control }
       onDown(ev)
@@ -1434,8 +1449,12 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const onKey = () => {
       byKey = true
     }
+    // (Graphisual fork) And whether it found a popup open (asked here, on the window, before the
+    // behaviour underneath has closed it for the press).
+    let openAtPress = false
     const onPointer = () => {
       byKey = false
+      openAtPress = !!document.querySelector(OPEN_OR_SHUTTING)
     }
     addEventListener('keydown', onKey, { capture: true })
     addEventListener('pointerdown', onPointer, { capture: true })
@@ -1477,6 +1496,11 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       el.removeEventListener('pointerenter', onEnter)
       el.removeEventListener('pointerleave', onLeave)
       el.removeEventListener('pointerover', onOver) // (Graphisual fork)
+      // (Graphisual fork) The control's glass goes while the surface is still on the page (a
+      // toolbar's glass is given to another key's popup as that one opens): nothing steps this
+      // surface's way back in from here on, so it is back in at once, its list gone with it,
+      // and it leaves the page (it stayed there, its words over the page, for as long as it is held: `glass-hold`).
+      if (content) orphaned()
       for (const name of ['--glass-sway-y', '--glass-sway-sx', '--glass-sway-sy', '--glass-label', '--glass-label-blur', '--glass-lit']) el.style.removeProperty(name)
       delete el.dataset.glassAnchor
       delete el.dataset.glassMorphing
@@ -1488,6 +1512,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       ro.disconnect()
       removeEventListener('scroll', onScroll, { capture: true })
       for (const p of pages) clearTimeout(p.timer)
+      for (const p of pages) p.reader?.dispose()
       delete el.dataset.glassReady
       delete el.dataset.glassTone
       triggerView = null
@@ -1495,7 +1520,30 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     }
   }
 
+  /** (Graphisual fork) A control whose popup is open, or a popup on its way out. */
+  const OPEN_OR_SHUTTING = '[aria-haspopup][aria-expanded="true"], :is([data-glass-popup], [data-glass-card], [role="menu"], [role="listbox"], [role="dialog"])[data-ending-style]'
+  /**
+   * (Graphisual fork) A surface on the page whose control has no glass (any more): shut, it is back
+   * in at once, with no motion, as under reduced motion, and leaves the page.
+   */
+  const orphaned = () => {
+    if (isOpen()) return
+    open.x = cross.x = calm.x = drop.x = 0
+    open.v = cross.v = calm.v = drop.v = bridge.x = bridge.v = recoil.x = recoil.v = 0
+    stepItems(0, 0, true)
+    rec = []
+    rewind = null
+    moving = false
+    release()
+  }
+  /** (Graphisual fork) Both canvases are drawn again on the next frame, nothing read again (`pageReader`'s `later`). */
+  const repaintSoon = () => {
+    if (triggerView) triggerView.repaint = true
+    if (panelView) panelView.repaint = true
+    engine?.wake()
+  }
   let panelPage: Page | null = null
+  let panelReader: ReturnType<typeof pageReader> | null = null
   const setPanel = (canvas: HTMLCanvasElement | null, hold: HTMLElement | null, cardShadow: HTMLElement | null) => {
     const el = canvas?.parentElement
     const ctx = glassSurface(canvas) // (Graphisual fork) Its 2D context, or its stand-in in the glass's lane (engine.ts).
@@ -1509,6 +1557,10 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     content = el
     holdEl = hold
     const page = (panelPage = newPage())
+    // (Graphisual fork) The surface's glass reads a shared picture of the page of its own group, kept
+    // from one opening to the next (`panelReader`): its control, and the glass in it, are no part of it.
+    panelReader ??= pageReader(e, () => panelView, { group: 'popup', leaveOut: (other) => !!host && (other === host || host.contains(other)), changed: dirty, later: repaintSoon })
+    page.reader = panelReader
     const view: GlassView = {
       canvas,
       ctx,
@@ -1622,6 +1674,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         return
       }
       if (isOpen()) view.visible = true
+      // (Graphisual fork) Shut while its control has no glass: see `orphaned`.
+      else if (!triggerView) orphaned()
       dirty()
     })
     mo.observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ['data-open', 'data-closed', 'data-ending-style', 'data-side', 'style'] })

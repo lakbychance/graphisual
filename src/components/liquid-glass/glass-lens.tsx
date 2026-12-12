@@ -38,6 +38,7 @@
 import { useEffect, useRef } from 'react'
 
 import { drawAround } from './dom-snapshot'
+import { tallyUp } from './lane/tally'
 import { GlassStyles } from './glass-layer'
 import { QUICK_PACE, SPRINGS, clamp, getGlassEngine, glassSurface, lerp, paced, stepSpring, surfaceColorOf, type GlassView, type Rgb, type Spring } from './engine'
 
@@ -62,6 +63,14 @@ function cornerOf(el: Element, w: number, h: number) {
 }
 
 const svgCache = new WeakMap<Element, Map<string, HTMLImageElement>>()
+/** (Graphisual fork) A number for each icon painted, for `paintOptions` to say which it painted. */
+const svgIds = new WeakMap<Element, number>()
+let svgCount = 0
+const svgId = (el: Element) => {
+  let id = svgIds.get(el)
+  if (!id) svgIds.set(el, (id = ++svgCount))
+  return id
+}
 
 function drawSvg(ctx: CanvasRenderingContext2D, el: SVGSVGElement, color: string, x: number, y: number, w: number, h: number, redraw: () => void) {
   let byColor = svgCache.get(el)
@@ -80,6 +89,7 @@ function drawSvg(ctx: CanvasRenderingContext2D, el: SVGSVGElement, color: string
     byColor.set(color, img)
   }
   if (img.complete && img.naturalWidth) ctx.drawImage(img, x, y, w, h)
+  return img.complete && !!img.naturalWidth
 }
 
 const visible = (c: string) => !!c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c) && !/\/\s*0\)$/.test(c)
@@ -87,6 +97,7 @@ const visible = (c: string) => !!c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/
 /**
  * Paints the container into `back` (everything beneath the lens) and the labels into `front` in
  * the selected colour. `through` is the colour a label has beneath the clear lens.
+ * (Graphisual fork) `drew` gets what was painted, in words: two paintings that say the same are the same picture.
  */
 function paintOptions(
   back: CanvasRenderingContext2D,
@@ -95,6 +106,7 @@ function paintOptions(
   selectedColor: string,
   through: (own: string) => string,
   redraw: () => void,
+  drew: (string | number | boolean)[],
 ) {
   const o = root.getBoundingClientRect()
   let lang: string | undefined
@@ -112,8 +124,10 @@ function paintOptions(
     const y = r.top - o.top
     if (el instanceof SVGSVGElement) {
       if (r.width < 1 || r.height < 1) return
-      drawSvg(back, el, through(st.color), x, y, r.width, r.height, redraw)
-      drawSvg(front, el, selectedColor, x, y, r.width, r.height, redraw)
+      const under = through(st.color)
+      const a = drawSvg(back, el, under, x, y, r.width, r.height, redraw)
+      const b = drawSvg(front, el, selectedColor, x, y, r.width, r.height, redraw)
+      drew.push('svg', svgId(el), under, x, y, r.width, r.height, a, b)
       return
     }
     if (st.display !== 'contents' && r.width > 1 && r.height > 1) {
@@ -123,6 +137,7 @@ function paintOptions(
         back.roundRect(x, y, r.width, r.height, radius)
         back.fillStyle = st.backgroundColor
         back.fill()
+        drew.push('fill', st.backgroundColor, x, y, r.width, r.height, radius)
       }
       const bw = parseFloat(st.borderTopWidth) || 0
       if (bw > 0 && st.borderTopStyle !== 'none' && visible(st.borderTopColor)) {
@@ -131,6 +146,7 @@ function paintOptions(
         back.lineWidth = bw
         back.strokeStyle = st.borderTopColor
         back.stroke()
+        drew.push('line', st.borderTopColor, bw, x, y, r.width, r.height, radius)
       }
     }
     for (const n of el.childNodes) {
@@ -143,6 +159,7 @@ function paintOptions(
         // Labels are drawn as the page shows them (`uppercase` tabs).
         const raw = n.textContent.trim()
         const text = st.textTransform === 'uppercase' ? raw.toLocaleUpperCase(lang) : st.textTransform === 'lowercase' ? raw.toLocaleLowerCase(lang) : raw
+        drew.push('text', text, st.fontStyle, st.fontWeight, st.fontSize, st.fontFamily, st.letterSpacing, through(st.color), m.left - o.left, m.top - o.top, m.height)
         for (const [ctx, color] of [
           [back, through(st.color)],
           [front, selectedColor],
@@ -300,6 +317,8 @@ export function GlassLens({ value, orientation, disabled = false, options: optio
       }, 400)
     }
     let wasTraveling = false
+    /** (Graphisual fork) What the lens last painted of its options, in words (`paintOptions`). */
+    let painted = ''
     const start = () => {
       if (active || !target) return
       place(target)
@@ -406,10 +425,18 @@ export function GlassLens({ value, orientation, disabled = false, options: optio
             paint: (back, front) => {
               back.translate(padX, padTop)
               front.translate(padX, padTop)
+              tallyUp('lens')
+              // (Graphisual fork) The same painting as the last one this lens made: the pictures the
+              // GPU has of it are kept (the engine takes `false` so, where it still has them).
+              const drew: (string | number | boolean)[] = [padX, padTop, selectedColor]
               paintOptions(back, front, root, selectedColor, through, () => {
                 view.dirty = true
                 engine.wake()
-              })
+              }, drew)
+              const said = drew.join('|')
+              const again = said !== painted
+              painted = said
+              return again
             },
             refract: lerp(6, 37, pc) * OPTICS * lerp(0.06, 1, pc),
             magnify: 0.12 * pc,

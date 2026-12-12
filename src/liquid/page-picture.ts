@@ -7,10 +7,21 @@
  * On a phone that is most of a frame. Here the page is pictured once for all the glass in a strip
  * (a band) around it, with room for a press and a pull, and painted again only when what lies there
  * changes: at once for the board (`repicture`), the window's size or a scroll; at most every 120 ms,
- * as the kit pictured the page, for anything else on the page outside the glass (an animation
- * elsewhere would otherwise cost a picture on every frame the glass draws). The glass reads the band
- * where its canvas lies on it (the kit's `refraction.picture`): it moves and swells over a still band
- * without a new picture or upload.
+ * as the kit pictured the page, for anything else on the page outside the glass that changes where
+ * the band lies (an animation elsewhere would otherwise cost a picture on every frame the glass
+ * draws). The glass reads the band where its canvas lies on it (the kit's `refraction.picture`): it
+ * moves and swells over a still band without a new picture or upload, and a control switched back
+ * and forth over a page that has not changed there reads the picture it has.
+ *
+ * Which changes are a band's: one to an element painted in it (the walk of the page says which,
+ * `seen`), or to one that lies in it now (measured when the band is next read, not when the page
+ * changes: nothing is laid out for it then); and anything outside the glass that an animation or
+ * a transition is moving through it. A change elsewhere on the page (a panel's tabs) leaves the
+ * band as it is.
+ *
+ * A popup's surface reads a band of its own group (`popup`): a large part of the page, which is
+ * kept apart from the bars' (theirs is painted again on every frame a node is dragged), a few at
+ * a time, the one read longest ago let go of first.
  *
  * The band is the page as each glass pictured it, at the same scale (the glass's own, at most 2 ×),
  * less the glass itself: every glass is left out, where each one used to leave out itself and the
@@ -19,6 +30,7 @@
 import { drawDom } from "@/components/liquid-glass/dom-snapshot";
 import type { SharedPicture } from "@/components/liquid-glass/engine";
 import { backdropChanged, forgetPicture, type PagePicture } from "@/components/liquid-glass/glass-layer";
+import { tallyUp } from "@/components/liquid-glass/lane/tally";
 
 /** Room around each glass's canvas in its band (CSS px): a press swells the canvas, a pull moves and stretches it. */
 const ROOM = { x: 48, y: 24 };
@@ -27,11 +39,17 @@ const ROOM = { x: 48, y: 24 };
  * reads past a band's edge is its edge, empty here, as an empty picture shows the page's own colour.
  */
 const PAST_WINDOW = 8;
-/** The most bands kept (desktop: the toolbar at the top, the zoom and edit bars at the bottom). */
+/** The most bands kept (desktop: the toolbar at the top, the zoom and edit bars at the bottom); and of a popup's surface's. */
 const MOST = 4;
+const MOST_POPUPS = 4;
+/** The most changed elements kept to measure when a band is next read; past it, every band counts as changed. */
+const MOST_PENDING = 32;
+/** How far past a glass's canvas (CSS px) a change still counts as one in what the glass reads. */
+const READ_ROOM = 2;
 /**
- * A band where something moves by itself (an animation, a script's transform), or after something
- * else on the page has changed, is pictured again once this old (ms), as the kit pictures the page.
+ * A band in which something has changed, or moves by itself (an animation, a transition; a
+ * script's transform is a change on every frame), is pictured again once this old (ms), as the
+ * kit pictures the page.
  */
 const AGE = 120;
 
@@ -43,12 +61,18 @@ type Band = {
   right: number;
   bottom: number;
   scale: number;
+  /** Whose it is: the bars' (''), or a popup's surface's. */
+  group: string;
+  /** The elements painted in it when it was last pictured. */
+  seen: WeakSet<Element>;
   version: number;
   /** Pictured again when next read: the board, the window or a scroll changed. */
   stale: boolean;
-  /** Something else on the page changed since it was pictured: pictured again once AGE old. */
+  /** Something that lies in it changed since it was pictured, or moves by itself: pictured again once AGE old. */
   touched: boolean;
-  loose: boolean;
+  /** The part of it the glass has read since it was pictured; `far`: something changed in the rest of it (pictured again once the glass reads past `read`). */
+  read: Edges | null;
+  far: boolean;
   at: number;
   used: number;
 };
@@ -72,16 +96,24 @@ function paint(band: Band) {
   ctx.clearRect(0, 0, w, h);
   ctx.setTransform(band.scale, 0, 0, band.scale, 0, 0);
   const region = { left: band.left, top: band.top, right: band.right, bottom: band.bottom };
-  const found = { pinned: [] as Element[], touched: false, loose: false };
-  drawDom(ctx, document.body, { origin: region, region, skip: leftOut, onStale: changed, found });
-  band.loose = found.loose;
+  const seen = (band.seen = new WeakSet<Element>());
+  const skip = (element: Element) => {
+    if (leftOut(element)) return true;
+    seen.add(element);
+    return false;
+  };
+  drawDom(ctx, document.body, { origin: region, region, skip, onStale: changed });
   band.stale = false;
   band.touched = false;
+  band.far = false;
+  band.read = null;
   band.at = performance.now();
   band.version++;
+  tallyUp("band");
 }
 
 type Edges = { left: number; top: number; right: number; bottom: number };
+
 /**
  * The window's size, kept from its last resize: read during a frame, after the glass has written to
  * the page, `innerWidth` makes the browser work out the page's styles again there and then.
@@ -100,9 +132,9 @@ const inWindow = (box: Edges): Edges => ({
 });
 
 /** The band that holds `box` (cut to the window), made (or grown) where none does. */
-function bandFor(whole: Edges, scale: number): Band | null {
+function bandFor(whole: Edges, scale: number, group: string): Band | null {
   const box = inWindow(whole);
-  let band = bands.find((b) => b.scale === scale && b.left <= box.left && b.top <= box.top && b.right >= box.right && b.bottom >= box.bottom);
+  let band = bands.find((b) => b.group === group && b.scale === scale && b.left <= box.left && b.top <= box.top && b.right >= box.right && b.bottom >= box.bottom);
   if (band) return band;
   // A new band, with room, taking in any band it reaches (one picture for glass side by side).
   const want = inWindow({
@@ -111,7 +143,8 @@ function bandFor(whole: Edges, scale: number): Band | null {
     right: Math.ceil(box.right + ROOM.x),
     bottom: Math.ceil(box.bottom + ROOM.y),
   });
-  for (const b of bands.filter((b) => b.left < want.right && b.right > want.left && b.top < want.bottom && b.bottom > want.top)) {
+  // (A popup's surface's is not joined to another: each is one surface's part of the page.)
+  for (const b of group ? [] : bands.filter((b) => !b.group && b.left < want.right && b.right > want.left && b.top < want.bottom && b.bottom > want.top)) {
     want.left = Math.min(want.left, b.left);
     want.top = Math.min(want.top, b.top);
     want.right = Math.max(want.right, b.right);
@@ -121,24 +154,41 @@ function bandFor(whole: Edges, scale: number): Band | null {
     if (band) forgetPicture(b.canvas);
     else band = b;
   }
-  if (!band && bands.length >= MOST) band = bands.splice(bands.indexOf(bands.reduce((a, b) => (a.used <= b.used ? a : b))), 1)[0];
+  const mine = bands.filter((b) => b.group === group);
+  if (!band && mine.length >= (group ? MOST_POPUPS : MOST)) band = bands.splice(bands.indexOf(mine.reduce((a, b) => (a.used <= b.used ? a : b))), 1)[0];
   if (!band) {
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
-    band = { canvas, ctx, left: 0, top: 0, right: 0, bottom: 0, scale, version: 0, stale: true, touched: false, loose: false, at: 0, used: 0 };
+    band = { canvas, ctx, left: 0, top: 0, right: 0, bottom: 0, scale, group, seen: new WeakSet(), version: 0, stale: true, touched: false, read: null, far: false, at: 0, used: 0 };
   }
-  Object.assign(band, want, { scale, stale: true });
+  Object.assign(band, want, { scale, group, stale: true });
   bands.push(band);
   return band;
 }
 
 /** The kit's `PagePicture`: the band that holds a glass's canvas, painted again first if what lies there has changed. */
-export const pagePicture: PagePicture = (box, dpr) => {
-  const band = bandFor({ left: box.left, top: box.top, right: box.left + box.width, bottom: box.top + box.height }, dpr);
+export const pagePicture: PagePicture = (box, dpr, group = "") => {
+  const band = bandFor({ left: box.left, top: box.top, right: box.left + box.width, bottom: box.top + box.height }, dpr, group);
   if (!band) return null;
   band.used = ++uses;
-  if (band.stale || ((band.loose || band.touched) && performance.now() - band.at > AGE)) paint(band);
+  if (!band.stale) settle();
+  // What the glass reads of it. A change in the rest of the band counts once the glass reads past what it has read.
+  const reads = { left: box.left - READ_ROOM, top: box.top - READ_ROOM, right: box.left + box.width + READ_ROOM, bottom: box.top + box.height + READ_ROOM };
+  const read = band.read;
+  if (band.far && read && (reads.left < read.left || reads.top < read.top || reads.right > read.right || reads.bottom > read.bottom)) band.touched = true;
+  if (band.stale || (band.touched && performance.now() - band.at > AGE)) {
+    tallyUp(band.stale ? (band.version ? "band:stale" : "band:new") : "band:touched");
+    paint(band);
+  }
+  const now = band.read;
+  if (!now) band.read = reads;
+  else if (!band.far) {
+    now.left = Math.min(now.left, reads.left);
+    now.top = Math.min(now.top, reads.top);
+    now.right = Math.max(now.right, reads.right);
+    now.bottom = Math.max(now.bottom, reads.bottom);
+  }
   const picture: SharedPicture = { canvas: band.canvas, version: band.version, scale: band.scale, x: box.left - band.left, y: box.top - band.top };
   return picture;
 };
@@ -150,6 +200,77 @@ export function repicture() {
 
 function touched() {
   for (const band of bands) band.touched = true;
+}
+
+/**
+ * The page's own element and its body as they show (their colours, fonts and boxes), in words:
+ * after a change of their `style`, the bands are pictured again only if this has changed.
+ */
+function rootLook() {
+  let look = "";
+  for (const element of [document.documentElement, document.body]) {
+    const style = getComputedStyle(element);
+    const box = element.getBoundingClientRect();
+    look += `${style.backgroundColor}|${style.backgroundImage}|${style.color}|${style.font}|${style.filter}|${style.opacity}|${style.transform}|${style.zoom}|${style.padding}|${style.margin}|${box.left},${box.top},${box.width},${box.height}|${element.clientWidth};`;
+  }
+  return look;
+}
+let rootStyled = false;
+let rootLooked = "";
+
+/** Elements outside the glass that have changed since the bands were last read: where each lies is measured then (`settle`). */
+const pending = new Set<Element>();
+/** When what moves by itself on the page was last looked for. */
+let movingAt = 0;
+const reaches = (rect: DOMRect, area: Edges) => rect.width > 0 && rect.height > 0 && rect.right > area.left && rect.left < area.right && rect.bottom > area.top && rect.top < area.bottom;
+/** A change at `rect` (null: somewhere in the band, where is not known): in what the glass has read of the band, or in the rest of it. */
+function changedAt(band: Band, rect: DOMRect | null) {
+  if (band.touched) return;
+  if (!rect || !band.read || reaches(rect, band.read)) band.touched = true;
+  else band.far = true;
+}
+/**
+ * Before a band is read: a band that a changed element lies in now has changed, and so has one
+ * that an animation or a transition outside the glass is moving something through (looked for at
+ * most every AGE: a band is not painted sooner for it).
+ */
+function settle() {
+  if (rootStyled) {
+    rootStyled = false;
+    const look = rootLook();
+    if (look !== rootLooked) {
+      rootLooked = look;
+      stale();
+      pending.clear();
+      return;
+    }
+  }
+  if (pending.size) {
+    for (const element of pending) {
+      const rect = element.isConnected ? element.getBoundingClientRect() : null;
+      for (const band of bands) {
+        if (rect && reaches(rect, band)) changedAt(band, rect);
+        // Painted in it, and no longer there (hidden, moved away, taken off the page).
+        else if (band.seen.has(element)) changedAt(band, null);
+      }
+    }
+    pending.clear();
+  }
+  const now = performance.now();
+  if (now - movingAt < AGE || bands.every((band) => band.touched || band.stale)) return;
+  movingAt = now;
+  for (const animation of document.getAnimations()) {
+    if (animation.playState !== "running") continue;
+    const target = (animation.effect as KeyframeEffect | null)?.target;
+    // (Not the glass's own, nor what our own renderer paints: the board says when it changes.)
+    if (!target || target.closest(LEFT_OUT) || (target as Element & { ownerSVGElement?: unknown }).ownerSVGElement) continue;
+    let rect: DOMRect | null = null;
+    for (const band of bands) {
+      if (band.touched) continue;
+      if (reaches((rect ??= target.getBoundingClientRect()), band)) changedAt(band, rect);
+      else if (band.seen.has(target)) changedAt(band, null);
+    }
+  }
 }
 
 function stale() {
@@ -178,15 +299,31 @@ export function watchPage(): () => void {
       const target = record.target instanceof Element ? record.target : record.target.parentElement;
       if (target?.closest(LEFT_OUT)) continue;
       if (record.type === "childList" && [...record.addedNodes, ...record.removedNodes].every((node) => passing.has(node))) continue;
+      // (`inert` shows nothing: a popup that opens makes the rest of the page inert, and lets it go as it closes.)
+      if (record.type === "attributes" && record.attributeName === "inert") continue;
       // An attribute of the page's own element or its body (a theme): everything may look different.
+      // Its `style` is looked at when a band is next read (`settle`): a popup that opens locks
+      // the page's scroll there, which shows nothing.
       if (record.type === "attributes" && (record.target === document.documentElement || record.target === document.body)) {
-        stale();
-        return;
+        if (record.attributeName === "style") rootStyled = true;
+        else {
+          stale();
+          pending.clear();
+          return;
+        }
+        continue;
       }
-      touched();
+      if (!target) continue;
+      // Where it lies now is measured when a band is next read (`settle`).
+      if (pending.size < MOST_PENDING) pending.add(target);
+      else {
+        touched();
+        pending.clear();
+      }
     }
   });
   observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
+  rootLooked = rootLook();
   measureWindow();
   const resized = () => {
     measureWindow();
@@ -198,7 +335,11 @@ export function watchPage(): () => void {
     observer.disconnect();
     removeEventListener("resize", resized);
     removeEventListener("scroll", stale, { capture: true });
-    for (const band of bands) forgetPicture(band.canvas);
+    for (const band of bands) {
+      forgetPicture(band.canvas);
+      band.canvas.width = band.canvas.height = 0;
+    }
     bands.length = 0;
+    pending.clear();
   };
 }

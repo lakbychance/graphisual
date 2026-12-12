@@ -57,6 +57,7 @@
 import { isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 
 import { drawAround, drawDom } from './dom-snapshot'
+import { tallyUp } from './lane/tally'
 import {
   BUD,
   DESIGN_HEIGHT,
@@ -77,6 +78,7 @@ import {
   paced,
   QUICK_PACE,
   tempoOf,
+  type GlassEngine,
   type GlassTempo,
   type GlassView,
   type Rgb,
@@ -258,13 +260,17 @@ export function backdropChanged() {
  * (Graphisual fork) A picture of the page that every clear glass reads, kept by its owner: given the
  * part of the viewport a glass's canvas covers (CSS px) and the scale it is drawn at, it returns a
  * picture that holds that part, or null for the glass to picture the page itself. The owner leaves
- * all glass out of it and keeps it current (`backdropChanged` and the like).
+ * all glass out of it and keeps it current (`backdropChanged` and the like). `group`: pictures of
+ * one group are kept apart from the others' (a popup's surface reads `'popup'`: a large part of
+ * the page, which the bars' own picture is not made to hold).
  */
-export type PagePicture = (box: { left: number; top: number; width: number; height: number }, dpr: number) => SharedPicture | null
+export type PagePicture = (box: { left: number; top: number; width: number; height: number }, dpr: number, group?: string) => SharedPicture | null
 let pagePicture: PagePicture | null = null
 /** (Graphisual fork) Clear glass reads this picture of the page from its next frame on; null: each pictures the page itself. */
 export function setPagePicture(picture: PagePicture | null) {
   pagePicture = picture
+  // (Without it, no glass reads a copy of it any more: `pageReader`.)
+  if (!picture) for (const m of [...mixes]) letGo(m)
   backdropChanged()
 }
 /** (Graphisual fork) Tells the engine that a canvas a `PagePicture` returned is no longer used: its texture is let go of. */
@@ -273,10 +279,213 @@ export function forgetPicture(canvas: HTMLCanvasElement) {
 }
 /**
  * (Graphisual fork) How often (ms) glass that has other glass in its picture of the page draws that
- * glass on the shared picture again while it is drawn: as often as it pictured the page itself
- * (REPAINT_EVERY in the engine, the 120 ms of `aged` below).
+ * glass on the shared picture again while that other glass changes: as often as it pictured the
+ * page itself (REPAINT_EVERY in the engine, the 120 ms of `aged` below). While nothing in the
+ * picture changes it is kept (see `pageReader`).
  */
 const WITH_GLASS_EVERY = 120
+/** (Graphisual fork) The most copies kept at a time; past it, the one read longest ago is let go of (and made again if its glass draws). */
+const WITH_GLASS_MOST = 12
+/** How far (CSS px, each side) a copy for glass that reads all of its box grows past the box, to hold a box that sways. */
+const WITH_GLASS_SWAY = 6
+type Mixed = { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D | null; used: number; engine: GlassEngine; gone: () => void }
+const mixes = new Set<Mixed>()
+let mixUse = 0
+/** When a glass last took a new copy because other glass in it had changed, and how long (ms) the next one waits: under a frame. */
+let copiedAt = 0
+const ONE_A_FRAME = 8
+
+/** (Graphisual fork) What a glass reads of the page through `pageReader`: a part of the viewport (CSS px). */
+type PageBox = { left: number; top: number; width: number; height: number }
+/**
+ * (Graphisual fork) One glass's reading of the shared picture of the page (`setPagePicture`), for
+ * `refraction.picture`: the picture that holds `box`, kept between frames and between the glass's
+ * comings and goings for as long as nothing in it has changed.
+ *
+ * The shared picture leaves out all glass. A picture a glass takes itself leaves out only itself
+ * (and the glass it melts into): other glass that lies in it is drawn on a copy of the shared
+ * picture, as that walk of the page drew it (its glass and what it holds, its icons in the colours
+ * they have now), cut to the glass's box. The copy is made again only when the shared picture is a
+ * new one, what the glass reads has moved out of the copy, or the other glass in it has changed (moved,
+ * or drawn a frame that differs): then at most every WITH_GLASS_EVERY, as the glass pictured the
+ * page itself.
+ *
+ * `group`: which of the owner's pictures it reads (the owner keeps those of a group apart).
+ * `leaveOut`: other glass that is no part of the picture (a popup's own control).
+ * `skip`: what is left out of other glass as it is drawn. `changed`: something in the copy has
+ * changed by itself (an icon has loaded): the glass is to draw again. `later`: its copy is made
+ * again on the next frame, not this one (one glass a frame takes a new copy for other glass that
+ * has changed: two side by side, each with the pressed bar below them in its picture, took theirs
+ * on the same frame): the glass is to be drawn again then.
+ */
+export function pageReader(
+  engine: GlassEngine,
+  view: () => GlassView | null,
+  how: { group?: string; leaveOut?: (host: Element) => boolean; skip?: (el: Element) => boolean; changed: () => void; later: () => void },
+) {
+  let mixed: Mixed | null = null
+  /** The copy: of which shared picture, where in the viewport, with what other glass, and when. */
+  let from: SharedPicture | null = null
+  let area: PageBox = { left: 0, top: 0, width: 0, height: 0 }
+  let held: GlassIn[] = []
+  let at = 0
+  let version = 0
+  let x0 = 0
+  let y0 = 0
+  let again = false
+  /** The shared picture's version a new copy has waited a frame for. */
+  let waited = -1
+  /** The other glass in the box is as it was drawn on the copy. */
+  const same = (others: GlassIn[]) =>
+    others.length === held.length &&
+    others.every((o) => {
+      const was = held.find((h) => h.host === o.host)
+      return !!was && o.changed === was.changed && Math.abs(o.left - was.left) < 0.25 && Math.abs(o.top - was.top) < 0.25 && Math.abs(o.width - was.width) < 0.25 && Math.abs(o.height - was.height) < 0.25
+    })
+  /**
+   * The copy holds what the glass reads now (`reads`: the part of its box it can read, or all of
+   * the box). A box that has moved a little reads the copy it has from another place: nothing is
+   * copied or handed over for it.
+   */
+  const inArea = (reads: PageBox) =>
+    reads.left > area.left - 0.25 && reads.top > area.top - 0.25 && reads.left + reads.width < area.left + area.width + 0.25 && reads.top + reads.height < area.top + area.height + 0.25
+  /**
+   * The area a new copy holds: the glass's box. For glass that reads all of its box (a popup's
+   * panel, which sways and stretches by a px or two as it opens), the box and the area of the copy
+   * before it together, while they differ by no more than WITH_GLASS_SWAY on any side: the copy
+   * comes to hold all the panel sways over, and is made once for it.
+   */
+  const areaFor = (box: PageBox, whole: boolean, grows: boolean): PageBox => {
+    if (!whole || !grows) return { ...box }
+    const left = Math.min(box.left, area.left)
+    const top = Math.min(box.top, area.top)
+    const right = Math.max(box.left + box.width, area.left + area.width)
+    const bottom = Math.max(box.top + box.height, area.top + area.height)
+    const near = box.left - left <= WITH_GLASS_SWAY && box.top - top <= WITH_GLASS_SWAY && right - box.left - box.width <= WITH_GLASS_SWAY && bottom - box.top - box.height <= WITH_GLASS_SWAY
+    return near ? { left, top, width: right - left, height: bottom - top } : { ...box }
+  }
+  const copy = (base: SharedPicture, bandLeft: number, bandTop: number, box: PageBox, others: GlassIn[]): boolean => {
+    if (!mixed) {
+      const canvas = document.createElement('canvas')
+      const made: Mixed = { canvas, ctx: canvas.getContext('2d'), used: 0, engine, gone: () => void (mixed = null) }
+      mixed = made
+      mixes.add(made)
+      if (mixes.size > WITH_GLASS_MOST) {
+        let oldest: Mixed | null = null
+        for (const m of mixes) if (m !== made && (!oldest || m.used < oldest.used)) oldest = m
+        if (oldest) letGo(oldest)
+      }
+    }
+    const c = mixed.ctx
+    if (!c) return false
+    const k = base.scale
+    // Whole device pixels of the shared picture: it is copied, not resampled.
+    const sx = Math.max(0, Math.floor((box.left - bandLeft) * k))
+    const sy = Math.max(0, Math.floor((box.top - bandTop) * k))
+    const cw = Math.max(1, Math.min(Math.ceil(box.width * k) + 2, base.canvas.width - sx))
+    const ch = Math.max(1, Math.min(Math.ceil(box.height * k) + 2, base.canvas.height - sy))
+    if (mixed.canvas.width !== cw || mixed.canvas.height !== ch) {
+      mixed.canvas.width = cw
+      mixed.canvas.height = ch
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0)
+    c.clearRect(0, 0, cw, ch)
+    c.drawImage(base.canvas, sx, sy, cw, ch, 0, 0, cw, ch)
+    // From here on in CSS px of the viewport.
+    c.setTransform(k, 0, 0, k, -bandLeft * k - sx, -bandTop * k - sy)
+    area = box
+    for (const g of others)
+      drawDom(c, g.host, {
+        origin: { left: 0, top: 0 },
+        region: { left: box.left, top: box.top, right: box.left + box.width, bottom: box.top + box.height },
+        skip: (el) => el.hasAttribute('data-glass-skip') || !!how.skip?.(el),
+        onStale: () => {
+          again = true
+          how.changed()
+        },
+      })
+    version++
+    tallyUp('mix')
+    x0 = sx / k
+    y0 = sy / k
+    return true
+  }
+  return {
+    read: (box: PageBox, dpr: number, part?: PageBox | null): SharedPicture | null => {
+      // (`part`: what of the box the glass bends and blurs the picture in, from the box's corner, as the engine gives it.)
+      const base = pagePicture?.(box, dpr, how.group) ?? null
+      if (!base) return null
+      const bandLeft = box.left - base.x
+      const bandTop = box.top - base.y
+      // The other glass in the glass's box.
+      const leaveOut = how.leaveOut
+      const reads = view()
+      const all = reads ? engine.glassIn(reads, box) : []
+      // (Glass that lies in the box but not in the part of it this glass can read is none to it: drawn on the copy or not, it shows the same.)
+      const inPart = (o: GlassIn) => !part || (o.left + o.width > box.left + part.left && o.left < box.left + part.left + part.width && o.top + o.height > box.top + part.top && o.top < box.top + part.top + part.height)
+      const others = all.filter((o) => !leaveOut?.(o.host) && inPart(o))
+      if (!others.length && !held.length) {
+        from = null
+        return base
+      }
+      const now = performance.now()
+      const reading = part ? { left: box.left + part.left, top: box.top + part.top, width: part.width, height: part.height } : box
+      const kept =
+        !again &&
+        !!mixed &&
+        !!from &&
+        from.canvas === base.canvas &&
+        from.version === base.version &&
+        inArea(reading) &&
+        (same(others) || now - at < WITH_GLASS_EVERY)
+      if (!kept) {
+        // Only the shared picture is a new one (the page changed under the glass, and was pictured
+        // again on this frame): the copy is made on the next frame, not on top of that picturing.
+        // The glass reads the copy it has for one frame more (it is AGE old at most as it is).
+        const based = !again && !!mixed && !!from && from.canvas === base.canvas && from.version !== base.version && inArea(reading) && others.length > 0
+        if (based && waited !== base.version) {
+          waited = base.version
+          how.later()
+          mixed!.used = ++mixUse
+          return { canvas: mixed!.canvas, version, scale: base.scale, x: box.left - bandLeft - x0, y: box.top - bandTop - y0 }
+        }
+        // Only the other glass in it has changed: one such copy a frame (see `later`).
+        const others0 = !again && !!mixed && !!from && from.canvas === base.canvas && from.version === base.version && others.length > 0
+        if (others0 && now - copiedAt < ONE_A_FRAME && inArea(reading)) {
+          how.later()
+          mixed!.used = ++mixUse
+          return { canvas: mixed!.canvas, version, scale: base.scale, x: box.left - bandLeft - x0, y: box.top - bandTop - y0 }
+        }
+        if (others0) copiedAt = now
+        tallyUp(again ? 'mix:again' : !mixed || !from ? 'mix:new' : from.canvas !== base.canvas || from.version !== base.version ? 'mix:base' : !inArea(reading) ? 'mix:left' : others.some((o) => held.some((h) => h.host === o.host && h.changed !== o.changed)) ? 'mix:others:drawn' : 'mix:others:moved')
+        again = false
+        if (!others.length) {
+          // (No other glass in it any more: the shared picture as it is.)
+          held = []
+          from = null
+          return base
+        }
+        if (!copy(base, bandLeft, bandTop, areaFor(box, !part, !!from && from.canvas === base.canvas && from.version === base.version), others)) return base
+        from = base
+        held = others.map((o) => ({ ...o }))
+        at = now
+      }
+      if (!mixed) return base
+      mixed.used = ++mixUse
+      return { canvas: mixed.canvas, version, scale: base.scale, x: box.left - bandLeft - x0, y: box.top - bandTop - y0 }
+    },
+    /** The glass is gone for good: its copy is let go of. */
+    dispose: () => {
+      if (mixed) letGo(mixed)
+    },
+  }
+}
+function letGo(m: Mixed) {
+  mixes.delete(m)
+  m.gone()
+  m.engine.forget(m.canvas)
+  m.canvas.width = m.canvas.height = 0
+}
 
 /** A pulse: the glass swells as if hovered and pressed for this long (seconds, unless `pulseHold` says otherwise), then lets go. */
 const PULSE = 0.16
@@ -622,57 +831,6 @@ export function GlassLayer({
     /** The host's border on the left and at the top (its `clientLeft` and `clientTop`), read with its size. */
     let rimLeft = 0
     let rimTop = 0
-    /**
-     * (Graphisual fork) What this glass last read (`refraction.picture`): the shared picture, or
-     * `mixed`, the shared picture with other glass drawn on it; from which shared picture, and when.
-     * It is kept while a picture this glass took itself would have been (see `picture` below).
-     */
-    const read = { from: null as SharedPicture | null, at: 0, pic: null as SharedPicture | null }
-    const mixed = { canvas: null as HTMLCanvasElement | null, ctx: null as CanvasRenderingContext2D | null, version: 0, x: 0, y: 0 }
-    /**
-     * The shared picture of the page, `base`, with the other glass in `box` drawn on it as this
-     * glass's own walk of the page drew it: its glass and what it holds, its icons in the colours they
-     * have now (waking this glass when one of those has yet to load, as that walk did).
-     */
-    const withGlass = (base: SharedPicture, box: { left: number; top: number; width: number; height: number }, others: GlassIn[]): SharedPicture => {
-      if (!mixed.canvas) {
-        mixed.canvas = document.createElement('canvas')
-        mixed.ctx = mixed.canvas.getContext('2d')
-      }
-      const c = mixed.ctx
-      if (!c) return base
-      const k = base.scale
-      // Whole device pixels of the shared picture: it is copied, not resampled.
-      const sx = Math.max(0, Math.floor(base.x * k))
-      const sy = Math.max(0, Math.floor(base.y * k))
-      const cw = Math.max(1, Math.min(Math.ceil(box.width * k) + 2, base.canvas.width - sx))
-      const ch = Math.max(1, Math.min(Math.ceil(box.height * k) + 2, base.canvas.height - sy))
-      if (mixed.canvas.width !== cw || mixed.canvas.height !== ch) {
-        mixed.canvas.width = cw
-        mixed.canvas.height = ch
-      }
-      c.setTransform(1, 0, 0, 1, 0, 0)
-      c.clearRect(0, 0, cw, ch)
-      c.drawImage(base.canvas, sx, sy, cw, ch, 0, 0, cw, ch)
-      // From here on in CSS px of the viewport.
-      c.setTransform(k, 0, 0, k, (base.x - box.left) * k - sx, (base.y - box.top) * k - sy)
-      const region = { left: box.left, top: box.top, right: box.left + box.width, bottom: box.top + box.height }
-      for (const g of others)
-        drawDom(c, g.host, {
-          origin: { left: 0, top: 0 },
-          region,
-          skip: (el) => el.hasAttribute('data-glass-skip') || !!view.near?.includes(el),
-          onStale: () => {
-            read.at = 0
-            view.dirty = true
-            engine.wake()
-          },
-        })
-      mixed.version++
-      mixed.x = base.x - sx / k
-      mixed.y = base.y - sy / k
-      return { canvas: mixed.canvas, version: mixed.version, scale: base.scale, x: mixed.x, y: mixed.y }
-    }
     let hasDroplet = false
     /** The host's own corner radius in px; null = a pill. */
     let corner: number | null = null
@@ -1208,6 +1366,7 @@ export function GlassLayer({
                     pc2.clearRect(0, 0, page.canvas.width, page.canvas.height)
                     pc2.setTransform(at.a, at.b, at.c, at.d, at.e + ex, at.f + ey)
                     const found = { pinned: [] as Element[], touched: false, loose: false }
+                    tallyUp('own')
                     drawDom(pc2, root, {
                       origin: { left: lx, top: ly },
                       region: reach,
@@ -1266,34 +1425,11 @@ export function GlassLayer({
                 // glass that reads the page as it is behind it (no `backdrop`, `except`, `live` or room).
                 picture:
                   pagePicture && !backdrop && !except && !live && !roomX && !roomY
-                    ? (dpr: number) => {
+                    ? (dpr: number, reads: { left: number; top: number; width: number; height: number } | null) => {
                         const left = rect.left + (rect.width - w) / 2 - padX
                         const top = rect.top + (rect.height - h) / 2 - padTop
                         const box = { left, top, width: w + 2 * padX + spare, height: h + padTop + padBottom }
-                        const base = pagePicture?.(box, dpr) ?? null
-                        if (!base) return null
-                        // What it read last is kept as its own picture was (REPAINT_EVERY, and `moved`
-                        // and `again` in the painter above): the page's picture and its place on it
-                        // unchanged, for WITH_GLASS_EVERY.
-                        const now = performance.now()
-                        const was = read.from
-                        if (
-                          read.pic &&
-                          was &&
-                          now - read.at < WITH_GLASS_EVERY &&
-                          was.canvas === base.canvas &&
-                          was.version === base.version &&
-                          Math.round(was.x * 2) === Math.round(base.x * 2) &&
-                          Math.round(was.y * 2) === Math.round(base.y * 2)
-                        )
-                          return read.pic
-                        // The shared picture leaves out all glass; this glass's own left out only itself
-                        // and the glass it melts into: other glass in it is drawn on it.
-                        const others = engine.glassIn(view, box)
-                        read.from = base
-                        read.at = now
-                        read.pic = others.length ? withGlass(base, box, others) : base
-                        return read.pic
+                        return reader.read(box, dpr, reads)
                       }
                     : undefined,
                 refract: lerp(44, 37, pc) * Math.max(0, o?.refraction ?? 1),
@@ -1325,6 +1461,18 @@ export function GlassLayer({
       },
     }
 
+    /** (Graphisual fork) This glass's reading of the shared picture of the page (`refraction.picture`; see `pageReader`). */
+    const reader = pageReader(engine, () => view, {
+      skip: (el) => !!view.near?.includes(el),
+      changed: () => {
+        view.dirty = true
+        engine.wake()
+      },
+      later: () => {
+        view.repaint = true
+        engine.wake()
+      },
+    })
     const isDisabled = () => host.matches(":disabled, [aria-disabled='true']")
     const dirty = () => {
       view.dirty = true
@@ -1432,7 +1580,7 @@ export function GlassLayer({
 
     return () => {
       engine.remove(view)
-      if (mixed.canvas) engine.forget(mixed.canvas)
+      reader.dispose()
       clearTimeout(page.timer)
       backdropWatchers.delete(onBackdrop)
       ctx.clearRect(0, 0, canvas.width, canvas.height)

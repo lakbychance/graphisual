@@ -44,7 +44,8 @@
 //   packet; where a worker can draw, the same module draws it there (lane/), off the page's thread.
 
 import { createGlBackend, type Packet, type Part } from './gl-backend'
-import { glassLane, revivedSurface } from './lane/lane'
+import { glassLane, leaveGlassLane, revivedSurface } from './lane/lane'
+import { tallyUp } from './lane/tally'
 
 /**
  * (Graphisual fork) Whether a press on `target` is a press on the glass whose host (or press area)
@@ -64,7 +65,7 @@ export type Rgba = [number, number, number, number]
 export type SharedPicture = { canvas: HTMLCanvasElement; version: number; scale: number; x: number; y: number }
 
 /** (Graphisual fork) Other glass in a glass's picture (`GlassEngine.glassIn`): its host, its canvas and where that is (CSS px of the viewport). */
-export type GlassIn = { host: Element; canvas: HTMLCanvasElement; left: number; top: number; width: number; height: number }
+export type GlassIn = { host: Element; canvas: HTMLCanvasElement; left: number; top: number; width: number; height: number; /** How many frames of it have been drawn that differed in more than the picture of the page they read. */ changed: number }
 
 /** One frame of one glass shape. Lengths in CSS px; origin = the canvas's top-left. */
 export type GlassLens = {
@@ -197,9 +198,12 @@ export type GlassLens = {
      * and where the canvas's top-left lies in it (`x`, `y`, CSS px), or null to paint as before.
      * It is uploaded once for each `version`, whichever glass asks first, and the glass reads it
      * where it lies: glass that moves or grows over a still page uploads nothing. Not with `part`
-     * or a frost read at a smaller size (BACK_SKIP).
+     * or a frost read at a smaller size (BACK_SKIP). `reads`: the part of the canvas the glass
+     * bends and blurs the picture in (CSS px from the canvas's corner: its body and as far out
+     * as a reading goes, see `partOf`), null where that is not bounded: a canvas that moves a
+     * little reads the same picture from another place while that part stays inside it.
      */
-    picture?: (dpr: number) => SharedPicture | null
+    picture?: (dpr: number, reads: { left: number; top: number; width: number; height: number } | null) => SharedPicture | null
   }
   /**
    * What the rim mirrors, while the glass is clear: the page around it (see MIRROR). `paint` draws it into a context
@@ -1941,7 +1945,7 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
     sent.push(a, b ?? 0, c ?? 0, d ?? 0)
   }
   /** What a view's canvas shows now: its uniforms (empty = nothing usable) and its CSS box. */
-  const shown = new WeakMap<GlassView, { sent: number[]; box: string }>()
+  const shown = new WeakMap<GlassView, { sent: number[]; box: string; changed: number }>()
 
   const views = new Set<GlassView>()
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -2187,7 +2191,7 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
       const c = s.canvas
       const left = c.left + now.left + now.width / 2 - (s.rect.left + s.rect.width / 2)
       const top = c.top + now.top + now.height / 2 - (s.rect.top + s.rect.height / 2)
-      if (left + c.width > box.left && left < box.left + box.width && top + c.height > box.top && top < box.top + box.height) found.push({ host, canvas: o.canvas, left, top, width: c.width, height: c.height })
+      if (left + c.width > box.left && left < box.left + box.width && top + c.height > box.top && top < box.top + box.height) found.push({ host, canvas: o.canvas, left, top, width: c.width, height: c.height, changed: shown.get(o)?.changed ?? 0 })
     }
     return found
   }
@@ -2477,9 +2481,10 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
    * is copied into (which only grows) reaches its size in a few steps.
    */
   const PART = { grain: 32, most: 0.85 }
-  const partOf = (v: GlassView, m: GlassLens, dpr: number, devW: number, devH: number, skip: number): Part | null => {
+  const partOf = (v: GlassView, m: GlassLens, dpr: number, devW: number, devH: number, skip: number, shared = false): Part | null => {
     const r = m.refraction
-    if (!r?.part || skip || (r.blur ?? 0) > 0 || (r.radial ?? 0) > 0 || (r.bezel && r.bezel.depth > 0) || r.magnify <= -1) return null
+    // (`shared`, Graphisual fork: asked for glass that reads a shared picture, which has no `part`.)
+    if (!r || (!r.part && !shared) || skip || (r.blur ?? 0) > 0 || (r.radial ?? 0) > 0 || (r.bezel && r.bezel.depth > 0) || r.magnify <= -1) return null
     if (m.blob || (m.droplet && m.droplet.r > 0) || m.droplets?.length) return null
     if (v.button === true && COHESION.on && nears.get(v)?.length) return null
     const unit = m.unit
@@ -2495,6 +2500,20 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
       const to = Math.min(size, Math.ceil(clamp(hi * dpr, 0, size) + reach))
       const length = Math.min(size, Math.ceil((to - from) / PART.grain) * PART.grain)
       return [Math.max(0, Math.min(from, size - length)), length]
+    }
+    if (shared) {
+      // (Graphisual fork) To the px, for what counts as a change of the page under this glass. The
+      // bend is towards the middle (`-bendDir * refract` in FRAGMENT, with `refract` >= 0): a
+      // reading is pushed from a covered point back over the body, past its middle by `push` at
+      // most, and past its edge only when the bend is outwards (`refract` < 0).
+      const out = r.refract < 0 ? push : 0
+      const x0 = Math.min(m.cx + Math.min(0, s * (m.bodyX - hx)) - out, m.cx - push)
+      const x1 = Math.max(m.cx + Math.max(0, s * (m.bodyX + hx)) + out, m.cx + push)
+      const y0 = Math.min(m.cy - s * hy - out, m.cy - push)
+      const y1 = Math.max(m.cy + s * hy + out, m.cy + push)
+      const x = Math.max(0, Math.floor(x0 * dpr - reach))
+      const y = Math.max(0, Math.floor(y0 * dpr - reach))
+      return { x, y, w: Math.min(devW, Math.ceil(x1 * dpr + reach)) - x, h: Math.min(devH, Math.ceil(y1 * dpr + reach)) - y }
     }
     const [x, w] = span(m.cx + Math.min(0, s * (m.bodyX - hx)) - push, m.cx + Math.max(0, s * (m.bodyX + hx)) + push, devW)
     const [y, h] = span(m.cy - s * hy - push, m.cy + s * hy + push, devH)
@@ -2550,7 +2569,7 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
   const draw = (v: GlassView, refresh: boolean, repaint: boolean, read?: GlassLens | null) => {
     const m = read !== undefined ? read : v.lens(refresh)
     let on = shown.get(v)
-    if (!on) shown.set(v, (on = { sent: [], box: '' }))
+    if (!on) shown.set(v, (on = { sent: [], box: '', changed: 0 }))
     if (!m || m.width < 2 || m.height < 2) {
       v.ctx.clearRect(0, 0, v.canvas.width, v.canvas.height)
       on.sent.length = 0
@@ -2582,7 +2601,8 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
     /** What of the page's picture the glass reads (`refraction.part`): null = all of it. */
     const part = r?.part ? partOf(v, m, dpr, devW, devH, skip) : null
     // (Graphisual fork) A shared picture of the page (refraction.picture): nothing is painted for this glass.
-    const pic = r?.picture && !skip && !r.part ? r.picture(dpr) : null
+    let reads: Part | null = null
+    const pic = r?.picture && !skip && !r.part ? r.picture(dpr, (reads = partOf(v, m, dpr, devW, devH, skip, true)) && { left: reads.x / dpr, top: reads.y / dpr, width: reads.w / dpr, height: reads.h / dpr }) : null
     /** Where the canvas lies in the texture the glass reads (uBackBox). */
     let backBox: [number, number, number, number] = [0, 0, 1, 1]
     if (r) {
@@ -2688,6 +2708,7 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
         c.clearRect(0, 0, aw, ah)
         c.setTransform(AROUND_SCALE, 0, 0, AROUND_SCALE, reach * AROUND_SCALE, reach * AROUND_SCALE)
         f.paint(c, reach)
+        tallyUp('around')
         picture = a
         a.w = aw
         a.h = ah
@@ -2855,7 +2876,10 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
       set(NEAR_PAIR[i], near![i * NEAR_VALUES + NEAR_VALUES - 2], near![i * NEAR_VALUES + NEAR_VALUES - 1])
     }
     // The same layers and the same uniforms as the frame on the canvas: nothing to draw.
-    if (fresh && on.sent.length === sent.length && sent.every((value, i) => value === on.sent[i])) return
+    const alike = on.sent.length === sent.length && sent.every((value, i) => value === on.sent[i])
+    if (fresh && alike) return
+    // (Graphisual fork) A frame that differs in more than the picture it reads: other glass that has this one in its picture hears of it (`glassIn`).
+    if (!alike) on.changed++
     on.sent = sent.slice()
     // (Graphisual fork) The frame as a packet, for the drawer (gl-backend.ts): the pictures taken on
     // this frame (the others are the ones this view already has), every uniform, the frost's own
@@ -2875,6 +2899,10 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
     const fw = texel >= 2 ? Math.ceil(devW / texel) + 1 : 0
     const fh = texel >= 2 ? Math.ceil(devH / texel) + 1 : 0
     const own = !pic && !!p && !!layers
+    if (sharedPic?.source) tallyUp('sent:shared')
+    if (own) tallyUp('sent:back')
+    if (p && layers?.front && fronted) tallyUp('sent:front')
+    if (picture) tallyUp('sent:around')
     const wrote = drawer.draw(
       v,
       {
@@ -3359,6 +3387,7 @@ let engine: GlassEngine | null | undefined
 export function disposeGlassEngine() {
   engine?.dispose()
   engine = undefined
+  leaveGlassLane()
 }
 
 /** The shared engine (created on first use, client only). `null` = no WebGL2: use the CSS look. */
