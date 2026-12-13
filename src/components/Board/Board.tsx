@@ -2,7 +2,7 @@ import { useRef, useCallback, useEffect, useLayoutEffect, useState, type Compone
 import { useIsDesktop, useIsPhone, useIsShortWindow } from "../../hooks/useMediaQuery";
 import { GraphRenderer, type GraphRendererHandle } from "../GraphRenderer";
 import { algorithmRegistry } from "../../algorithms";
-import { Button, Toolbar } from "@/components/ui-sdk";
+import { Button, Toolbar, useFrost } from "@/components/ui-sdk";
 import { IconAction } from "../ui/icon-action";
 import { Undo2, Redo2 } from "lucide-react";
 import { useGraphStore, selectStepIndex, selectStepRun, selectIsPlaying, selectCanUndo, selectCanRedo, selectIsInStepMode, selectCanStepForward, selectCanStepBackward } from "../../store/graphStore";
@@ -91,6 +91,8 @@ export const Board = () => {
   // The notebook slides in from its edge (none with reduced motion).
   const reduceMotion = useReducedMotion();
   const enter = reduceMotion ? {} : { x: 12 };
+  // In glass, the Notebook's and the edge list's docks are frosted glass, and their panels step aside.
+  const [frost, frostGlass] = useFrost();
 
   // The edge list: the one panel beside the canvas outside a run (the notebook has its place during one).
   // Phones have none: the graph is edited on the canvas (D89). Becoming a phone (a window narrowed, a
@@ -218,11 +220,13 @@ export const Board = () => {
               avoid="right"
               data-place={isShortWindow ? "full-side" : "panel"}
               className="nb-dock"
+              {...frost}
               initial={{ opacity: 0, ...enter }}
               animate={{ opacity: 1, x: 0, y: 0 }}
               exit={{ opacity: 0, ...enter }}
               transition={{ duration: 0.2, ease: "easeOut" }}
             >
+              {frostGlass}
               <Notebook
                 run={stepRun}
                 index={stepIndex}
@@ -241,11 +245,13 @@ export const Board = () => {
           {showText && (
             <m.div
               className="tp-dock"
+              {...frost}
               initial={{ opacity: 0, ...enter }}
               animate={{ opacity: 1, x: 0, y: 0 }}
               exit={{ opacity: 0, ...enter }}
               transition={{ duration: 0.2, ease: "easeOut" }}
             >
+              {frostGlass}
               <TextPanel onClose={closeText} />
             </m.div>
           )}

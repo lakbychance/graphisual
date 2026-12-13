@@ -11,11 +11,13 @@
  *
  * The wait has an end (`DEADLINE` in `theme/liquidEntry.ts`): glass that cannot draw (no WebGL2, a drawing lost) or is not
  * there in time never keeps the page back. It then shows with the kit's CSS look, as it always has
- * without WebGL2, and the glass arrives on it when it can.
+ * without WebGL2, and the glass arrives on it when it can. Glass that has shown it can draw (some
+ * of it has, by that deadline) is waited for a while longer (`DRAWN_DEADLINE`): a very slow phone
+ * shows all at once a little later, not plain controls for a blink.
  */
 import { getGlassEngine, setGlassUnseen } from "@/components/liquid-glass/engine";
-import { glassOnScreen } from "@/components/liquid-glass/lane/lane";
-import { WAIT, waitLeft } from "@/theme/liquidEntry";
+import { glassLaneAble, glassOnScreen } from "@/components/liquid-glass/lane/lane";
+import { WAIT, drawnLeft, waitLeft } from "@/theme/liquidEntry";
 
 /** A glass that is drawn at rest: a host of the kit's glass. (A lens group's lens is drawn only while it moves.) */
 const HOSTS = "[data-glass-host]:not([data-glass-lens-group])";
@@ -31,6 +33,9 @@ function waiting() {
   }
   return false;
 }
+
+/** Some glass has drawn (the kit marks a host once its glass is on its canvas), or the worker that draws it has said it can: the glass can draw here. */
+const drawn = () => document.querySelector("[data-glass-ready]") !== null || glassLaneAble();
 
 /** The wait in course: ended by `done`. (`leaving`: let go of by who started it, and ended unless taken up again at once.) */
 let wait: { shown: Promise<void>; done: () => void; leave: () => void; leaving: boolean } | null = null;
@@ -59,6 +64,8 @@ export function showWhenReady(): () => void {
   let settling = false;
   let left = waitLeft();
   let since = 0;
+  /** The deadline has passed with some glass drawn, and the wait goes on for the rest (`DRAWN_DEADLINE`). */
+  let longer = false;
   let resolve = () => {};
   const shown = new Promise<void>((done) => (resolve = done));
   const done = () => {
@@ -102,6 +109,16 @@ export function showWhenReady(): () => void {
   };
   const marks = new MutationObserver(look);
   marks.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-glass-ready"] });
+  // The deadline has passed. Glass that has drawn nothing cannot draw, or is not there in time:
+  // the page shows without it. Where some of it has drawn, the rest is on its way (a slow phone):
+  // the page waits for it, and shows all at once, up to `DRAWN_DEADLINE`.
+  const late = () => {
+    if (longer || !drawn()) return done();
+    longer = true;
+    left = drawnLeft();
+    since = performance.now();
+    timer = window.setTimeout(done, left);
+  };
   // The deadline runs only while the page is in view: a page opened in a background tab draws no
   // frame, and would otherwise be found without its glass when it is first looked at.
   const seen = () => {
@@ -111,7 +128,7 @@ export function showWhenReady(): () => void {
       since = 0;
     } else {
       since = performance.now();
-      timer = window.setTimeout(done, left);
+      timer = window.setTimeout(longer ? done : late, left);
     }
   };
   document.addEventListener("visibilitychange", seen);

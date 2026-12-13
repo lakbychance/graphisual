@@ -318,6 +318,11 @@ html[data-glass-swap]::view-transition-new(root) {
 :is(.overflow-y-auto, .overflow-auto):has([data-glass-control]) > :last-child {
   margin-bottom: var(--glass-control-spill-y);
 }
+/* A box that scrolls up and down and holds glass never scrolls sideways: nothing in it is wider
+   than it is, and a finger's sideways drag in it is a slider's (or a lens's), not a scroll's. */
+.overflow-y-auto:has([data-glass-control], [data-glass-frost], [data-glass-lens-group]) {
+  overflow-x: hidden;
+}
 
 /* A popup's surface in glass: the kit's popup surface (`data-glass-popup`, out of its button) or
    the card a surface beside its control wears (`data-glass-card`). The glass is the plate: our
@@ -493,4 +498,130 @@ html[data-glass-swap]::view-transition-new(root) {
   inset: var(--glass-slider-bar-inset) 0;
   border-radius: 9999px;
   pointer-events: none;
+}
+
+/* Frosted glass that holds content (`useFrost`): the kit's card glass on a panel's dock, a label
+   or a pill, its field glass on a text box. The glass is the plate, so the panel inside steps
+   aside (its fill, rim, shadow and marks), and the host takes the kit's corners. Until the glass
+   has drawn, and for good without WebGL2, the host is frosted in CSS as the kit's card and field
+   are on a dark page (`--glass-card-*`, `--glass-field-*`; the kit's rule takes them off once
+   the glass is there). */
+[data-glass-frost] {
+  border-radius: var(--glass-card-radius);
+  background: var(--glass-card-veil);
+  box-shadow: inset 0 0 0 1px var(--glass-card-rim);
+  -webkit-backdrop-filter: blur(var(--glass-card-blur)) saturate(1.5);
+  backdrop-filter: blur(var(--glass-card-blur)) saturate(1.5);
+}
+[data-glass-frost="field"] {
+  background: var(--glass-field-veil);
+  box-shadow: inset 0 0 0 1px var(--glass-field-rim);
+  -webkit-backdrop-filter: blur(var(--glass-field-blur));
+  backdrop-filter: blur(var(--glass-field-blur));
+}
+[data-glass-frost] > .gs-panel {
+  --panel-bg: transparent;
+  --panel-shadow: none;
+  --panel-backdrop: none;
+  --panel-texture: none;
+  --panel-marks: none;
+  --panel-radius: inherit;
+}
+@layer components {
+  :where([data-glass-frost]) > .rounded-\[inherit\] { border-radius: inherit; }
+}
+
+/* A tooltip in glass: a small label of the card's glass, with a label's corners. Its own chip and
+   shadow are the glass's now. The hint under the toolbar is a pill of it. */
+.gs-tooltip[data-glass-frost] {
+  border-radius: var(--glass-label-radius);
+}
+[data-algorithm-hint] [data-glass-frost],
+[data-glass-frost][data-glass-pill] {
+  border-radius: 9999px;
+}
+
+/* A field in glass (`data-glass-frost="field"`): the kit's text field, a pill. The field inside
+   (the app's own input, number box or text box) has no well of its own, and keeps its focus ring. */
+[data-glass-frost="field"] {
+  border-radius: 9999px;
+  --input-bg: transparent;
+  --input-shadow: 0 0 transparent;
+  --readout-bg: transparent;
+  --readout-shadow: none;
+  --well-radius: 9999px;
+}
+/* The field's glass is drawn on a canvas larger than the field (room for its rim and shadow). In
+   a box that scrolls (the Generate menu's options) that room counted as content: the box scrolled
+   sideways under a finger, and a slider in it lost its drag to that scroll. The field keeps its
+   layout to itself, so what its glass paints past it is paint only, as a shadow is: nothing is
+   cut, and nothing scrolls for it. */
+[data-glass-frost="field"] {
+  contain: layout;
+}
+/* The same on the Notebook, which scrolls as one box: a strip of keys and the kit's canvas controls
+   keep the room their glass is drawn in to themselves, so the Notebook scrolls only as far as its
+   words go, and never sideways. A strip a pop-up opens out of (Copy link) too: at the end of the
+   head's row on a sideways phone, its glass reached 21px past the Notebook, which a finger then
+   scrolled sideways. Its pop-up stands in the top layer, laid out on the window: it opens where
+   it did. */
+.nb [data-glass-body],
+.nb [data-glass-control] {
+  contain: layout;
+}
+.gs-input-glass {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.gs-input-glass > .gs-input {
+  border-radius: inherit;
+}
+/* A text box of many lines keeps a box's corners, and its glass reaches past it (rim and shadow). */
+.tp-editor[data-glass-frost] {
+  border-radius: var(--glass-area-radius);
+  overflow: visible;
+}
+.tp-editor[data-glass-frost]:focus-within {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+/* The keys to pick a node or an edge with, in one strip of glass: they can run to several rows, so
+   the strip has a box's corners, and the keys have no chip of their own, as a body's keys have none. */
+.nb-pick-strip {
+  --panel-radius: var(--glass-area-radius);
+  flex-wrap: wrap;
+}
+[data-glass-body] .nb-pick-key {
+  border-color: transparent;
+  background: transparent;
+  border-radius: 9999px;
+}
+[data-glass-body] .nb-pick-key:hover {
+  background: var(--glass-key-on);
+}
+
+/* The "Your turn" section on the frosted Notebook: its faint fill is painted by a layer under it,
+   not as its own background. Glass takes its tone (light or dark) from the first painted
+   background it sits on, whatever its alpha: a strip of keys on a 7% white fill would turn to
+   light glass. */
+[data-glass-frost] .nb-turn {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+[data-glass-frost] .nb-turn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--color-interactive-hover);
+  pointer-events: none;
+}
+
+/* The Notebook's sheet moves on the glass's own spring (`NotebookSheet.tsx`), not the stylesheet's glide. */
+.nb-dock[data-place="sheet"][data-glass-frost] {
+  transition: none;
 }

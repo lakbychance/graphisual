@@ -26,6 +26,7 @@
  * (`ready.ts`; `src/theme/liquidEntry.ts` loads this chunk before the theme goes on the page).
  */
 import "./liquid.css";
+import "./kit-utilities.css";
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
 import { setElementPainter } from "@/components/liquid-glass/dom-snapshot";
 import { disposeGlassEngine, setGlassTempo } from "@/components/liquid-glass/engine";
@@ -35,15 +36,16 @@ import { paintBoard, watchBoard } from "./board-backdrop";
 import { KIT } from "./kit";
 import { pagePicture, repicture, watchPage } from "./page-picture";
 import { showWhenReady } from "./ready";
+import { LiquidToasts } from "./toasts";
 
 /**
  * The app's cascade layers, in the app stylesheet's order. The kit's CSS (`GLASS_CSS`) puts a rule in
  * `components`, and React places it at the top of the page's head, before the app stylesheet: it
  * would declare `components` first, below Tailwind's `base`, whose reset would then beat every
  * component rule. Declared here first (React keeps styles of one precedence in order), the order
- * stays the app's own.
+ * stays the app's own. (`glass-kit`: the kit's own utility classes, inside its own tree: `kit-utilities.css`.)
  */
-const LAYERS = "@layer ui-sdk, properties, theme, base, components, utilities, physics;";
+const LAYERS = "@layer ui-sdk, properties, theme, base, components, utilities, glass-kit, physics;";
 
 /** The engine's shut-down, waiting for every glass of the commit that took the glass away to let go of it. */
 let shutDown = 0;
@@ -101,9 +103,12 @@ export function LiquidTheme() {
     return () => setGlassTempo("default");
   }, []);
   return (
-    <style href="liquid-glass-layers" precedence="default">
-      {LAYERS}
-    </style>
+    <>
+      <style href="liquid-glass-layers" precedence="default">
+        {LAYERS}
+      </style>
+      <LiquidToasts />
+    </>
   );
 }
 

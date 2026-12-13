@@ -63,13 +63,15 @@
 // outside its button or group, never is and always has (`pressIn` in engine.ts);
 // the control's press and hover swell runs at the page's tempo (`paced`, QUICK_PACE in engine.ts);
 // at `quick`, a stretching surface closes from the moment it starts to and is gone by 200 ms
-// (QUICK_CLOSE_BY), the opening's frames played backwards, skipping only what no longer shows.
+// (QUICK_CLOSE_BY), the opening's frames played backwards, skipping only what no longer shows;
+// an anchor that leaves its control takes its `ready` with it, so the control is marked drawn
+// again when the same popup's anchor comes back to it.
 
 import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 
 import { drawAround, drawDom } from './dom-snapshot'
 import { tallyUp } from './lane/tally'
-import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, QUICK_PACE, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, inView, undrawn, glassSurface, lerp, mixRgb, paced, pressIn, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
+import { GLOW, GLOW_ON, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, QUICK_PACE, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, inView, undrawn, glassSurface, lerp, mixRgb, paced, pressIn, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
 import { GlassStyles, pageReader, watchBackdrop, whenSettled, type GlassOptics } from './glass-layer'
 
 const DESIGN_HEIGHT = 120
@@ -467,6 +469,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
    * the control (the one that closes the surface) lights the control alone.
    */
   const light = (x?: number, y?: number, gain = 1, inList = false, wide = !inList && !isOpen()) => {
+    if (!GLOW_ON) return // (Graphisual fork) No glow: see GLOW_ON in engine.ts.
     // The rule (see GLOW in engine.ts): this light is a button's, so it is the control's. The
     // surface that opens is a surface, lit by the engine's own light (LIGHT) where it is pressed.
     // A choice in a list lights the list around itself (GLOW.select): a list that stretches or
@@ -1356,7 +1359,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     }
     triggerView = view
     // (Graphisual fork) The control's glass reads the bars' shared picture of the page.
-    page.reader = pageReader(e, () => view, { changed: dirty, later: repaintSoon })
+    // (Graphisual fork, "every component in Liquid") An anchor that lies on other glass (the link key's strip on the frosted Notebook) has that glass in its picture, all but itself.
+    page.reader = pageReader(e, () => view, { skip: (other) => other === el, changed: dirty, later: repaintSoon })
     const off = () => el.matches(":disabled, [aria-disabled='true']")
     const onDown = (ev: PointerEvent) => {
       if (off() || ev.button > 0 || HANDED_ON.has(ev)) return
@@ -1527,6 +1531,11 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       for (const p of pages) clearTimeout(p.timer)
       for (const p of pages) p.reader?.dispose()
       delete el.dataset.glassReady
+      // (Graphisual fork) The mark goes with the glass: a popup whose control takes its glass a
+      // second time (a toolbar's, given to another key's popup and back) marks it drawn again.
+      // Left set, the control was never marked again, kept its CSS look under the glass, and
+      // glass inside it (a field, a lens) read that look's white veil as a light surface.
+      ready = false
       delete el.dataset.glassTone
       triggerView = null
       host = null

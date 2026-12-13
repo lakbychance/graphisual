@@ -27,7 +27,7 @@
 // context for the controls only where it draws them itself. `stop` (when the glass leaves the
 // page, lane.ts `onLeaveGlass`) takes away every listener and watcher this file added (one abort
 // signal; `capture: true` where they took `true`) and that context.
-import { HANDED_ON, LIGHT, QUICK_PACE, pace, stepSpring, type Spring } from '../../engine'
+import { CURSOR_LIGHT_ON, HANDED_ON, LIGHT, QUICK_PACE, pace, stepSpring, type Spring } from '../../engine'
 import { glassLane, onLeaveGlass } from '../../lane/lane'
 import { createControlsGl, createUniforms, packUniforms, type ControlsGl } from './gl'
 import type { ControlOp } from './lane-worker'
@@ -324,6 +324,7 @@ async function createRuntime() {
     window.addEventListener(
       'pointermove',
       (e) => {
+        if (!CURSOR_LIGHT_ON) return // (Graphisual fork) No light follows the pointer: see CURSOR_LIGHT_ON in engine.ts.
         pointer.x = e.clientX
         pointer.y = e.clientY
         pointer.active = true
@@ -336,6 +337,7 @@ async function createRuntime() {
     window.addEventListener(
       'scroll',
       () => {
+        if (!CURSOR_LIGHT_ON) return // (Graphisual fork)
         pointer.moved = true
         wake()
       },
@@ -344,6 +346,7 @@ async function createRuntime() {
     document.documentElement.addEventListener(
       'pointerleave',
       () => {
+        if (!CURSOR_LIGHT_ON) return // (Graphisual fork)
         pointer.active = false
         pointer.moved = true
         wake()

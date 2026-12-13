@@ -16,7 +16,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { X } from "lucide-react";
 import {
-  Button, Kbd, Panel, SegmentedControl, SegmentedControlItem, Textarea, Tooltip, TooltipContent, TooltipTrigger,
+  Button, Kbd, Panel, SegmentedControl, SegmentedControlItem, Textarea, Tooltip, TooltipContent, TooltipTrigger, useFrost,
 } from "@/components/ui-sdk";
 import { factList, type Fact } from "../../algorithms/facts";
 import type { GraphEdge, GraphNode } from "../Graph/types";
@@ -203,6 +203,8 @@ export function TextPanel({ onClose }: TextPanelProps) {
     setStorageForm(next);
   };
 
+  // In glass the text box is the kit's frosted field glass.
+  const [frost, frostGlass] = useFrost("field");
   const lineCount = text.split("\n").length;
   const wrong = new Set(problems.map((p) => p.line));
   const unsure = new Set(hints.map((p) => p.line));
@@ -248,7 +250,8 @@ export function TextPanel({ onClose }: TextPanelProps) {
             <dd className="tp-key-note">Edits on the canvas rewrite this text</dd>
           </dl>
 
-          <div className="tp-editor" data-read-only={why ? "" : undefined}>
+          <div className="tp-editor" data-read-only={why ? "" : undefined} {...frost}>
+            {frostGlass}
             <div className="tp-gutter" ref={gutter} aria-hidden="true">
               {Array.from({ length: lineCount }, (_, i) => (
                 <span key={i} data-wrong={wrong.has(i + 1) ? "" : undefined} data-unsure={unsure.has(i + 1) ? "" : undefined}>{i + 1}</span>

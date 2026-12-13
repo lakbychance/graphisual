@@ -26,6 +26,22 @@ export interface GlassKit {
   Checkbox: ComponentType<GlassCheckboxProps>;
   Slider: ComponentType<GlassSliderProps>;
   /**
+   * The kit's frosted glass for what holds content, the first child of its host (`useFrost`):
+   * `card`, GlassCard's glass (a panel, a sheet, a label, a pill); `field`, GlassInput's field
+   * glass without its droplet (a text box, a number box).
+   */
+  Frost: ComponentType<{ kind: GlassFrostKind }>;
+  /**
+   * Around a text box whose value the app may refuse: the box shakes as it turns invalid, as the
+   * kit's own does. The message is the app's to show.
+   */
+  CheckedField: ComponentType<{ invalid: boolean; children: ReactNode }>;
+  /**
+   * How a sheet of glass moves between its two ends (the Notebook's bottom sheet): the way the
+   * kit's glass moves when it is pulled and let go.
+   */
+  sheet: GlassSheetMotion;
+  /**
    * Makes one popup of the kit's glass (a menu, a select, a popover) for a popup whose button is a
    * glass of its own, and hands it up (`onPopup`; null once it is gone). Rendered beside the
    * popup's root by `PopupScope`, so the root itself never remounts when the theme changes.
@@ -34,16 +50,20 @@ export interface GlassKit {
   /**
    * A popup's surface: hands its content the attributes it takes (`props`: the kit's popup surface,
    * or a card; `sideOffset`, the kit's own distance from the button it grows out of) and the glass
-   * to render as its first child. `point`: the content is anchored to a point (no button of glass).
+   * to render as its first child. `point`: the content is anchored to a point (no button of glass):
+   * the surface grows out of that point (`at`, in the window) as the kit's menu grows out of its button.
    * `queue`: how its list's items take their places in the queue they arrive in, one after
    * another (see `GlassQueue`), where the kit's own popup of that kind queues them.
    */
   Surface: ComponentType<{
     kind: GlassPopupKind;
     point?: boolean;
+    at?: { x: number; y: number };
     children: (surface: { props: GlassSurfaceProps; glass: ReactNode; queue?: GlassQueue }) => ReactNode;
   }>;
 }
+
+export type GlassFrostKind = "card" | "field";
 
 export type GlassPopupKind = "menu" | "select" | "popover";
 
@@ -138,3 +158,16 @@ export const GlassContext = createContext<GlassKit | null>(null);
  * as the kit's popover keeps its actions plain). Null: on the page.
  */
 export const GlassPlaceContext = createContext<"body" | "surface" | null>(null);
+
+/** A spring's place and speed (px, px/s). */
+export type GlassSpring = { x: number; v: number };
+export interface GlassSheetMotion {
+  /** How far the sheet shows past an end it has been dragged or thrown `over` px beyond: a little, and never more. */
+  stretch: (over: number) => number;
+  /** Moves `spring` towards `target` by `dt` seconds on the glass's spring. False once it is at rest there. */
+  settle: (spring: GlassSpring, target: number, dt: number) => boolean;
+  /** Calls `step` on each of the glass's frames, before the glass draws, until it returns false. Returns a function that stops it. */
+  drive: (step: (dt: number) => boolean) => () => void;
+  /** After the sheet has been resized: every glass in it is drawn where it now is, on this same frame. */
+  moved: (sheet: Element) => void;
+}

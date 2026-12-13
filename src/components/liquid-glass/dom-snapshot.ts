@@ -611,6 +611,12 @@ export type DomSnapshotOptions = {
    * and `loose` that something painted may move by itself (an animation, an inline transform, a fixed background).
    */
   found?: { pinned: Element[]; touched: boolean; loose: boolean }
+  /**
+   * (Graphisual fork, "glass riding on moving glass") The root is painted at full strength, whatever
+   * its own `opacity`: for a picture that is shown inside the root itself (glass that lies on it),
+   * which fades with it, and would otherwise hold the root faded twice.
+   */
+  solid?: boolean
 }
 
 /**
@@ -682,7 +688,7 @@ function localeOf(lang: string) {
 }
 
 export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: DomSnapshotOptions) {
-  const { origin, region, pinnedIn, skip, onStale, cacheKey = document.documentElement.className, found } = options
+  const { origin, region, pinnedIn, skip, onStale, cacheKey = document.documentElement.className, found, solid } = options
   const originX = origin.left
   const originY = origin.top
   const deferred: { element: Element; opacity: number }[] = []
@@ -694,7 +700,8 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
   const walk = (element: Element, parentOpacity: number, isDeferred = false, style = getComputedStyle(element), measured?: DOMRect) => {
     if (skip?.(element)) return
     if (style.display === 'none' || style.visibility === 'hidden') return
-    const opacity = parentOpacity * Number(style.opacity)
+    // (Graphisual fork: `solid`.)
+    const opacity = solid && element === root ? parentOpacity : parentOpacity * Number(style.opacity)
     if (opacity < 0.01) return
     if (!isDeferred && element !== root && (style.position === 'fixed' || style.position === 'sticky')) {
       deferred.push({ element, opacity: parentOpacity })

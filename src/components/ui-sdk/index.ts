@@ -17,4 +17,4 @@ export {
 } from "./select";
 export { Stepper } from "./number-input";
 export { Field, FieldLabel, FieldDescription, Input, Textarea } from "./field";
-export { Panel, Well, Kbd, Label, Divider, CardButton } from "./surface";
+export { Panel, Well, Kbd, Label, Divider, CardButton, useFrost } from "./surface";

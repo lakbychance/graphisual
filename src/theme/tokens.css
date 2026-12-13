@@ -276,6 +276,18 @@
   --glass-surface-blur: 3px;
   --glass-surface-radius: 24px;
   --glass-popover-radius: 26px;
+  /* Frosted glass that holds content (the Notebook, the edge list, a tooltip, the hint; the kit's
+     card): the kit card's own corners, and its look until the glass has drawn (and without WebGL2). */
+  --glass-card-radius: 28px;
+  --glass-card-veil: rgb(40 40 40 / 0.62);
+  --glass-card-rim: rgb(255 255 255 / 0.45);
+  --glass-card-blur: 3px;
+  --glass-label-radius: 12px;
+  --glass-area-radius: 16px;
+  /* A frosted field (the kit's text field): its look until the glass has drawn. */
+  --glass-field-veil: rgb(23 23 23 / 0.7);
+  --glass-field-rim: rgb(255 255 255 / 0.15);
+  --glass-field-blur: 12px;
   /* a lens's group and options: the kit's dark GlassTabs (Tailwind's neutral-700 and -400) */
   --glass-lens-group: rgb(255 255 255 / 0.08);
   --glass-lens: oklch(37.1% 0 0);

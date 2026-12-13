@@ -34,6 +34,9 @@ import { tallyUp } from "@/components/liquid-glass/lane/tally";
 
 /** Room around each glass's canvas in its band (CSS px): a press swells the canvas, a pull moves and stretches it. */
 const ROOM = { x: 48, y: 24 };
+/** Two bands that reach each other become one only if the box around both is at most this many times their two areas together (see `bandFor`). */
+const JOINED_MOST = 1.25;
+const area = (e: Edges) => Math.max(0, e.right - e.left) * Math.max(0, e.bottom - e.top);
 /**
  * Bands end this far (CSS px) past the window's edges: nothing lies further out, and what the glass
  * reads past a band's edge is its edge, empty here, as an empty picture shows the page's own colour.
@@ -149,6 +152,11 @@ function bandFor(whole: Edges, scale: number, group: string): Band | null {
   });
   // (A popup's surface's is not joined to another: each is one surface's part of the page.)
   for (const b of group ? [] : bands.filter((b) => !b.group && b.left < want.right && b.right > want.left && b.top < want.bottom && b.bottom > want.top)) {
+    // Not one whose joining would picture far more of the page than the two do apart (a bar across
+    // the top and a panel down the side: the box around both is most of the window, and was
+    // pictured again whenever anything on the board changed). Each then keeps its own band.
+    const around = (Math.max(want.right, b.right) - Math.min(want.left, b.left)) * (Math.max(want.bottom, b.bottom) - Math.min(want.top, b.top));
+    if (around > JOINED_MOST * (area(want) + area(b))) continue;
     want.left = Math.min(want.left, b.left);
     want.top = Math.min(want.top, b.top);
     want.right = Math.max(want.right, b.right);
@@ -399,12 +407,18 @@ export function watchPage(): () => void {
     measureWindow();
     moved();
   };
+  // (A box that scrolls inside glass shows in no band: all glass is left out of them. The glass
+  // that has it in its own copy hears of the scroll itself, `pageReader`'s `scrolled`.)
+  const scrolled = (event: Event) => {
+    if (event.target instanceof Element && event.target.closest(LEFT_OUT)) return;
+    moved();
+  };
   addEventListener("resize", resized, { passive: true });
-  addEventListener("scroll", moved, { passive: true, capture: true });
+  addEventListener("scroll", scrolled, { passive: true, capture: true });
   return () => {
     observer.disconnect();
     removeEventListener("resize", resized);
-    removeEventListener("scroll", moved, { capture: true });
+    removeEventListener("scroll", scrolled, { capture: true });
     for (const band of bands) {
       forgetPicture(band.canvas);
       band.canvas.width = band.canvas.height = 0;

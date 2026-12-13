@@ -9,15 +9,19 @@
  * flicked towards), or tap the grabber or the headline. The grabber is a button: Enter or Space opens or
  * closes it, the up and down arrows open and close it. Dragging the sheet never moves the graph, nor
  * the other way round: the graph listens only on itself. With reduced motion the sheet snaps at once.
+ * In glass (the Liquid theme) the sheet is frosted glass that moves as that glass does: dragged past
+ * either height it stretches a little way and no further, and let go it settles on the glass's spring.
  *
  * Open, or at peek with the step's list of edges open, the sheet tells the run fit how far up it reaches
  * (`useSheetRoom`), so the graph makes room for it as it opens and takes it back as it closes.
  */
-import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { use, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import * as m from "motion/react-m";
 import { useIsPresent, useReducedMotion } from "motion/react";
 import { useSheetRoom, useWindowSize } from "../../hooks/useRunFit";
 import type { Run } from "../../utils/visualization/runView";
+import { useFrost } from "@/components/ui-sdk";
+import { GlassContext } from "@/components/ui-sdk/glass";
 import { Notebook } from "./Notebook";
 
 /** How much of the window the open sheet takes along the bottom of an upright phone. */
@@ -87,6 +91,33 @@ export function NotebookSheet({ run, index, onScrub }: NotebookSheetProps) {
   const reduceMotion = useReducedMotion();
   // Leaving (its exit playing, say as the phone turns), the sheet no longer takes room from the graph.
   const present = useIsPresent();
+  // In glass the sheet is frosted glass, and its panel steps aside.
+  const [frost, frostGlass] = useFrost();
+  // Glass moves the sheet on its own spring (null: the stylesheet's glide, as in every other theme).
+  const motion = use(GlassContext)?.sheet ?? null;
+  // That spring: where the sheet is on its way between its heights (it may pass them) and how fast, where it is going, and what stops it.
+  const spring = useRef({ x: 0, v: 0, to: -1, stop: null as (() => void) | null });
+  useEffect(() => () => spring.current.stop?.(), []);
+  /** The height shown for a place on the way: between the two heights itself, a little way past either. */
+  const shown = (at: number, { peek, half }: { peek: number; half: number }) =>
+    !motion ? Math.min(half, Math.max(peek, at)) : at < peek ? peek - motion.stretch(peek - at) : at > half ? half + motion.stretch(at - half) : at;
+  /** In glass: the sheet goes to `to` on the glass's spring, from where it is, at the speed it has (`speed`, px/s: a flick's). */
+  const settle = (el: HTMLElement, top: HTMLElement, to: number, speed?: number) => {
+    const s = spring.current;
+    if (!motion) return;
+    if (speed !== undefined) s.v = speed;
+    if (s.stop && s.to === to) return;
+    s.stop?.();
+    s.to = to;
+    s.x = el.offsetHeight;
+    s.stop = motion.drive((dt) => {
+      const moving = motion.settle(s, to, dt);
+      el.style.height = `${shown(s.x, heightsOf(el, top))}px`;
+      motion.moved(el);
+      if (!moving) s.stop = null;
+      return moving;
+    });
+  };
 
   // The sheet's height: peek or half, kept up to date as the step text's room or the window changes
   // (never in the middle of a drag). Set before the first paint, so the run fit measures it at rest.
@@ -97,13 +128,22 @@ export function NotebookSheet({ run, index, onScrub }: NotebookSheetProps) {
     const fit = () => {
       if (drag.current?.moved) return;
       const heights = heightsOf(el, top);
-      el.style.height = `${open ? heights.half : heights.peek}px`;
+      const height = open ? heights.half : heights.peek;
+      // (In glass it springs there, but for its first height and with reduced motion.)
+      if (motion && !reduceMotion && el.style.height) settle(el, top, height);
+      else {
+        spring.current.stop?.();
+        spring.current.stop = null;
+        el.style.height = `${height}px`;
+      }
       useSheetRoom.setState({ room: present ? roomAt(open, top, heights) : null });
     };
     fit();
     const watch = new ResizeObserver(fit);
     watch.observe(top);
     return () => watch.disconnect();
+    // (`settle` and `motion` are read as they are when the height changes.)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, present, size]);
   useEffect(() => () => useSheetRoom.setState({ room: null }), []);
 
@@ -113,6 +153,9 @@ export function NotebookSheet({ run, index, onScrub }: NotebookSheetProps) {
     dragged.current = false;
     if (e.button !== 0 || onControl(e.target) || !dock.current) return;
     const height = dock.current.offsetHeight;
+    // (Caught on its way, the sheet is held where it is.)
+    spring.current.stop?.();
+    spring.current.stop = null;
     drag.current = { id: e.pointerId, y: e.clientY, from: height, height, at: e.timeStamp, speed: 0, moved: false };
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -126,12 +169,12 @@ export function NotebookSheet({ run, index, onScrub }: NotebookSheetProps) {
       e.currentTarget.setPointerCapture(e.pointerId);
       el.dataset.dragging = "";
     }
-    const { peek, half } = heightsOf(el, head.current);
-    const height = Math.min(half, Math.max(peek, d.from + lift));
+    const height = shown(d.from + lift, heightsOf(el, head.current));
     if (e.timeStamp > d.at) d.speed = (height - d.height) / (e.timeStamp - d.at);
     d.height = height;
     d.at = e.timeStamp;
     el.style.height = `${height}px`;
+    motion?.moved(el);
   };
   const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
@@ -147,7 +190,8 @@ export function NotebookSheet({ run, index, onScrub }: NotebookSheetProps) {
     const speed = e.timeStamp - d.at > HELD ? 0 : d.speed;
     const opens = speed > FLICK || (speed >= -FLICK && d.height - peek > (half - peek) / 2);
     // It glides on from where the finger left it (the layout effect does this too when the height changes).
-    el.style.height = `${opens ? half : peek}px`;
+    if (motion && !reduceMotion) settle(el, head.current, opens ? half : peek, speed * 1000);
+    else el.style.height = `${opens ? half : peek}px`;
     useSheetRoom.setState({ room: roomAt(opens, head.current, heights) });
     setOpenRun(opens ? run : null);
   };
@@ -158,11 +202,13 @@ export function NotebookSheet({ run, index, onScrub }: NotebookSheetProps) {
       data-run-fit-avoid={present ? "" : undefined}
       data-place="sheet"
       className="nb-dock"
+      {...frost}
       initial={{ opacity: 0, ...(reduceMotion ? {} : { y: 12 }) }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, ...(reduceMotion ? {} : { y: 12 }) }}
       transition={{ duration: 0.2, ease: "easeOut" }}
     >
+      {frostGlass}
       <Notebook
         run={run}
         index={index}

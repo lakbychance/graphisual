@@ -31,9 +31,18 @@ const SWAP = "data-glass-swap";
  * the change of theme when Liquid is chosen in Settings.
  */
 export const DEADLINE = 1000;
-/** When the wait in course ends (`performance.now()`), and how much of it is left, ms. */
+/**
+ * How long the page waits, from the same moment, once some of its glass has drawn (ms): the glass
+ * can draw here, so the page waits for the rest of it and shows all at once, a little later (a
+ * phone about twice as slow as the slow test phone needs a few frames past `DEADLINE`), where
+ * `DEADLINE` would show the rest plain for a blink. A wait that still does not end (one glass
+ * that never draws) is cut off here. `DEADLINE` stays the limit for glass that cannot draw at all.
+ */
+export const DRAWN_DEADLINE = 3000;
+/** When the wait in course ends (`performance.now()`), and how much of it is left, ms; `drawnLeft`: once some glass has drawn. */
 let waitEnds = 0;
 export const waitLeft = () => Math.max(0, waitEnds - performance.now());
+export const drawnLeft = () => Math.max(0, waitEnds + DRAWN_DEADLINE - DEADLINE - performance.now());
 
 /** The glass chunk: not asked for yet, on its way, here, or not to be had. */
 type Glass = { state: "idle" | "loading" | "failed"; chunk: null } | { state: "ready"; chunk: LiquidChunk };
@@ -52,17 +61,42 @@ export function watchLiquidGlass(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
+/**
+ * The glass chunk brings a stylesheet of its own, which the page waits for with the chunk's code.
+ * A stylesheet that is on its way holds up all painting in WebKit: one that hangs left the page
+ * blank for as long as it hung, whatever the deadline said. So a stylesheet still on its way at
+ * the deadline is set aside (a `media` that matches nothing: the browser goes on fetching it and
+ * no longer waits for it to paint) and applies again the moment it has loaded.
+ */
+function paintWithoutPendingStyles() {
+  for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')) {
+    if (link.sheet) continue;
+    const media = link.media;
+    link.media = "not all";
+    link.addEventListener("load", () => (link.media = media || "all"), { once: true });
+  }
+}
+
 /** Downloads the glass chunk (once; a failed download is tried again when next asked for). Null: it cannot be had. */
 export function loadLiquid(): Promise<LiquidChunk | null> {
   if (loading) return loading;
   if (glass.state !== "ready") set({ state: "loading", chunk: null });
+  // (Whoever waits for the chunk: its stylesheet never keeps the page from painting past the deadline.)
+  let here = false;
+  const styles = window.setTimeout(() => here || paintWithoutPendingStyles(), DEADLINE);
+  const came = () => {
+    here = true;
+    clearTimeout(styles);
+  };
   // (Asked of the build itself, so that one without the theme never has the chunk.)
   loading = (__LIQUID_THEME__ ? import("../liquid") : Promise.reject<LiquidChunk>()).then(
     (chunk) => {
+      came();
       set({ state: "ready", chunk });
       return chunk;
     },
     () => {
+      came();
       loading = null;
       set({ state: "failed", chunk: null });
       // (The worker the page's head started for the glass has nothing to draw for.)

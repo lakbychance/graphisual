@@ -176,6 +176,18 @@ springs, light and cohesion constants are untouched):
 - `glass-card.tsx`: `GlassCardGlass`, the card's own glass (its optics, tint and shadow, exactly as
   `GlassCard` merges them) without its box, for a surface whose box is someone else's (a popover
   of the app's, beside the control that opens it).
+- `glass-toast.tsx` (new here, from the kit's bd3f621): the kit's toaster, word for word, except
+  that the page's lean towards an arriving toast is not brought along (`glass-gather.ts` is not
+  vendored; the owner keeps the page still): `GATHER`, `canGather` and `gatherPage` stand in the
+  file as the nothing they then are. Its Tailwind classes are compiled for the Liquid chunk only
+  (`src/liquid/kit-utilities.css`).
+- `glass-input.tsx` (new here, from the kit's bd3f621, unchanged): used for `GlassInputError`, the
+  pill that says what is wrong with a field's value, and `INPUT_SHAKE`, the shake's numbers (the
+  app's own fields carry the kit's field glass through `src/liquid/kit.tsx`, which plays the same
+  shake on them). Its classes are compiled for the Liquid chunk only, as the toaster's are.
+- `glass-layer.tsx`, `glass-popup.tsx` (`pageReader`'s `skip`): a glass never reads its own host
+  as part of another glass's contents. Glass that lies on a frosted panel (a strip of keys on the
+  Notebook) otherwise refracted its own labels, drawn with the panel behind it.
 - `controls/Switch.tsx`, `controls/Checkbox.tsx`: `controlProps`, attributes for the control
   element itself (its accessible name, `id`, the app's handlers), spread after the kit's own.
 - `controls/RangeSlider.tsx`: `thumbLabel`, the accessible name of the thumb's input when the
@@ -233,6 +245,59 @@ springs, light and cohesion constants are untouched):
 - `controls/glass/useGlassCanvas.ts`: no view is made for a canvas whose effect was already
   cleaned up (an effect mounted twice): that view would wipe what the live one drew, and the
   control stayed blank until the pointer passed over it.
+- Glass that lies on moving glass rides with it (the keys on a sheet being dragged, a panel's keys
+  while it opens). The kit took such glass a new picture on every frame of the move.
+  - `engine.ts`: each glass `glassIn` reports says whether the glass that asked lies on it (`under`).
+  - `glass-layer.tsx` (`pageReader`): the copy it keeps is placed by where the glass is in the
+    window, not in the picture. While glass under this one has just moved or changed size
+    (all of it by the same amount, within `RIDE_SETTLE`), the copy is kept and read from where the
+    glass was when it was made (`ride`): the glass shows what it showed, and goes with its
+    carrier, as a sticker on a tray does. Once the carrier has rested for `RIDE_SETTLE` the glass
+    is pictured again, once. A box that scrolls inside glass tells the readers on it
+    (`scrolled`), which picture again on the next frame they do not ride.
+  - `dom-snapshot.ts`: `solid` paints the root at full strength whatever its own opacity; the
+    carrier under a riding glass is drawn so (its fade is the carrier's own, not the picture's).
+  - Measured (2026-12-12, phone sheet dragged 2 s, WebKit iPhone profile, three runs): the page
+    pictured 1 time a drag where it was 62 to 66, the page's work per frame 0.65 ms where it
+    was 1.6; the keys within 1 px of the sheet on every frame, and the same picture as a fresh
+    one once settled (0.000% of pixels differ).
+- `glass-layer.tsx` (`pageReader`, `same`): other glass in a glass's picture that stands where it
+  stood, its body `WITH_GLASS_APART` or more from this glass's body, no longer makes this glass
+  copy its picture again when it is only drawn differently (all it adds there is the far edge of
+  its soft shadow; the same reasoning as `mix:apart`). Keys on a panel copied on every frame that
+  a bar across the page drew a new light. Measured (2026-12-13, WebKit desktop, Auto/Step x10
+  with the edge list open): 0 copies where the whole-app pass made 63 to 71 (base 35).
+- **No glow (the owner's decision, 2026-12-13; not the kit's look).** `engine.ts`: `LIGHT.on` is
+  `false` (the kit: `true`), so no glass is lit under a press, the canvas controls' included
+  (`controls/glass/runtime.ts` reads the same switch); `GLOW_ON` (new, `false`) turns off the
+  flash of a pressed button, of a choice made in a surface and of a lens that lands (`flash`), and
+  `glass-popup.tsx` the light that rises on a control as its menu opens or is pressed (`light`).
+  Nothing is worked out, drawn or kept awake for them. Untouched: the glass, its refraction, rim
+  and the reflection between neighbours, the hover swell, the pull with its stretch and spring,
+  the lens's slide and menus growing out. Both switches set back to `true` give the kit's
+  behaviour.
+- **No light following the mouse (the owner's decision, 2026-12-13; not the kit's look).**
+  `engine.ts`: `CURSOR_LIGHT_ON` (new, `false`) turns off the rim light that leans towards a mouse
+  pointer on glass that says `cursorLight` (every bar, key, lens and canvas control): the rim keeps
+  its fixed light, as on a touch screen and before a mouse first moves. The engine and the canvas
+  controls' engine (`controls/glass/runtime.ts`, the same switch) no longer follow the pointer:
+  their `pointermove`, `pointerleave` and (the controls') `scroll` listeners return at once, so a
+  mouse moving over still glass asks for no frame and no draw. Measured (2026-12-13, desktop,
+  mouse moved 2 s beside a still bar, to the worker): 0 messages where it was 79 to 167, Chrome
+  and WebKit. `true` gives the kit's behaviour back.
+- `lane/lane.ts`: `glassLaneAble` says whether the lane's worker has said it can draw or has drawn
+  a frame. The page's wait for its glass asks it (`src/liquid/ready.ts`): a slow phone whose
+  glass is on its way is waited for, where one whose glass cannot draw is not.
+
+- A glass inside another glass's host (a field or a lens in a menu out of a toolbar; fixes, 2026-12-13):
+  - `glass-popup.tsx`: the anchor's `ready` goes back to false when the anchor leaves its control.
+    A toolbar's glass is handed from one key's popup to another's and back (`Body` in
+    `src/liquid/kit.tsx`); the second time a popup took it, the toolbar was never marked
+    `data-glass-ready` again and kept its CSS look (a white veil) under its glass.
+  - `engine.ts`, `surfaceColorOf`: a glass host that has yet to draw is not a painted surface
+    (its CSS look stands in for its glass and goes once it has drawn), so glass inside it takes
+    the tone it will have then. Read on the veil, a field and a lens on a dark page turned to
+    light glass (a pale white pill) and stayed so. Changes an existing code path.
 
 Lint relaxes two style rules here only (`eslint.config.js`). Only `src/liquid/` imports this folder,
 as its own lazy chunk with its own stylesheet (the glass lab and the Liquid theme).

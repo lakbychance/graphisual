@@ -149,6 +149,13 @@ export function glassOnScreen(done: () => void) {
   if (lane) lane.shown(done)
   else done()
 }
+/**
+ * (Graphisual fork) The lane's worker has said it can draw (it has its WebGL), or has drawn a
+ * frame: glass is on its way, even if none has reached the page yet. False again once the worker
+ * is lost. For whoever decides how long a page waits for its glass (`src/liquid/ready.ts`).
+ */
+let able = false
+export const glassLaneAble = () => able
 /** No glass can be drawn here at all (no WebGL2): the lane, or a worker started ahead for it, is ended. */
 export function noGlassLane() {
   lane?.end()
@@ -636,13 +643,20 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
   worker.onmessage = (e: MessageEvent<FromLane>) => {
     const m = e.data
     if (ended) return
+    if (m.t === 'ready') able = true
     if (m.t === 'ack') {
       answered = true
+      able = true
       // (An answer comes between two showings of the page, never between a frame's script and its
       // showing: what goes on the page here is read by all of the next frame's script before it shows.)
       if (pending?.seq === m.seq) settle()
-    } else if (m.t === 'failed') lost(false)
-    else if (m.t === 'lost') lost(true)
+    } else if (m.t === 'failed') {
+      able = false
+      lost(false)
+    } else if (m.t === 'lost') {
+      able = false
+      lost(true)
+    }
     else if (m.t === 'shown') {
       const done = showing.get(m.id)
       showing.delete(m.id)
@@ -652,7 +666,10 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
       stats.delete(m.id)
     } else if (m.t !== 'ready') for (const guest of guests) guest.message(m)
   }
-  worker.addEventListener('error', () => lost(false))
+  worker.addEventListener('error', () => {
+    able = false
+    lost(false)
+  })
   send({ t: 'init', debug: asked('glassdebug') === 'stamp' })
 
   const end = () => {

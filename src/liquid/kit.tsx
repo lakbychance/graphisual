@@ -3,9 +3,13 @@
  * `components/ui-sdk/glass.ts`). Each part is the kit's own component, used as the kit's demo uses
  * it: the wrappers keep the app's behaviour, keyboard and accessible names, and put this glass in.
  */
+import { Field } from "@ui-sdk/react/field";
 import { use, useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { getGlassEngine, pace, PULL, QUICK_PACE, rubberBand, stepSpring } from "@/components/liquid-glass/engine";
 import { GlassCardGlass } from "@/components/liquid-glass/glass-card";
-import { GlassLayer } from "@/components/liquid-glass/glass-layer";
+import { INPUT_SHAKE } from "@/components/liquid-glass/glass-input";
+import { GlassLayer, type GlassOptics } from "@/components/liquid-glass/glass-layer";
 import { GlassLens } from "@/components/liquid-glass/glass-lens";
 import {
   GlassPopupAnchor,
@@ -23,9 +27,11 @@ import {
   GlassPopupScopeContext,
   type GlassBodyHandle,
   type GlassCheckboxProps,
+  type GlassFrostKind,
   type GlassKit,
   type GlassPopupHandle,
   type GlassPopupKind,
+  type GlassSheetMotion,
   type GlassPopupScope,
   type GlassQueue,
   type GlassSliderProps,
@@ -168,13 +174,16 @@ function ButtonGlass() {
 function Surface({
   kind,
   point,
+  at,
   children,
 }: {
   kind: GlassPopupKind;
   point?: boolean;
+  at?: { x: number; y: number };
   children: (surface: { props: GlassSurfaceProps; glass: ReactNode; queue?: GlassQueue }) => ReactNode;
 }) {
   const scope = use(GlassPopupScopeContext);
+  if (at) return <PointSurface at={at}>{children}</PointSurface>;
   const popup = !point && scope?.popup && (scope.anchors > 0 || scope.body) ? scope.popup : null;
   // Items arrive one after another where the kit's popup of the kind queues them: GlassSelect's
   // options, and GlassDropdownMenuContent's children out of a group. GlassMenu's arrive together.
@@ -201,6 +210,43 @@ function Surface({
         glass: <GlassCardGlass {...SURFACE_CARD} />,
       };
   return <GlassPopupScopeContext value={null}>{children({ ...surface, queue })}</GlassPopupScopeContext>;
+}
+
+/** The spot a surface grows out of: this wide (px), round, so the glass starts as a dot. */
+const SPOT = 2;
+const OUT_OF_POINT = { opening: "grow" } as const;
+
+/**
+ * A surface anchored to a point of the page (the tapped spot of an edge, a node): the kit's
+ * growing popup (GlassMenu's, `opening: "grow"`), whose control is that spot. The kit's popup
+ * grows out of its button's outline; here the button is a dot at the point, which nothing presses
+ * and no one sees shut (the surface is on the page only while it is open, opening or closing), so
+ * the glass grows out of the tapped spot and shrinks back into it. The dot follows the point.
+ */
+function PointSurface({
+  at,
+  children,
+}: {
+  at: { x: number; y: number };
+  children: (surface: { props: GlassSurfaceProps; glass: ReactNode; queue?: GlassQueue }) => ReactNode;
+}) {
+  const popup = useGlassPopup(OUT_OF_POINT);
+  return (
+    <GlassPopupScopeContext value={null}>
+      {createPortal(
+        <span
+          aria-hidden="true"
+          data-glass-host=""
+          data-glass-spot=""
+          style={{ position: "fixed", left: at.x - SPOT / 2, top: at.y - SPOT / 2, width: SPOT, height: SPOT, borderRadius: 9999, pointerEvents: "none" }}
+        >
+          <GlassPopupAnchor popup={popup} />
+        </span>,
+        document.body,
+      )}
+      {children({ props: { "data-glass-popup": "", "data-glass-skip": "" }, glass: <GlassPopupSurface popup={popup} /> })}
+    </GlassPopupScopeContext>
+  );
 }
 
 function Lens({ value, disabled, options }: { value: string | number | null; disabled?: boolean; options?: string }) {
@@ -256,13 +302,155 @@ function SliderGlass({ value, onChange, min, max, step, disabled, name, thumbLab
   );
 }
 
+/**
+ * A frost that is all frost (the kit's card and field: `frostMix` 1) has the engine paint a small
+ * picture of the page for that glass alone, again whenever the glass is asked to draw: one more
+ * picture of the board for every frosted panel, pill and box, on each frame a sheet is dragged.
+ * A thousandth of the sharp page let through (far under one level of any colour) makes it read
+ * the one picture all the other glass shares, taken only when the page behind changes.
+ */
+const SHARED_FROST = 0.999;
+const CARD_READS_SHARED: GlassOptics = { frostMix: SHARED_FROST };
+
+/**
+ * The kit's field glass (GlassInput's, `glass-input.tsx` of the kit, which is Search's): Button's
+ * glass with a frosted face that takes a quarter of the kit's light, a hairline of dark on its
+ * very edge, vivid colour through it and Card's shadow, under a 74% tint and a 3.5 px frost. The
+ * kit's own values, word for word; no droplet (a field of the app's has no clear button).
+ */
+const FIELD_OPTICS: GlassOptics = {
+  outlineColor: "#000000",
+  outlineAlpha: 0.13,
+  outlineWidth: 0.85,
+  inner: 0.25,
+  reflection: 0.25,
+  caustic: 0.25,
+  rim: 0.75,
+  mirror: 0.25,
+  saturation: 2,
+  shadow: 1.74,
+  shadowSoftness: 4.17,
+  shadowOffset: 1.82,
+  shadowFlush: true,
+  frostMix: SHARED_FROST,
+};
+const FIELD = { tint: 0.74, blur: 3.5 };
+
+
+/**
+ * GlassInput's shake of a value that fails its check, for a field of the app's in the kit's field
+ * glass: the kit's own effect (`glass-input.tsx`), its steps, time and curve (INPUT_SHAKE), on the
+ * same occasions (the input's `invalid` event, and `aria-invalid` turning true), moving the same
+ * thing (the Field the input is in, else the field itself). Not with reduced motion.
+ */
+function FieldShake() {
+  const [mark, setMark] = useState<HTMLSpanElement | null>(null);
+  useEffect(() => {
+    const glass = mark?.parentElement;
+    const input = glass?.querySelector("input");
+    const el = glass?.closest<HTMLElement>('[data-slot="field"]') ?? glass;
+    if (!el || !input) return;
+    let running: Animation | undefined;
+    const play = () => {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (running?.playState === "running" && Number(running.currentTime ?? 0) < 60) return;
+      running?.cancel();
+      running = el.animate(
+        INPUT_SHAKE.x.map((x) => ({ transform: `translateX(${x}px)`, easing: INPUT_SHAKE.ease })),
+        { duration: INPUT_SHAKE.ms },
+      );
+      // (On the frame it was asked for, as the kit starts it.)
+      const time = document.timeline.currentTime;
+      if (time !== null) running.startTime = time;
+    };
+    let was = input.getAttribute("aria-invalid") === "true";
+    const watch = new MutationObserver(() => {
+      const now = input.getAttribute("aria-invalid") === "true";
+      if (now && !was) play();
+      was = now;
+    });
+    watch.observe(input, { attributes: true, attributeFilter: ["aria-invalid"] });
+    input.addEventListener("invalid", play);
+    return () => {
+      watch.disconnect();
+      input.removeEventListener("invalid", play);
+      running?.cancel();
+    };
+  }, [mark]);
+  return <span ref={setMark} hidden />;
+}
+
+/**
+ * UI SDK's Field around a box of the app's whose value the app itself checks: the box shakes when
+ * the value is refused (`FieldShake`, the kit's own shake). The app shows the message itself.
+ */
+function CheckedField({ invalid, children }: { invalid: boolean; children: ReactNode }) {
+  return (
+    <Field invalid={invalid} className="gs-field w-fit">
+      {children}
+    </Field>
+  );
+}
+
+/**
+ * Frosted glass for what holds content: GlassCard's own glass and drop shadow with the kit's
+ * defaults (a 3 px frost under 62% of a dark grey, a white line inside the rim, still under the
+ * pointer), or GlassInput's field glass (still too: a field is a surface).
+ */
+function Frost({ kind }: { kind: GlassFrostKind }) {
+  if (kind === "field")
+    return (
+      <>
+        <GlassLayer material="clear" tint={FIELD.tint} blur={FIELD.blur} swell={false} optics={FIELD_OPTICS} />
+        <FieldShake />
+      </>
+    );
+  return <GlassCardGlass optics={CARD_READS_SHARED} />;
+}
+
+/**
+ * A sheet of glass between two ends, moved as the kit moves glass that is pulled (PULL in
+ * engine.ts, its numbers unchanged): past an end it follows through the kit's rubber band, as far
+ * as the kit lets its larger glass be pulled; let go, it comes to rest on the spring pulled glass
+ * swings back on, at the theme's tempo.
+ */
+const SHEET: GlassSheetMotion = {
+  stretch: (over) => rubberBand(over, PULL.reachMax, PULL.resistance),
+  settle: (spring, target, dt) => {
+    const moving = stepSpring(spring, target, { omega: ((2 * Math.PI) / PULL.release) * pace(QUICK_PACE.pull), zeta: 1 - PULL.releaseBounce }, dt);
+    if (moving && (Math.abs(spring.x - target) > 0.25 || Math.abs(spring.v) > 4)) return true;
+    spring.x = target;
+    spring.v = 0;
+    return false;
+  },
+  drive: (step) => {
+    const engine = getGlassEngine();
+    if (engine) return engine.drive(step);
+    // (No glass to draw: the browser's own frames.)
+    let last = performance.now();
+    let frame = requestAnimationFrame(function tick(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      frame = step(dt) ? requestAnimationFrame(tick) : 0;
+    });
+    return () => cancelAnimationFrame(frame);
+  },
+  moved: (sheet) => {
+    sheet.dispatchEvent(new Event("glass-measure"));
+    for (const host of sheet.querySelectorAll("[data-glass-host]")) host.dispatchEvent(new Event("glass-measure"));
+  },
+};
+
 export const KIT: GlassKit = {
+  sheet: SHEET,
+  CheckedField,
   Body,
   Button: ButtonGlass,
   Lens,
   Switch: SwitchGlass,
   Checkbox: CheckboxGlass,
   Slider: SliderGlass,
+  Frost,
   PopupMaker,
   Surface,
 };

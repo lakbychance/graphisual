@@ -38,6 +38,8 @@
 //   slide, the canvas controls and the spring back after a pull run faster, damping unchanged.
 //   This changes existing code: those springs are read through `paced` (or `pace`) here, in
 //   glass-layer, glass-lens, glass-popup and the canvas controls; at `default` they are the same.
+// - No light follows the mouse pointer (`CURSOR_LIGHT_ON`, new, `false`; the owner's decision): the
+//   pointer is not listened to for it. This changes existing code: the two listeners that aimed it.
 
 // - The drawing is a module of its own (gl-backend.ts), behind a seam (`GlassDrawer`, `localDrawer`,
 //   `glassSurface`): the engine works every frame out here, motion and all, and hands it over as a
@@ -51,6 +53,8 @@
 // - Glass that is pulled takes a finger's drag for itself (`claim`: its host carries
 //   `data-glass-pull`, `touch-action: none` in GLASS_CSS): a phone otherwise takes the drag for a
 //   scroll, ends the press after a few px and shows the page's scroll bar. The pull is untouched.
+// - `surfaceColorOf` looks through a glass host that has yet to draw: glass inside it takes the
+//   tone it will have once that host's CSS look has given way to its glass.
 
 import { createGlBackend, type Packet, type Part } from './gl-backend'
 import { glassLane, leaveGlassLane, noGlassLane, revivedSurface } from './lane/lane'
@@ -97,6 +101,8 @@ export type GlassIn = {
    * show anywhere on its canvas.
    */
   shows: { left: number; top: number; right: number; bottom: number } | null
+  /** (Graphisual fork, "glass riding on moving glass") The glass that asked lies on this one: its host is inside this one's (a key on a frosted sheet). */
+  under: boolean
 }
 
 /** One frame of one glass shape. Lengths in CSS px; origin = the canvas's top-left. */
@@ -482,6 +488,22 @@ export function stepSpring(s: Spring, target: number, { omega, zeta }: { omega: 
  * so black stays black and white stays white). These are
  * the values for wider controls; GLOW_SMALL, below, holds the same set for small ones.
  */
+/**
+ * (Graphisual fork, the owner's decision of 2026-12-13) The glow is off: no flash when a button is
+ * pressed or a choice is made, none as a menu opens, none as a lens lands; with LIGHT.on off there
+ * is no light under a press either. Nothing is worked out, drawn or kept awake for them. The kit
+ * has no switch for the flash; `true` gives its own behaviour back, with LIGHT.on.
+ */
+export const GLOW_ON: boolean = false
+/**
+ * (Graphisual fork, the owner's decision of 2026-12-13) The rim light of a glass that says
+ * `cursorLight` does not lean towards the mouse pointer: every glass keeps its fixed light, as it
+ * has on a touch screen and before a mouse first moves. The pointer is not followed for it, and a
+ * mouse moving over the page asks for no frame and no draw (the canvas controls' engine,
+ * `controls/glass/runtime.ts`, reads the same switch). The kit has no switch for it; `true` gives
+ * its own behaviour back.
+ */
+export const CURSOR_LIGHT_ON: boolean = false
 export const GLOW = {
   /** One press, at the centre of the light. Presses that land before the last has faded add up, to `stack` presses at most. */
   amount: 3.55,
@@ -596,7 +618,8 @@ export const MORPH_GLOW_SMALL: typeof GLOW = { ...GLOW_SMALL, stack: MORPH_GLOW.
  * https://github.com/Glass-HQ/liquid-glass). Read on every frame: do not tune them casually.
  */
 export const LIGHT = {
-  on: true,
+  // (Graphisual fork, the owner's decision of 2026-12-13: no light under a press. The kit's value is `true`; see `GLOW_ON`.)
+  on: false,
   /** How white the glass is under the pointer at full light (0–1): on a light page, and on a dark one. */
   strength: 0.3,
   strengthDark: 0.16,
@@ -1038,9 +1061,17 @@ export const rgbCss = (c: Rgb) => `rgb(${Math.round(c[0] * 255)} ${Math.round(c[
 
 const isVisibleColor = (c: string) => !!c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c) && !/\/\s*0\)$/.test(c)
 
-/** The colour an element sits on: the first ancestor with a painted background. */
+/**
+ * The colour an element sits on: the first ancestor with a painted background.
+ * (Graphisual fork) Not a glass host that has yet to draw: what it wears until then stands in for
+ * its glass (a white veil on a dark page), and is gone once the glass is there
+ * (`[data-glass-host][data-glass-ready]`). Glass inside it (a field in a menu out of a toolbar, a
+ * lens) is read as it will be then, whichever of the two draws first: read on the veil, it turned
+ * to light glass on a dark page, and stayed so.
+ */
 export function surfaceColorOf(el: Element | null): string {
   for (let a = el; a; a = a.parentElement) {
+    if (a.hasAttribute('data-glass-host') && !a.hasAttribute('data-glass-ready')) continue
     const c = getComputedStyle(a).backgroundColor
     if (isVisibleColor(c)) return c
   }
@@ -2132,6 +2163,7 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
    * the last has faded add up. `choice`: the element chosen inside a surface, whose light it is.
    */
   const flash = (v: GlassView, x?: number, y?: number, choice?: HTMLElement, on?: HTMLElement, halo = false, brief = false) => {
+    if (!GLOW_ON) return null // (Graphisual fork)
     const host = hostOf(v)
     if (!host) return null
     let f = flashes.get(v)
@@ -2258,7 +2290,7 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
       const out = shown.get(o)?.out
       const k = now.width / Math.max(s.w, 1e-3)
       const shows = out ? { left: now.left - out.left * k, top: now.top - out.top * k, right: now.right + out.right * k, bottom: now.bottom + out.bottom * k } : null
-      found.push({ host, canvas: o.canvas, left, top, width: c.width, height: c.height, changed: shown.get(o)?.changed ?? 0, shows })
+      found.push({ host, canvas: o.canvas, left, top, width: c.width, height: c.height, changed: shown.get(o)?.changed ?? 0, shows, under: !!own && host.contains(own) })
     }
     return found
   }
@@ -3226,7 +3258,7 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
   window.addEventListener(
     'pointermove',
     (e) => {
-      if (e.pointerType !== 'mouse') return
+      if (!CURSOR_LIGHT_ON /* (Graphisual fork) */ || e.pointerType !== 'mouse') return
       pointer.x = e.clientX
       pointer.y = e.clientY
       pointer.active = true
@@ -3236,6 +3268,7 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
     { passive: true, signal },
   )
   document.documentElement.addEventListener('pointerleave', () => {
+    if (!CURSOR_LIGHT_ON) return // (Graphisual fork)
     pointer.active = false
     pointer.moved = true
     wake()
@@ -3336,6 +3369,7 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
   window.addEventListener(
     'pointerdown',
     (e) => {
+      if (!GLOW_ON) return // (Graphisual fork)
       if (e.button !== 0 || HANDED_ON.has(e) || !(e.target instanceof Node)) return
       // A choice pressed inside a surface lights that surface around it.
       const choice = e.target instanceof Element ? e.target.closest<HTMLElement>(CHOICES) : null

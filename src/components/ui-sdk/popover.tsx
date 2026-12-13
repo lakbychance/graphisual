@@ -132,8 +132,10 @@ export function PopoverContent({ className, sideOffset = 10, children, ...props 
     );
   }
   const point = !!props.anchor && !(typeof Element !== "undefined" && props.anchor instanceof Element) && typeof props.anchor !== "function";
+  // The point itself, where the anchor is one (the tapped spot of an edge, a node): the glass grows out of it.
+  const at = point && "x" in (props.anchor as object) ? (props.anchor as { x: number; y: number }) : undefined;
   return (
-    <glass.Surface kind="popover" point={point}>
+    <glass.Surface kind="popover" point={point} at={at}>
       {({ props: { sideOffset: over, ...surface }, glass: layer }) => (
         <UIPopoverContent
           ref={standOnBottomEdge}

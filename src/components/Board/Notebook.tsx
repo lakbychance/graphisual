@@ -29,7 +29,7 @@
  */
 import { use, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { useShallow } from "zustand/shallow";
-import { toast } from "sonner";
+import { toast } from "@/utils/toast";
 import { Check, Flag, Link, RotateCcw, type LucideIcon } from "lucide-react";
 import {
   Button, GlassStrip, Input, Panel, Popover, PopoverContent, PopoverTitle, SegmentedControl, SegmentedControlItem, Slider, Tabs, TabsList, TabsPanel, TabsTab,
@@ -533,25 +533,32 @@ function Turn({ run, index, runIt, nodes }: { run: Run; index: number; runIt: Ru
       </div>
       {waiting && decision && (
         <div className="nb-pick" role="group" aria-label={picksEdges(run.algorithmId) ? "Pick an edge" : "Pick a node"}>
-          {keys.map(({ choice, name }) => (
-            <button key={choice} type="button" className="nb-pick-key" onClick={() => pickNode(choice)}>
-              {name}
-            </button>
-          ))}
+          {/* In glass the keys share one strip, as the Notebook's other keys do. */}
+          <GlassStrip className="nb-pick-strip">
+            {keys.map(({ choice, name }) => (
+              <button key={choice} type="button" className="nb-pick-key" onClick={() => pickNode(choice)}>
+                {name}
+              </button>
+            ))}
+          </GlassStrip>
         </div>
       )}
       <div className="nb-turn-foot">
         {waiting && asked ? (
           <div className="nb-answer" role="group" aria-label="Your answer">
-            <Button size="sm" onClick={() => answer(true)}>Yes</Button>
-            <Button size="sm" onClick={() => answer(false)}>No</Button>
+            <GlassStrip>
+              <Button size="sm" onClick={() => answer(true)}>Yes</Button>
+              <Button size="sm" onClick={() => answer(false)}>No</Button>
+            </GlassStrip>
           </div>
         ) : <p className="nb-turn-how">{how}</p>}
         <div className="nb-turn-keys">
-          {waiting && asked && <Button variant="ghost" size="sm" onClick={() => answer(null)}>Skip</Button>}
-          <Button variant="ghost" size="sm" onClick={restart}>Start over</Button>
-          {/* Fresh practice graphs are made for the algorithms with choices to pick. */}
-          {!yesNo && <Button variant="ghost" size="sm" onClick={newGraph}>New graph</Button>}
+          <GlassStrip>
+            {waiting && asked && <Button variant="ghost" size="sm" onClick={() => answer(null)}>Skip</Button>}
+            <Button variant="ghost" size="sm" onClick={restart}>Start over</Button>
+            {/* Fresh practice graphs are made for the algorithms with choices to pick. */}
+            {!yesNo && <Button variant="ghost" size="sm" onClick={newGraph}>New graph</Button>}
+          </GlassStrip>
         </div>
       </div>
     </section>

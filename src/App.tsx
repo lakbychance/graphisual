@@ -5,6 +5,7 @@ import { Toaster } from "sonner";
 import { GlassContext, type GlassKit } from "@/components/ui-sdk/glass";
 import { THEME, useApplyTheme, useResolvedTheme } from "@/theme";
 import { liquidGlass, watchLiquidGlass } from "@/theme/liquidEntry";
+import { toastsTaken, watchToasts } from "@/utils/toast";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 
 // Dev/design surface: every control in each theme. Local development only:
@@ -85,6 +86,27 @@ function LiquidBoard() {
   );
 }
 
+/** The app's notifications, in every theme but Liquid with its glass, which shows its own (`utils/toast.ts`). */
+function PlainToasts() {
+  const taken = useSyncExternalStore(watchToasts, toastsTaken);
+  if (taken) return null;
+  return (
+    <Toaster
+      position="bottom-right"
+      toastOptions={{
+        style: {
+          background: "var(--color-text)",
+          border: "none",
+          borderRadius: "8px",
+          boxShadow: "var(--shadow-raised-lg)",
+          fontFamily: "var(--font-sans)",
+          color: "var(--color-surface)",
+        },
+      }}
+    />
+  );
+}
+
 function App() {
   // Initialize theme system (applies data-theme attribute to document)
   useApplyTheme();
@@ -108,19 +130,7 @@ function App() {
       ) : (
         <ThemedBoard />
       )}
-      <Toaster
-        position="bottom-right"
-        toastOptions={{
-          style: {
-            background: "var(--color-text)",
-            border: "none",
-            borderRadius: "8px",
-            boxShadow: "var(--shadow-raised-lg)",
-            fontFamily: "var(--font-sans)",
-            color: "var(--color-surface)",
-          },
-        }}
-      />
+      <PlainToasts />
       <SpeedInsights />
     </LazyMotion>
   );
