@@ -5,9 +5,9 @@ roll older log rows into the "Earlier" line.
 
 - **Goal:** An experimental "Liquid" theme with the real Liquid Glass feel (the glass kit's lens that bends what is behind it, swelling and spring motion), folded into our theming engine if possible, "while ensuring neither the app behaviour breaks nor the Liquid Glass fidelity".
 - **Size:** large. Started 2026-12-10 from origin/main @ 272af24 on branch `work/liquid-glass`.
-- **Current task:** Phase 2 checkpoint open (owner trying the Vercel preview of 84124e8; Phase 2 "looks right?" and three small choices still unanswered). Meanwhile the smooth-menus study the owner chose (2026-12-13): two prototypes in scratch copies proto-menus (menus built once and kept ready, plus where a menu's opening frames go) and proto-renderer (our own single-surface glass renderer fed by graph data); reports to study-menus/ and study-renderer/.
+- **Current task:** Lighten every Liquid menu (stop the re-measuring; owner chose it 2026-12-13 from the two studies). Phase 2 checkpoint still open: owner hasn't tried the Vercel preview of 84124e8 yet ("looks right?" plus field tint and menu row size unanswered). Study evidence in scratch study-menus/ and study-renderer/ (renderer prototype 614118d, renderer.patch; menus patch menus.patch).
 - **Criteria:** in PLAN.md, under the task.
-- **Next step:** bring the study's numbers and a recommendation to the owner; then, on their answers, Lighten every Liquid menu (shaped by the study) (owner, 2026-12-13), then Phones and landing pages; end of job: promote decisions to STANDING.md, full smoke, PR. Servers to stop at the end: b7s2zkb3y (53494), bcrr27ik7 (53650).
+- **Next step:** finish Lighten every Liquid menu; then Smoother drags (board drawn from the graph) and the new-graphics switch for the owner's iPhone; then Phones and landing pages; end of job: promote decisions to STANDING.md, full smoke, PR. Servers to stop at the end: b7s2zkb3y (53494), bcrr27ik7 (53650).
 - **Pull request:** none yet.
 - **Decisions:** all in DECISIONS.md, the one list (pending entries there are the open owner
   questions); this card keeps no copy.
