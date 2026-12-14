@@ -40,6 +40,14 @@ export const DEADLINE = 1000;
  * that never draws) is cut off here. `DEADLINE` stays the limit for glass that cannot draw at all.
  */
 export const DRAWN_DEADLINE = 3000;
+/**
+ * How much longer the page waits at `DEADLINE` when none of its glass has drawn yet, ms. A slow
+ * computer is busiest just then, putting the board on the page, and may hear that its glass can
+ * draw a moment after the deadline (a desktop slowed 8x: about 1 load in 10, some 20-30 ms late).
+ * Without it, that page showed its plain controls for a blink before the glass. Glass that cannot
+ * draw still never keeps the page back past `DEADLINE` + this.
+ */
+export const DEADLINE_GRACE = 200;
 /** When the wait in course ends (`performance.now()`), and how much of it is left, ms; `drawnLeft`: once some glass has drawn. */
 let waitEnds = 0;
 export const waitLeft = () => Math.max(0, waitEnds - performance.now());

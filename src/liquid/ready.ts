@@ -17,7 +17,7 @@
  */
 import { getGlassEngine, setGlassUnseen } from "@/components/liquid-glass/engine";
 import { glassLaneAble, glassOnScreen } from "@/components/liquid-glass/lane/lane";
-import { WAIT, drawnLeft, waitLeft } from "@/theme/liquidEntry";
+import { DEADLINE_GRACE, WAIT, drawnLeft, waitLeft } from "@/theme/liquidEntry";
 
 /** A glass that is drawn at rest: a host of the kit's glass. (A lens group's lens is drawn only while it moves.) */
 const HOSTS = "[data-glass-host]:not([data-glass-lens-group])";
@@ -66,6 +66,8 @@ export function showWhenReady(): () => void {
   let since = 0;
   /** The deadline has passed with some glass drawn, and the wait goes on for the rest (`DRAWN_DEADLINE`). */
   let longer = false;
+  /** The deadline has passed with no glass drawn yet, and the wait goes on a moment (`DEADLINE_GRACE`). */
+  let graced = false;
   let resolve = () => {};
   const shown = new Promise<void>((done) => (resolve = done));
   const done = () => {
@@ -112,8 +114,17 @@ export function showWhenReady(): () => void {
   // The deadline has passed. Glass that has drawn nothing cannot draw, or is not there in time:
   // the page shows without it. Where some of it has drawn, the rest is on its way (a slow phone):
   // the page waits for it, and shows all at once, up to `DRAWN_DEADLINE`.
+  // (A page that has heard nothing yet is given a moment more, once: a busy one may hear a little late.)
   const late = () => {
-    if (longer || !drawn()) return done();
+    if (longer) return done();
+    if (!drawn()) {
+      if (graced) return done();
+      graced = true;
+      left = DEADLINE_GRACE;
+      since = performance.now();
+      timer = window.setTimeout(late, left);
+      return;
+    }
     longer = true;
     left = drawnLeft();
     since = performance.now();

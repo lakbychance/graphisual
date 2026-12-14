@@ -52,7 +52,20 @@ function standOnBottomEdge(el: HTMLElement | null) {
     }
     remember(top, height);
   });
-  const moved = new MutationObserver(() => remember(parseFloat(el.style.top), el.offsetHeight));
+  // Only when it was really moved: its style is also written for other reasons (glass writes its
+  // motion there on every frame, ui-sdk writes the same place again), and measuring its height
+  // each time made the browser work out the page's styles again, several times a frame. A real
+  // move is measured afresh: ui-sdk may have re-placed it for a height the observer above has not
+  // seen yet. (A move of less than a pixel is the glass putting it on the pixel the browser's own
+  // anchoring would have: its height is the one already known.)
+  let lastTop = el.style.top;
+  const moved = new MutationObserver(() => {
+    const top = el.style.top;
+    if (top === lastTop) return;
+    const small = lastHeight > 0 && Math.abs(parseFloat(top) - parseFloat(lastTop)) < 1;
+    lastTop = top;
+    remember(parseFloat(top), small ? lastHeight : el.offsetHeight);
+  });
   observer.observe(el);
   moved.observe(el, { attributeFilter: ["style"] });
   return () => {

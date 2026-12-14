@@ -1188,3 +1188,15 @@
   }
 }
 
+
+/* The placing values UI SDK writes on a popup on every frame it follows its button. Only the popup
+   itself reads them (a tooltip's arrow its own): not inherited, so a write restyles the popup, not
+   everything inside it. */
+@property --available-height { syntax: "*"; inherits: false; }
+@property --available-width { syntax: "*"; inherits: false; }
+@property --anchor-width { syntax: "*"; inherits: false; }
+@property --anchor-height { syntax: "*"; inherits: false; }
+@property --transform-origin { syntax: "*"; inherits: false; }
+@property --arrow-offset { syntax: "*"; inherits: false; }
+@property --pop-p { syntax: "*"; inherits: false; }
+.gs-tooltip-arrow { --arrow-offset: inherit; }

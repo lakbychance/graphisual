@@ -69,7 +69,9 @@
 
 import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 
+import { onAnchoredPixels } from './anchored-pixels'
 import { drawAround, drawDom } from './dom-snapshot'
+import { readStyle, writeStyle } from './lane/hold'
 import { tallyUp } from './lane/tally'
 import { GLOW, GLOW_ON, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, QUICK_PACE, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, inView, undrawn, glassSurface, lerp, mixRgb, paced, pressIn, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
 import { GlassStyles, pageReader, watchBackdrop, whenSettled, type GlassOptics } from './glass-layer'
@@ -135,6 +137,14 @@ const LIST_OUT = 0.07
  * (CSS below), so a frame restyles the list alone, not every item and label inside it.
  */
 const RIDE = ['--glass-ride-x', '--glass-ride-y', '--glass-zoom', '--glass-clip', '--glass-soft']
+// (Graphisual fork) What the control carries for its label (the sag, the throw, the squash, the
+// light and the label's going): read by the host's own children only, and written on each of them
+// (`carry`). Not inherited, so a write restyles those children and not the whole of a toolbar
+// beneath. (Not written once on the host and taken by the children with `inherit`: WebKit does not
+// restyle a child that inherits a value the parent does not pass down when only that value changes.)
+const CARRIED = ['--glass-sway-y', '--glass-sway-sx', '--glass-sway-sy', '--glass-label', '--glass-label-blur', '--glass-lit']
+/** (Graphisual fork) A control whose surface is open. */
+const OPENED = '[aria-expanded=true]'
 /** The bridge forms fast; once the thread has broken, what is left of the tension lets go at once. */
 const ATTACH = { omega: 28, zeta: 1 }
 const LET_GO = { omega: 16, zeta: 1 }
@@ -190,7 +200,7 @@ function fitIn(g: { hx: number; hy: number; r: number }, ox: number, oy: number,
 
 const CSS = `
 ${TEMPO_CSS}
-${[...RIDE, '--glass-list-lit'].map((name) => `@property ${name}{syntax:'*';inherits:false}`).join('\n')}
+${[...RIDE, '--glass-list-lit', '--glass-in', ...CARRIED].map((name) => `@property ${name}{syntax:'*';inherits:false}`).join('\n')}
 [data-glass-popup]{isolation:isolate;overflow:visible!important;background:transparent}
 [data-glass-popup][data-glass-off]{background:rgb(255 255 255 / .86);border:1px solid rgb(0 0 0 / .1);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 :is(.dark,[data-theme=dark]) [data-glass-popup][data-glass-off]{background:rgb(23 23 23 / .86);border-color:rgb(255 255 255 / .14)}
@@ -369,6 +379,14 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
   let out = 0
   let lastPlace = -1
   let placed = -1
+  /** (Graphisual fork) Each option's place in the queue (--glass-i), and how far in it was last written to be. */
+  let places = new WeakMap<HTMLElement, number>()
+  const cameIn = new WeakMap<HTMLElement, string>()
+  const placeOf = (el: HTMLElement) => {
+    let place = places.get(el)
+    if (place === undefined) places.set(el, (place = parseFloat(el.style.getPropertyValue('--glass-i') || getComputedStyle(el).getPropertyValue('--glass-i')) || 0))
+    return place
+  }
   const stepItems = (goal: number, dt: number, still: boolean, fixed?: number) => {
     if (!content) return false
     if (grows) {
@@ -410,10 +428,25 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     else if (lastPlace < 0 || count !== placed) {
       lastPlace = 0
       placed = count
-      for (const el of items) lastPlace = Math.max(lastPlace, parseFloat(el.style.getPropertyValue('--glass-i') || getComputedStyle(el).getPropertyValue('--glass-i')) || 0)
+      places = new WeakMap()
+      for (const el of items) lastPlace = Math.max(lastPlace, placeOf(el))
     }
     const fade = Math.max(TUNE.itemsFade, 0.01)
-    put('--glass-items', (lastPlace < 0 ? reveal : Math.min(reveal, Math.max(lastPlace, count) * TUNE.itemsGap + fade)).toFixed(3))
+    const end = Math.max(lastPlace, count) * TUNE.itemsGap + fade
+    const queue = (lastPlace < 0 ? reveal : Math.min(reveal, end)).toFixed(3)
+    // (Graphisual fork) While the options come in, each option is told how far in it is
+    // (`--glass-in`, what the CSS below works out from the list's `--glass-items`), so a frame
+    // restyles the options alone, not everything inside the list. The list's own value is written
+    // at either end of the queue, for an option that comes later (a tab of the menu chosen).
+    const at = parseFloat(queue)
+    for (const el of items) {
+      const value = at <= 0 ? '0' : clamp((at - placeOf(el) * TUNE.itemsGap) / fade, 0, 1).toFixed(4)
+      if (cameIn.get(el) !== value) {
+        cameIn.set(el, value)
+        writeStyle(el.style, '--glass-in', value)
+      }
+    }
+    if (at <= 0 || (lastPlace >= 0 && at >= +end.toFixed(3))) put('--glass-items', queue)
     put('--glass-out', out.toFixed(3))
     put('--glass-gap', String(TUNE.itemsGap))
     put('--glass-fade', String(fade))
@@ -785,10 +818,27 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       if (value === rest) el.style.removeProperty(name)
       else if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value)
     }
+    // (Graphisual fork) On each of the host's children that lie on the glass: `CARRIED`. Held with
+    // the frame, as what is written on the host is (`writeStyle`): shown with its glass, not ahead of
+    // it. One that is hidden (a tooltip, a menu kept for later) is left at rest, and takes them as it
+    // shows. An open surface, and the child its control is in, take them at once: UI SDK places the
+    // surface against its control by script, as both stand when it reads them, and a value that
+    // reached one of them only later left the surface a pixel or two off its control for a frame.
+    const kids = host ? [...host.children].filter((kid): kid is HTMLElement => kid instanceof HTMLElement && kid.localName !== 'canvas') : []
+    const placed = kids.filter((kid) => kid.hasAttribute('data-glass-popup') || kid.matches(OPENED) || !!kid.querySelector(OPENED))
+    const carried = (name: string, value: string, rest: string) => {
+      const next = value === rest ? '' : value
+      for (const kid of kids) {
+        const want = kid.hidden ? '' : next
+        if (placed.includes(kid)) {
+          if (kid.style.getPropertyValue(name) !== want || readStyle(kid.style, name) !== want) writeStyle(kid.style, name, want, false, true)
+        } else if (readStyle(kid.style, name) !== want) writeStyle(kid.style, name, want)
+      }
+    }
     const list = listOf()
-    set(host, '--glass-sway-y', `${s.sway.y.toFixed(2)}px`, '0.00px')
-    set(host, '--glass-sway-sx', s.sway.sx.toFixed(4), '1.0000')
-    set(host, '--glass-sway-sy', s.sway.sy.toFixed(4), '1.0000')
+    carried('--glass-sway-y', `${s.sway.y.toFixed(2)}px`, '0.00px')
+    carried('--glass-sway-sx', s.sway.sx.toFixed(4), '1.0000')
+    carried('--glass-sway-sy', s.sway.sy.toFixed(4), '1.0000')
     if (grows) {
       // The control's label goes as the glass leaves it, and is back as the glass lands on it.
       const away = s.grow ? smooth(MENU.labelFrom, Math.max(MENU.labelTo, MENU.labelFrom + 0.01), s.t) : 0
@@ -796,8 +846,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         if (away > 0) host.dataset.glassMorphing = ''
         else delete host.dataset.glassMorphing
       }
-      set(host, '--glass-label', (1 - away).toFixed(3), '1.000')
-      set(host, '--glass-label-blur', `${(MENU.labelBlur * away).toFixed(2)}px`, '0.00px')
+      carried('--glass-label', (1 - away).toFixed(3), '1.000')
+      carried('--glass-label-blur', `${(MENU.labelBlur * away).toFixed(2)}px`, '0.00px')
       // The content stays in its place: the glass opens over it. It is cut to the glass only while
       // it shows and the glass is still smaller than it on some side, and softened only while it fades.
       const g = s.grow
@@ -816,8 +866,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       if (gone > 0) host.dataset.glassMorphing = ''
       else delete host.dataset.glassMorphing
     }
-    set(host, '--glass-label', (1 - gone).toFixed(3), '1.000')
-    set(host, '--glass-label-blur', `${(MORPH.labelBlur * gone).toFixed(2)}px`, '0.00px')
+    carried('--glass-label', (1 - gone).toFixed(3), '1.000')
+    carried('--glass-label-blur', `${(MORPH.labelBlur * gone).toFixed(2)}px`, '0.00px')
     // The list rides the glass: as large as the glass is far along, cut to its shape, coming into focus.
     const m = s.morph
     const l = m?.list
@@ -829,7 +879,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       if (a < 0.02) return ''
       return `brightness(${(1 + a * CONTENT_GLOW.lift).toFixed(3)}) drop-shadow(0 0 ${(CONTENT_GLOW.bloom * Math.min(a, 1)).toFixed(1)}px rgb(255 255 255 / ${(CONTENT_GLOW.alpha * Math.min(a / 2, 1)).toFixed(3)}))`
     }
-    set(host, '--glass-lit', litAt(0, 0), '')
+    carried('--glass-lit', litAt(0, 0), '')
     // (A light kept to the control never reaches the surface's content.)
     set(list, '--glass-list-lit', m && s.lit?.blob ? litAt(m.cx - s.body.cx, m.cy - s.body.cy) : '', '')
     if (!m || !l || !s.c || (Math.abs(open.x - 1) < 1e-3 && Math.abs(cross.x - 1) < 1e-3 && calm.x > 0.999 && drop.x > 0.9995)) {
@@ -1517,7 +1567,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       // surface's way back in from here on, so it is back in at once, its list gone with it,
       // and it leaves the page (it stayed there, its words over the page, for as long as it is held: `glass-hold`).
       if (content) orphaned()
-      for (const name of ['--glass-sway-y', '--glass-sway-sx', '--glass-sway-sy', '--glass-label', '--glass-label-blur', '--glass-lit']) el.style.removeProperty(name)
+      for (const name of CARRIED) for (const kid of el.children) if (kid instanceof HTMLElement) writeStyle(kid.style, name, '') // (Graphisual fork)
       delete el.dataset.glassAnchor
       delete el.dataset.glassMorphing
       setLabel('')
@@ -1703,6 +1753,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     mo.observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ['data-open', 'data-closed', 'data-ending-style', 'data-side', 'style'] })
     const ro = new ResizeObserver(dirty)
     ro.observe(el)
+    const unpixel = onAnchoredPixels(el) // (Graphisual fork)
     const io = new IntersectionObserver(([entry]) => {
       view.visible = entry.isIntersecting
       dirty()
@@ -1717,6 +1768,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       mo.disconnect()
       ro.disconnect()
+      unpixel()
       io.disconnect()
       delete el.dataset.glassTone
       panelView = null

@@ -40,11 +40,11 @@ const setNow = (style: CSSStyleDeclaration, name: string, value: string) => {
 /**
  * A style write (`style`: the element's own, not its stand-in; `name`: the CSS name): held while a
  * frame is worked out, if it moves what lies on the glass. `always`: the lane's own write on a
- * canvas, held whatever it is.
+ * canvas, held whatever it is. `now`: on the page at once, whatever it is (and what was held for it dropped).
  */
-export function writeStyle(style: CSSStyleDeclaration, name: string, value: string, always = false) {
+export function writeStyle(style: CSSStyleDeclaration, name: string, value: string, always = false, now = false) {
   let held = styles.get(style)
-  if (holding && (always || moves(name))) {
+  if (holding && !now && (always || moves(name))) {
     if (!held) styles.set(style, (held = new Map()))
     const waiting = held
     const entry: Entry = () => {

@@ -351,8 +351,12 @@ html[data-glass-swap]::view-transition-new(root) {
   --popup-start-shift: 0px;
   --popup-start-clip: none;
   /* The kit's glass is the popup's whole motion, in and out: the surface itself does not move or
-     fade (as the kit's own surfaces do not), so it is gone the moment the glass has taken it back. */
-  transition: none;
+     fade (as the kit's own surfaces do not), so it is gone the moment the glass has taken it back.
+     Its one transition is on a property nothing sets (it never runs): a popup that transitions is
+     placed by UI SDK's script rather than by CSS anchoring, as every other theme's popups are. A
+     CSS-anchored popup has the browser place it again on every read of the page's layout, and the
+     glass and UI SDK read it several times a frame while it opens: about twice the style work. */
+  transition: --glass-placed-by-script 1ms;
 }
 [data-glass-popup]::after {
   animation: none;
