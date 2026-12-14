@@ -1,21 +1,7 @@
-// (Graphisual fork) Everything the controls' runtime (runtime.ts) asked of the GPU: the shader, the
-// two layers' textures and their uploads, the draw and the copy onto the control's canvas, cut out
-// of runtime.ts word for word, with no page in it. The page runs it where the glass has no lane
-// (runtime.ts, as the kit did); in the glass's lane the worker runs it (lane-worker.ts).
-
-// The quad three's PlaneGeometry drew: two triangles that meet on the same diagonal, each corner
-// with its place in the layers (v = 1 at the top).
-const QUAD = new Float32Array([-1, 1, 0, 1, -1, -1, 0, 0, 1, 1, 1, 1, -1, -1, 0, 0, 1, -1, 1, 0, 1, 1, 1, 1])
-
-const VERTEX = `#version 300 es
-in vec2 aPos;
-in vec2 aUv;
-out vec2 vUv;
-void main() {
-  vUv = aUv;
-  gl_Position = vec4(aPos, 0.0, 1.0);
-}
-`
+// (Graphisual fork) The canvas controls' shader and their uniforms: what the controls' runtime
+// (runtime.ts) asked of the GPU, cut out of it. The drawing itself is gpu.ts, on WebGPU in the glass's
+// worker (lane-worker.ts); the kit drew it with WebGL on the page, which Liquid no longer uses.
+// CONTROLS_FRAGMENT stays here as the source the WGSL is made from (gpu-shader.ts): it is not shipped.
 
 // Hero slider constants (params.ts), as they stand in the shader: centre flatness 1.4 (its
 // inverse, 0.7142857142857143), normal strength 42, edge distortion 1.6, fresnel power 6, rim
@@ -27,7 +13,7 @@ void main() {
 // in helper functions, or the values as plain uniforms and not a block, came out one level of
 // colour off in a few pixels of every thousand controls. As it stands it matches three's output
 // on every pixel. (No backtick may appear in it: it is a template string.)
-const FRAGMENT = `#version 300 es
+export const CONTROLS_FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;
@@ -236,10 +222,10 @@ void main() {
 `
 
 /** The members of the shader's Lens block, as createUniforms() names them. */
-const UNIFORMS = ['uSize', 'uUnit', 'uCenter', 'uStretch', 'uHalf', 'uRadius', 'uBevel', 'uRefract', 'uShift', 'uMag', 'uDisp', 'uBlurC', 'uBlurE', 'uBlurShift', 'uSurface', 'uTopRefl', 'uFrostCenter', 'uFrostEdge', 'uFrost', 'uInner', 'uLightDir', 'uLightMix', 'uDevicePx', 'uRim', 'uCaustic', 'uLight', 'uLensOn', 'uFgHide', 'uShSoft', 'uShOff', 'uShOp'] as const
+export const UNIFORMS = ['uSize', 'uUnit', 'uCenter', 'uStretch', 'uHalf', 'uRadius', 'uBevel', 'uRefract', 'uShift', 'uMag', 'uDisp', 'uBlurC', 'uBlurE', 'uBlurShift', 'uSurface', 'uTopRefl', 'uFrostCenter', 'uFrostEdge', 'uFrost', 'uInner', 'uLightDir', 'uLightMix', 'uDevicePx', 'uRim', 'uCaustic', 'uLight', 'uLensOn', 'uFgHide', 'uShSoft', 'uShOff', 'uShOp'] as const
 
 /** How many numbers each member of the Lens block takes, in UNIFORMS' order: a view's uniforms as one row of numbers (`packUniforms`). */
-const SIZES = [2, 1, 2, 2, 2, 1, 1, 1, 2, 1, 1, 1, 1, 1, 3, 1, 3, 3, 1, 1, 2, 1, 1, 1, 1, 4, 1, 1, 1, 1, 1]
+export const SIZES = [2, 1, 2, 2, 2, 1, 1, 1, 2, 1, 1, 1, 1, 1, 3, 1, 3, 3, 1, 1, 2, 1, 1, 1, 1, 4, 1, 1, 1, 1, 1]
 export const UNIFORM_FLOATS = SIZES.reduce((a, b) => a + b, 0)
 
 type Vec2 = [number, number]
@@ -336,150 +322,4 @@ export function packUniforms(u: Uniforms, out = new Float32Array(UNIFORM_FLOATS)
   out[i++] = u.shOff
   out[i++] = u.shOp
   return out
-}
-
-/** A layer as the GPU takes it, and a canvas's 2D context, on the page or in a worker. */
-type Layer = HTMLCanvasElement | OffscreenCanvas
-type Target = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
-
-export type ControlsGl = {
-  /** False between a lost context and its return: nothing is drawn. */
-  alive: () => boolean
-  /** Uploads a layer into its texture (made on first use), the backdrop with its mipmaps for the blur. */
-  upload: (tex: WebGLTexture | null, unit: number, layer: Layer, mipmapped: boolean) => WebGLTexture | null
-  /** Draws a view (its two layers and its uniforms, `packUniforms`) and copies it onto the view's canvas. */
-  present: (ctx: Target, devW: number, devH: number, bgTex: WebGLTexture | null, fgTex: WebGLTexture | null, values: Float32Array) => void
-  drop: (tex: WebGLTexture | null) => void
-  /** Gives the context back to the browser. */
-  dispose: () => void
-}
-
-/**
- * The drawing on `glCanvas` (a canvas of the page, or of a worker). `lost`: the context is gone
- * (nothing is drawn until it is back); `restored`: it is back, and every texture is to be made again.
- * Throws where there is no WebGL2.
- */
-export function createControlsGl(glCanvas: Layer, lost: () => void, restored: () => void): ControlsGl {
-  const context = glCanvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }) as WebGL2RenderingContext | null
-  if (!context) throw new Error('WebGL2 is not available')
-  const gl = context
-  let glW = 0
-  let glH = 0
-  /** Where each member of the Lens block starts, in floats, and the block as it is sent. */
-  let at: number[] = []
-  let block = new Float32Array(0)
-  let alive = false
-
-  /** The program, the quad and the state every draw shares. Again after a lost context comes back. */
-  function setUp() {
-    const compile = (type: number, src: string) => {
-      const sh = gl.createShader(type)!
-      gl.shaderSource(sh, src)
-      gl.compileShader(sh)
-      return sh
-    }
-    const vs = compile(gl.VERTEX_SHADER, VERTEX)
-    const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT)
-    const program = gl.createProgram()!
-    gl.attachShader(program, vs)
-    gl.attachShader(program, fs)
-    gl.bindAttribLocation(program, 0, 'aPos')
-    gl.bindAttribLocation(program, 1, 'aUv')
-    gl.linkProgram(program)
-    // A shader's own status is asked for only when linking fails (as in engine.ts).
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      if (gl.isContextLost()) return false
-      for (const sh of [vs, fs]) if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.warn('[liquid-glass] control shader failed to compile', gl.getShaderInfoLog(sh))
-      throw new Error('The glass shader did not link')
-    }
-    gl.useProgram(program)
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER, QUAD, gl.STATIC_DRAW)
-    gl.enableVertexAttribArray(0)
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0)
-    gl.enableVertexAttribArray(1)
-    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8)
-    const lens = gl.getUniformBlockIndex(program, 'Lens')
-    gl.uniformBlockBinding(program, lens, 0)
-    const offsets: number[] = gl.getActiveUniforms(program, gl.getUniformIndices(program, [...UNIFORMS])!, gl.UNIFORM_OFFSET)
-    at = offsets.map((offset) => offset / 4)
-    block = new Float32Array(gl.getActiveUniformBlockParameter(program, lens, gl.UNIFORM_BLOCK_DATA_SIZE) / 4)
-    gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, gl.createBuffer())
-    gl.bufferData(gl.UNIFORM_BUFFER, block.byteLength, gl.DYNAMIC_DRAW)
-    gl.uniform1i(gl.getUniformLocation(program, 'uBack'), 0)
-    gl.uniform1i(gl.getUniformLocation(program, 'uFront'), 1)
-    // The glass is opaque where it draws and the canvas is see-through elsewhere: nothing blends.
-    gl.disable(gl.BLEND)
-    gl.disable(gl.DEPTH_TEST)
-    // The layers are 2D canvases: top row at v = 1, colour already multiplied by alpha, untouched.
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
-    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE)
-    return true
-  }
-  alive = setUp()
-
-  // A lost context takes the program and every texture with it. When it comes back they are
-  // made again and every view is drawn again; until then the canvases keep their last picture.
-  const onLost = (e: Event) => {
-    e.preventDefault()
-    alive = false
-    lost()
-  }
-  const onRestored = () => {
-    restored()
-    glW = glCanvas.width
-    glH = glCanvas.height
-    alive = setUp()
-  }
-  glCanvas.addEventListener('webglcontextlost', onLost)
-  glCanvas.addEventListener('webglcontextrestored', onRestored)
-
-  return {
-    alive: () => alive,
-    upload(tex, unit, layer, mipmapped) {
-      gl.activeTexture(gl.TEXTURE0 + unit)
-      if (!tex) {
-        tex = gl.createTexture()
-        gl.bindTexture(gl.TEXTURE_2D, tex)
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mipmapped ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
-      } else gl.bindTexture(gl.TEXTURE_2D, tex)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, layer)
-      if (mipmapped) gl.generateMipmap(gl.TEXTURE_2D)
-      return tex
-    },
-    present(ctx, devW, devH, bgTex, fgTex, values) {
-      if (!alive || !bgTex || !fgTex) return
-      // The shared GL canvas only grows, and each view is drawn into its top-left corner. Sizing
-      // it to every view in turn gave it a new drawing buffer for each control on each frame: the
-      // costliest call of a page with several controls.
-      if (glW < devW || glH < devH) {
-        glW = glCanvas.width = Math.max(glW, devW)
-        glH = glCanvas.height = Math.max(glH, devH)
-      }
-      gl.viewport(0, glH - devH, devW, devH)
-      gl.activeTexture(gl.TEXTURE0)
-      gl.bindTexture(gl.TEXTURE_2D, bgTex)
-      gl.activeTexture(gl.TEXTURE1)
-      gl.bindTexture(gl.TEXTURE_2D, fgTex)
-      // (The members' values, each where the block has it.)
-      for (let i = 0, from = 0; i < SIZES.length; from += SIZES[i++]) {
-        for (let k = 0; k < SIZES[i]; k++) block[at[i] + k] = values[from + k]
-      }
-      gl.bufferSubData(gl.UNIFORM_BUFFER, 0, block)
-      gl.drawArrays(gl.TRIANGLES, 0, 6)
-      ctx.clearRect(0, 0, devW, devH)
-      ctx.drawImage(glCanvas, 0, 0, devW, devH, 0, 0, devW, devH)
-    },
-    drop: (tex) => gl.deleteTexture(tex),
-    dispose() {
-      alive = false
-      glCanvas.removeEventListener('webglcontextlost', onLost)
-      glCanvas.removeEventListener('webglcontextrestored', onRestored)
-      gl.getExtension('WEBGL_lose_context')?.loseContext()
-    },
-  }
 }

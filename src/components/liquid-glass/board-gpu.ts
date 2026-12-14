@@ -1,4 +1,4 @@
-// (Graphisual fork, prototype behind `?glassrenderer=one`) The board under the glass, drawn on the GPU in
+// (Graphisual fork) The board under the glass, drawn on the GPU in
 // the lane's worker from the graph's data (src/liquid/board-data.ts makes it): the board's colour, its grid,
 // the edges (straight runs of a line; curves come as several), arrowheads, and sprites (each node and each
 // weight's label, painted once by the app's own renderers into an atlas on the page, placed here every frame).

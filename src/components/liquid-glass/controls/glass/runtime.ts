@@ -15,21 +15,19 @@
 // a view let go of while another view of the same canvas lives has that view draw again; a press's
 // light comes and goes at the page's tempo (QUICK_PACE in engine.ts).
 //
-// (Graphisual fork) Only the drawing leaves the page. Everything this file asked of the GPU is in
-// gl.ts, word for word (the shader, the uploads, the draw, the copy onto the canvas). Where the
-// glass has a lane (lane/lane.ts) a worker runs it (lane-worker.ts): this file still steps every
-// control, works its lens and both lights out and reads the page, as the kit wrote it, and sends
-// each frame as the uniforms' numbers and a tape of what the control painted on its layers
-// (tape.ts). The worker draws on a canvas of this file's own, laid beside the control's canvas
-// with the same class and style, and handed over; the control's own canvas stays empty. A worker
-// that can no longer draw takes that canvas with it, and the control's own canvas is drawn on the
-// page from then on, as where there is no lane (`?glasslane=main`). The page then holds a WebGL
-// context for the controls only where it draws them itself. `stop` (when the glass leaves the
-// page, lane.ts `onLeaveGlass`) takes away every listener and watcher this file added (one abort
-// signal; `capture: true` where they took `true`) and that context.
+// (Graphisual fork) Only the drawing leaves the page: the glass's lane's worker (lane/lane.ts) draws
+// it with WebGPU (lane-worker.ts, gpu.ts; the shader and uniforms are in gl.ts). This file still
+// steps every control, works its lens and both lights out and reads the page, as the kit wrote it,
+// and sends each frame as the uniforms' numbers and a tape of what the control painted on its layers
+// (tape.ts). The worker draws on a canvas of this file's own, laid beside the control's canvas with
+// the same class and style, and handed over; the control's own canvas stays empty. Without a lane
+// there is no view (as the kit had none without WebGL2), and a worker that can no longer draw is not
+// replaced (its canvases keep their last picture). The page holds no GPU context for the controls.
+// `stop` (when the glass leaves the page, lane.ts `onLeaveGlass`) takes away every listener and
+// watcher this file added (one abort signal; `capture: true` where they took `true`).
 import { CURSOR_LIGHT_ON, HANDED_ON, LIGHT, QUICK_PACE, pace, stepSpring, type Spring } from '../../engine'
 import { glassLane, onLeaveGlass } from '../../lane/lane'
-import { createControlsGl, createUniforms, packUniforms, type ControlsGl } from './gl'
+import { createUniforms, packUniforms } from './gl'
 import type { ControlOp } from './lane-worker'
 import type { LensState } from './physics'
 import { recorder, sameTape, type Tape } from './tape'
@@ -68,18 +66,12 @@ const BEHIND = 8
 
 type View = {
   canvas: HTMLCanvasElement
-  /** (Graphisual fork) Drawn on the page: the canvas's context, the two layers and their textures, made when it is first drawn there. */
-  ctx: CanvasRenderingContext2D | null
   spec: () => GlassViewSpec
-  bgCanvas: HTMLCanvasElement | null
-  fgCanvas: HTMLCanvasElement | null
-  bgTex: WebGLTexture | null
-  fgTex: WebGLTexture | null
   /**
    * (Graphisual fork) Drawn in the lane: the canvas handed to the worker (beside the control's
    * own, styled as `css`, the control's canvas's style when last read) and the tapes last sent.
    */
-  lane: { id: number; own: HTMLCanvasElement; css: string; bg: Tape | null; fg: Tape | null } | null
+  lane: { id: number; own: HTMLCanvasElement; css: string; bg: Tape | null; fg: Tape | null }
   u: ReturnType<typeof createUniforms>
   devW: number
   devH: number
@@ -102,13 +94,6 @@ type View = {
 }
 
 type Vec3 = [number, number, number]
-
-function makeLayer() {
-  const canvas = document.createElement('canvas')
-  canvas.width = 2
-  canvas.height = 2
-  return canvas
-}
 
 function themeOf(el: HTMLElement): GlassThemeName {
   // (Graphisual fork) A palette named for the controls inside (`data-glass-palette`) wins.
@@ -142,30 +127,7 @@ async function createRuntime() {
     if (!raf) raf = requestAnimationFrame(tick)
   }
 
-  // ── (Graphisual fork) The drawing: on the page, or in the glass's lane ─────────────────────
-  /** The page's own drawing (gl.ts), made when a view is first drawn here. Throws where there is no WebGL2. */
-  let local: ControlsGl | null = null
-  const page = () =>
-    (local ??= createControlsGl(
-      document.createElement('canvas'),
-      () => {},
-      // A lost context takes the program and every texture with it. When it comes back they are
-      // made again and every view is drawn again; until then the canvases keep their last picture.
-      () => {
-        for (const v of views) {
-          v.bgTex = v.fgTex = null
-          v.dirty = true
-        }
-        wake()
-      },
-    ))
-  const pageOrNone = () => {
-    try {
-      return page()
-    } catch {
-      return null
-    }
-  }
+  // ── (Graphisual fork) The drawing, in the glass's lane ────────────────────────────────────
   /** The lane this draws in: what it is sent, how many frames it has yet to answer, and the frame being worked out. */
   let link: { send: (ops: ControlOp[], transfer?: Transferable[]) => number; behind: () => number; leave: () => void } | null = null
   let ops: ControlOp[] = []
@@ -184,7 +146,7 @@ async function createRuntime() {
   }
   /** (`?glassdebug=stamp`, for the tests: the number of the frame whose writes the page last applied, beside the lane's own square; see lane/lane.ts.) */
   let tag: HTMLElement | null = null
-  /** The worker draws no more (it lost its drawing, or is gone): every view is drawn on the page from here on. */
+  /** The worker draws no more (it lost its drawing, or is gone): not replaced, the controls keep their last picture. */
   const gone = () => {
     link?.leave()
     link = null
@@ -193,14 +155,6 @@ async function createRuntime() {
     held = []
     tag?.remove()
     tag = null
-    for (const v of views) {
-      if (!v.lane) continue
-      v.lane.own.remove()
-      v.lane = null
-      v.devW = v.devH = 0
-      v.dirty = true
-    }
-    wake()
   }
   const join = () => {
     const lane = glassLane()
@@ -233,8 +187,8 @@ async function createRuntime() {
       leave: guest.leave,
     }
   }
-  /** A canvas of this file's own beside the control's, styled as it is, handed to the worker. Null: the view is drawn on the page. */
-  const handOver = (canvas: HTMLCanvasElement): View['lane'] => {
+  /** A canvas of this file's own beside the control's, styled as it is, handed to the worker. Null: no lane, no view. */
+  const handOver = (canvas: HTMLCanvasElement): View['lane'] | null => {
     link ??= join()
     if (!link || !canvas.parentNode) return null
     try {
@@ -266,18 +220,8 @@ async function createRuntime() {
     v.devW = devW
     v.devH = devH
     v.dpr = dpr
-    // (Graphisual fork) In the lane the worker sizes the canvas and its layers, and paints both anew.
-    if (v.lane) {
-      v.lane.bg = v.lane.fg = null
-      return
-    }
-    v.canvas.width = devW
-    v.canvas.height = devH
-    for (const c of [v.bgCanvas, v.fgCanvas]) {
-      if (!c) continue
-      c.width = devW
-      c.height = devH
-    }
+    // (Graphisual fork) The worker sizes the canvas and its layers, and paints both anew.
+    v.lane.bg = v.lane.fg = null
   }
 
   // Cursor light, shared by every view. `mix` fades in on the first move and out when the
@@ -439,8 +383,6 @@ async function createRuntime() {
     held = []
     tag?.remove()
     tag = null
-    local?.dispose()
-    local = null
     Object.assign(pointer, { x: 0, y: 0, active: false, moved: false, mix: 0 })
     beam.id = -1
     beam.over = null
@@ -510,57 +452,29 @@ async function createRuntime() {
     return !same
   }
 
-  /** (Graphisual fork) The view with its uniforms as they stand, drawn again: by the worker (once it has the layers), or here (gl.ts). */
+  /** (Graphisual fork) The view with its uniforms as they stand, drawn again by the worker (once it has the layers). */
   function present(v: View) {
-    if (v.lane) {
-      if (v.lane.bg && v.lane.fg) ops.push({ o: 'present', id: v.lane.id, values: packUniforms(v.u) })
-      return
-    }
-    if (v.ctx) local?.present(v.ctx, v.devW, v.devH, v.bgTex, v.fgTex, packUniforms(v.u))
+    if (v.lane.bg && v.lane.fg) ops.push({ o: 'present', id: v.lane.id, values: packUniforms(v.u) })
   }
 
   function render(v: View, refresh: boolean) {
     const t0 = performance.now()
     const spec = v.spec()
-    // (Graphisual fork) Drawn on the page for the first time: its context and its layers.
-    if (!v.lane && !v.ctx) {
-      v.ctx = v.canvas.getContext('2d', { willReadFrequently: false })!
-      v.bgCanvas = makeLayer()
-      v.fgCanvas = makeLayer()
-    }
     resizeLayers(v, spec)
     const theme = themeOf(v.canvas)
     const tokens = glassTokens[theme]
 
-    let lens: LensState
-    if (v.lane) {
-      // (Graphisual fork) The worker's canvas lies where the control's own does.
-      if (refresh) {
-        const css = v.canvas.style.cssText
-        const own = v.lane.own
-        if (css !== v.lane.css) {
-          v.lane.css = css
-          holding.push(() => void (own.style.cssText = css))
-        }
-      }
-      // (Graphisual fork) What the control paints is taped, for the worker to paint.
-      lens = spec.draw(bgTape.ctx, fgTape.ctx, tokens, theme)
-    } else {
-      const bg = v.bgCanvas!.getContext('2d')!
-      const fg = v.fgCanvas!.getContext('2d')!
-      for (const ctx of [bg, fg]) {
-        ctx.setTransform(1, 0, 0, 1, 0, 0)
-        ctx.clearRect(0, 0, v.devW, v.devH)
-        ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0)
-      }
-      lens = spec.draw(bg, fg, tokens, theme)
-      // (Graphisual fork) A view the worker has given back, where the page cannot draw either, keeps its last picture.
-      const gl = local ?? pageOrNone()
-      if (gl?.alive()) {
-        v.bgTex = gl.upload(v.bgTex, 0, v.bgCanvas!, true)
-        v.fgTex = gl.upload(v.fgTex, 1, v.fgCanvas!, false)
+    // (Graphisual fork) The worker's canvas lies where the control's own does.
+    if (refresh) {
+      const css = v.canvas.style.cssText
+      const own = v.lane.own
+      if (css !== v.lane.css) {
+        v.lane.css = css
+        holding.push(() => void (own.style.cssText = css))
       }
     }
+    // (Graphisual fork) What the control paints is taped, for the worker to paint.
+    const lens: LensState = spec.draw(bgTape.ctx, fgTape.ctx, tokens, theme)
 
     const u = v.u
     u.size[0] = v.devW
@@ -603,16 +517,14 @@ async function createRuntime() {
     v.lensHx = lens.visible === false ? 0 : lens.hx * lens.stretchX
     v.lensHy = lens.visible === false ? 0 : lens.hy * lens.stretchY
     aimLight(v, spec)
-    if (v.lane) {
-      // (Graphisual fork) A layer painted as it was last is not sent again: the worker keeps its texture.
-      const l = v.lane
-      const bg = bgTape.take()
-      const fg = fgTape.take()
-      const op: ControlOp = { o: 'render', id: l.id, devW: v.devW, devH: v.devH, dpr: v.dpr, bg: sameTape(l.bg, bg) ? null : bg, fg: sameTape(l.fg, fg) ? null : fg, values: packUniforms(u) }
-      l.bg = bg
-      l.fg = fg
-      ops.push(op)
-    } else present(v)
+    // (Graphisual fork) A layer painted as it was last is not sent again: the worker keeps its texture.
+    const l = v.lane
+    const bg = bgTape.take()
+    const fg = fgTape.take()
+    const op: ControlOp = { o: 'render', id: l.id, devW: v.devW, devH: v.devH, dpr: v.dpr, bg: sameTape(l.bg, bg) ? null : bg, fg: sameTape(l.fg, fg) ? null : fg, values: packUniforms(u) }
+    l.bg = bg
+    l.fg = fg
+    ops.push(op)
     v.renders++
     v.renderMs += performance.now() - t0
   }
@@ -638,7 +550,7 @@ async function createRuntime() {
       if (!v.visible) continue
       const lit = pointerLight(v, spec, dt, reducedMotion.matches)
       if (lit.moving) running = true
-      if (waits && v.lane) {
+      if (waits) {
         if (moving || lit.changed || relight) v.dirty = true
         if (v.dirty) running = true
         continue
@@ -657,7 +569,7 @@ async function createRuntime() {
         present(v)
       }
     }
-    // (Graphisual fork) The frame goes to the worker as one message.
+    // (Graphisual fork) The frame goes to the worker as one message (to nobody once the worker is gone).
     if (ops.length && link) {
       const seq = link.send(ops)
       ops = []
@@ -665,6 +577,9 @@ async function createRuntime() {
         held.push({ seq, writes: holding })
         holding = []
       }
+    } else if (!link) {
+      ops = []
+      holding = []
     }
     if (running) raf = requestAnimationFrame(tick)
     else last = 0
@@ -674,16 +589,11 @@ async function createRuntime() {
     async createView(canvas: HTMLCanvasElement, spec: () => GlassViewSpec): Promise<GlassViewHandle> {
       start()
       const lane = handOver(canvas)
-      // (Graphisual fork) Drawn on the page: its drawing is made now (where there is no WebGL2 there is no view, as before).
-      if (!lane) page()
+      // (Graphisual fork) No lane (no glass here): no view, as the kit had none without WebGL2.
+      if (!lane) throw new Error('No glass lane here')
       const view: View = {
         canvas,
-        ctx: null,
         spec,
-        bgCanvas: null,
-        fgCanvas: null,
-        bgTex: null,
-        fgTex: null,
         lane,
         u: createUniforms(),
         devW: 0,
@@ -721,12 +631,8 @@ async function createRuntime() {
               wake()
             }
           }
-          if (view.lane) {
-            view.lane.own.remove()
-            link?.send([{ o: 'close', id: view.lane.id }])
-          }
-          local?.drop(view.bgTex)
-          local?.drop(view.fgTex)
+          view.lane.own.remove()
+          link?.send([{ o: 'close', id: view.lane.id }])
           if (leaving && !views.size) stop()
         },
       }

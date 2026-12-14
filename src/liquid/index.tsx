@@ -37,7 +37,7 @@ import { KIT } from "./kit";
 import { pagePicture, repicture, watchPage } from "./page-picture";
 import { showWhenReady } from "./ready";
 import { boardData, GRAPH, holeMode } from "./board-data";
-import { onGlassGpuLane, retryGlassLane, sendBoard } from "@/components/liquid-glass/lane/lane";
+import { onGlassGpuLane, sendBoard } from "@/components/liquid-glass/lane/lane";
 import { freshAtlas } from "./board-data";
 import { LiquidToasts } from "./toasts";
 
@@ -66,7 +66,7 @@ function useGlassOnPage() {
     const unwatchPage = watchPage();
     setPagePicture(pagePicture);
     // (`true`: the board moves frame after frame, and the glass shows each change on the frame the page does; see `backdropChanged`.)
-    // (Prototype, `?glassrenderer=one`) With the WebGPU lane, what changes in the graph goes to it as data and the page is not pictured again.
+    // Once the lane has WebGPU ready, what changes in the graph goes to it as data and the page is not pictured again.
     let holed = holeMode();
     const toLane = () => {
       const data = boardData();
@@ -148,16 +148,6 @@ export function LiquidTheme() {
 
 export { KIT };
 
-/**
- * Shuts the glass's engine down now (its worker with it), for a glass that starts afresh at once
- * (`restartLiquidGlass` in theme/liquidEntry.ts): call it once the glass has left the page.
- */
-/** `retry`: the glass is tried afresh in a worker even if that failed earlier in this tab (the switch turned by hand). */
-export function stopGlass(retry = false) {
-  if (retry) retryGlassLane();
-  clearTimeout(shutDown);
-  disposeGlassEngine();
-}
 export { glassShown, warmGlass } from "./ready";
 // (For `theme/liquidEntry.ts`, which puts the theme on the page in one go and imports nothing but this chunk.)
 export { flushSync } from "react-dom";

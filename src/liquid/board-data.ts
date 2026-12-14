@@ -1,7 +1,7 @@
 /**
- * (Prototype, `?glassrenderer=one`) The board in the glass from the graph's data.
+ * The board in the glass from the graph's data.
  *
- * Where the glass's lane draws with WebGPU, the pictures of the page the bars read are taken with the
+ * Once the glass's lane has WebGPU ready, the pictures of the page the bars read are taken with the
  * graph left out (a hole where the SVG graph lies, `paintBoard`), and the lane draws the board under
  * them on the GPU from what this sends: the board's colour, the grid, each edge as straight runs (its
  * curve as several), arrowheads, and each node and weight label as a sprite painted once by our own

@@ -26,7 +26,7 @@
 // - The window's size is read only for a radial bend (`uRadial`), no longer on every draw.
 // - The engine can be shut down (`dispose`, `disposeGlassEngine`): every window, page and media
 //   listener it adds carries one abort signal and its two theme watchers are kept, so all of them
-//   go, with its frame and its WebGL context, when a page stops using glass (the Liquid theme
+//   go, with its frame and its lane (the worker and its GPU), when a page stops using glass (the Liquid theme
 //   switched off). This changes existing code: those listeners take an options object with the
 //   signal (`capture: true` where they took `true`).
 // - A press inside a popup's surface written inside a glass's host (`data-glass-popup`,
@@ -41,9 +41,11 @@
 // - No light follows the mouse pointer (`CURSOR_LIGHT_ON`, new, `false`; the owner's decision): the
 //   pointer is not listened to for it. This changes existing code: the two listeners that aimed it.
 
-// - The drawing is a module of its own (gl-backend.ts), behind a seam (`GlassDrawer`, `localDrawer`,
-//   `glassSurface`): the engine works every frame out here, motion and all, and hands it over as a
-//   packet; where a worker can draw, the same module draws it there (lane/), off the page's thread.
+// - The drawing is not here, behind a seam (`GlassDrawer`, `glassSurface`): the engine works every
+//   frame out here, motion and all, and hands it over as a packet (packet.ts) to the glass's lane
+//   (lane/), whose worker draws it with WebGPU (gpu-backend.ts), off the page's thread. Liquid draws
+//   only this way: without a lane there is no engine, and the glass keeps its CSS look. VERTEX and
+//   FRAGMENT stay as the source the WebGPU shader is made from (gpu-shader.ts): they are not shipped.
 // - What moves behind the glass shows in it on the frame the page shows it (`late`): while the
 //   backdrop changes frame after frame, the engine works each frame out at the end of the page's
 //   script for that frame (a ResizeObserver on an element of its own that nothing shows), not in
@@ -56,8 +58,8 @@
 // - `surfaceColorOf` looks through a glass host that has yet to draw: glass inside it takes the
 //   tone it will have once that host's CSS look has given way to its glass.
 
-import { createGlBackend, type Packet, type Part } from './gl-backend'
-import { boardGeneration, glassLane, leaveGlassLane, noGlassLane, revivedSurface } from './lane/lane'
+import type { Packet, Part } from './packet'
+import { boardGeneration, glassLane, leaveGlassLane, noGlassLane } from './lane/lane'
 import { tallyUp } from './lane/tally'
 
 /**
@@ -424,7 +426,7 @@ export type GlassEngine = {
   late: () => void
   /**
    * (Graphisual fork) Shuts the engine down once nothing on the page uses glass: no frame is asked
-   * for again, every listener and watcher it set up goes, and its WebGL context is given back.
+   * for again, every listener and watcher it set up goes, and its lane (the worker and its GPU) is let go of.
    * Call it through `disposeGlassEngine`, which also forgets it, so the next glass starts afresh.
    */
   dispose: () => void
@@ -1799,9 +1801,8 @@ void main() {
 `
 
 // ── (Graphisual fork) The draw seam ─────────────────────────────────────────────────────────
-// The engine works a frame out; a drawer draws it. On the page that is gl-backend.ts called
-// directly (`localDrawer`: the kit as it was). In the glass's lane (lane/lane.ts) the same module
-// runs in a worker, and the drawer hands each frame over to it.
+// The engine works a frame out; a drawer draws it: the glass's lane (lane/lane.ts) hands each
+// frame over to its worker, which draws it with WebGPU. (The kit drew it on the page, with WebGL.)
 let numbered = 0
 export type GlassDrawer = {
   /** A canvas for the engine to paint a picture on (what lies behind a glass, on top of it, around it). */
@@ -1818,52 +1819,24 @@ export type GlassDrawer = {
   forget: (id: number) => void
   dispose: () => void
 }
-function localDrawer(onLost: () => void): GlassDrawer | null {
-  const backend = createGlBackend(document.createElement('canvas'), () => document.createElement('canvas'), { vertex: VERTEX, fragment: FRAGMENT }, onLost)
-  if (!backend) return null
-  return {
-    canvas: () => document.createElement('canvas'),
-    begin: () => true,
-    end: () => {},
-    box: (v, m) => {
-      const st = v.canvas.style
-      st.left = `${m.left}px`
-      st.top = `${m.top}px`
-      st.width = `${m.width}px`
-      st.height = `${m.height}px`
-    },
-    size: (v, devW, devH) => {
-      if (v.canvas.width === devW && v.canvas.height === devH) return false
-      v.canvas.width = devW
-      v.canvas.height = devH
-      return true
-    },
-    draw: (v, packet, drawn) => {
-      const wrote = backend.draw(packet, { ctx: v.ctx, x: 0, y: 0 })
-      drawn()
-      return wrote
-    },
-    drop: (_v, id) => backend.drop(id),
-    forget: backend.forget,
-    dispose: backend.dispose,
-  }
-}
 /**
- * (Graphisual fork) What a view draws its canvas with: its 2D context on the page, as the kit took
- * it; in the glass's lane, the canvas is handed to the worker and the view holds a stand-in (all
- * it asks of it is to empty the canvas).
+ * (Graphisual fork) What a view draws its canvas with: the canvas is handed to the lane's worker and
+ * the view holds a stand-in (all it asks of it is to empty the canvas). Without a lane (no glass
+ * here, or its worker gave up) a stand-in that does nothing: there is no engine then, and the glass
+ * takes its CSS look as the kit's views do without one; a canvas the lane once took could not give
+ * a context of its own again.
  */
 export function glassSurface(canvas: HTMLCanvasElement | null | undefined): CanvasRenderingContext2D | null | undefined {
   if (!canvas) return canvas
   const lane = glassLane()
-  return lane ? lane.surface(canvas) : (revivedSurface(canvas) ?? canvas.getContext('2d'))
+  return lane ? lane.surface(canvas) : ({ canvas, clearRect: () => {} } as unknown as CanvasRenderingContext2D)
 }
 
 /**
- * (Graphisual fork) The engine where the glass has a lane. A lane whose worker can no longer draw
- * hands its canvases back to the page (lane/lane.ts, `revive`); the engine that drew through it is
- * shut down and one that draws on the page takes its place, with the same views and drivers, so
- * the glass goes on. (If the page cannot draw either, every glass falls back to its CSS look.)
+ * (Graphisual fork) The engine, drawing through the glass's lane. When the lane's WebGPU device is
+ * replaced (`reset`), an engine that draws through the same lane takes over, with the same views and
+ * drivers. A lane whose worker can no longer draw is not replaced by any other drawing (the owner's
+ * choice): every glass falls back to its CSS look (`lost`, the kit's answer to a lost GPU).
  */
 function laneEngine(): GlassEngine | null {
   const views = new Set<GlassView>()
@@ -1879,7 +1852,7 @@ function laneEngine(): GlassEngine | null {
     for (const step of drivers.keys()) drivers.set(step, next.drive(step))
     return true
   }
-  const lost = () => swap(createEngine())
+  const lost = () => false
   // (The lane's WebGPU device was replaced, and holds nothing: an engine that draws through the same
   // lane takes over, and sends every picture and uniform again.)
   const reset = () => void swap(createEngine(lost, reset))
@@ -1917,12 +1890,11 @@ function laneEngine(): GlassEngine | null {
 
 /** `laneLost` (Graphisual fork): asked when the lane can no longer draw; true if the glass is taken care of (see `laneEngine`). */
 function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEngine | null {
-  // (Graphisual fork) The drawing itself is gl-backend.ts, behind `drawer`: on the page as it was
-  // (`localDrawer`, below), or in the glass's lane, a worker (lane/lane.ts). Nothing else of the
-  // engine knows which.
+  // (Graphisual fork) The drawing itself is the glass's lane's, behind `drawer` (a worker, lane/lane.ts).
+  // Without a lane there is no glass.
   const lane = glassLane()
-  const drawer = lane ? lane.drawer(() => void (laneLost?.() || lost()), laneReset) : localDrawer(() => lost())
-  if (!drawer) return null
+  if (!lane) return null
+  const drawer = lane.drawer(() => void (laneLost?.() || lost()), laneReset)
 
   // Shared canvases for textured lenses: what lies beneath, and what rides on top.
   // Each view keeps its own pair of textures, so a frame that only moves the light re-uses them.
@@ -3616,11 +3588,11 @@ export function disposeGlassEngine() {
   leaveGlassLane()
 }
 
-/** The shared engine (created on first use, client only). `null` = no WebGL2: use the CSS look. */
+/** The shared engine (created on first use, client only). `null` = no glass lane here (no WebGPU): use the CSS look. */
 export function getGlassEngine(): GlassEngine | null {
   if (typeof window === 'undefined') return null
   if (engine === undefined) {
-    engine = glassLane() ? laneEngine() : createEngine()
+    engine = glassLane() ? laneEngine() : null
     // (Graphisual fork)
     if (engine === null) noGlassLane()
   }

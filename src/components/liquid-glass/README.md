@@ -4,7 +4,7 @@ From [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) at 
 MIT (see `LICENSE` in this folder). Only the parts Graphisual uses: the engine and its page
 snapshot, the glass layer, button, button group, lens and tabs, popup, menu, dropdown menu,
 popover, select, card (the menu's surface) and the canvas controls (switch, checkbox, range slider)
-with their own glass runtime (its drawing in `controls/glass/gl.ts`). Every file's header and its credits to the projects it ports from
+with their own glass runtime (its shader in `controls/glass/gl.ts`). Every file's header and its credits to the projects it ports from
 are kept.
 
 Changes from upstream (each forked file says so in its header, under the MIT line; the optics,
@@ -52,7 +52,7 @@ springs, light and cohesion constants are untouched):
   - `dispose` (through `disposeGlassEngine`): shuts the engine down when a page stops using glass
     (the Liquid theme switched off): its frame, every listener it added (one abort signal; this
     changes their options, `capture: true` where they took `true`), its two theme watchers and its
-    WebGL context. The next glass makes a new engine.
+    lane (its worker and GPU). The next glass makes a new engine.
   - Changes an existing code path (`under`): a press inside a popup's surface written inside a
     glass's host (`data-glass-popup`, `data-glass-card`: a menu opened from a key of a bar) is not
     a press on that glass, as the kit's own popup, which lies outside its group, never is
@@ -102,49 +102,49 @@ springs, light and cohesion constants are untouched):
   - The lane says when what it has drawn is on the screen (`glassOnScreen` in `lane/lane.ts`; the
     `shown` message of `lane/protocol.ts`, which `lane/glass.worker.ts` answers two of its own
     frames later): a worker's canvas reaches the screen after the page hears of the drawing.
-  - A worker that never answers its first frame is given up after `MUTE` (600 ms; `lane/lane.ts`):
-    the page draws the glass itself, and no host is marked `data-glass-ready` for a frame nobody
-    drew. `noGlassLane` ends the lane, and a worker started early, where there is no WebGL2.
+  - A worker that never answers its first frame is given up after `MUTE` (600 ms, counted from
+    when it has WebGPU ready; `lane/lane.ts`): the glass keeps its CSS look, and no host is marked
+    `data-glass-ready` for a frame nobody drew. `noGlassLane` ends the lane, and a worker started
+    early, where there is no glass.
   - `glass-lens.tsx`: a selection that changes without a slide (the lens unseen, or by key) has
     its colour read again once it has arrived, as after a slide (`recolour`). Read on its way, the
     lens kept the unselected colour, and repainted its labels on every later switch.
-- The glass's lane (`gl-backend.ts`, `lane/`, and the draw seam in `engine.ts`): the drawing can
-  run in a worker, off the page's thread. The kit's motion is untouched and stays on the page (its
-  springs, swell, lens, pull, light, and every uniform).
-  - `gl-backend.ts` (new): everything `engine.ts` asked of the GPU (textures and their uploads,
-    mipmaps, the frost's pass, the draw, the copy onto the glass's canvas), cut out of `engine.ts`
-    word for word, with no page in it.
-  - `engine.ts`: changes an existing code path. `draw` ends by handing a packet (the uniforms as
-    numbers, the scissor, which pictures are new) to a drawer (`GlassDrawer`) instead of calling
-    the GPU itself: `localDrawer` runs `gl-backend.ts` on the page, as the kit did; the lane's
-    sends it to the worker. A frame begins only when the last one is drawn (`drawer.begin`), and
-    `drawn` is called when it shows. `glassSurface` gives a view its canvas's context (in the
-    lane: a stand-in, the canvas itself being handed to the worker once). `VERTEX` and
-    `FRAGMENT` are exported for the worker; the shaders are unchanged.
+- The glass's lane (`lane/`, `gpu-backend.ts`, and the draw seam in `engine.ts`): the drawing runs
+  in a worker, off the page's thread, with WebGPU. The kit's motion is untouched and stays on the
+  page (its springs, swell, lens, pull, light, and every uniform). Liquid draws only this way (the
+  owner's decision, 2026-12-14): the kit's WebGL drawing, on the page or in the worker, is gone, and
+  where a worker cannot have WebGPU there is no glass (Liquid is then not offered:
+  `src/theme/liquidSupport.ts`).
+  - `gpu-backend.ts` (new): the glass's drawing on WebGPU. One device draws every glass straight
+    into its own handed-over canvas (a WebGPU canvas), with the pictures shared on the GPU; the
+    kit's shader is the same maths (`gpu-shader.ts`, made from `FRAGMENT` with naga). `VERTEX` and
+    `FRAGMENT` stay in `engine.ts` as that source, unshipped. `board-gpu.ts` draws the board under
+    pictures taken with the graph left out, from the graph's data (`src/liquid/board-data.ts`).
+  - `engine.ts`: changes an existing code path. `draw` ends by handing a packet (`packet.ts`: the
+    uniforms as numbers, the scissor, which pictures are new) to a drawer (`GlassDrawer`) instead
+    of calling the GPU itself: the lane's, which sends it to the worker. A frame begins only when
+    the last one is drawn (`drawer.begin`), and `drawn` is called when it shows. `glassSurface`
+    gives a view a stand-in for its canvas's context (the canvas itself is handed to the worker
+    once). Without a lane there is no engine (`getGlassEngine` is null) and the CSS look stays.
   - `glass-layer.tsx`, `glass-lens.tsx`, `glass-popup.tsx`: one line each (two in the popup):
     the canvas's context comes from `glassSurface(canvas)` instead of `canvas.getContext('2d')`.
   - `lane/` (new): `lane.ts` (the page's side: packets and pictures out, where each handed-over
-    canvas lies), `glass.worker.ts` (the worker: `gl-backend.ts` on those canvases),
+    canvas lies), `glass.worker.ts` (the worker: `gpu-backend.ts` on those canvases),
     `protocol.ts` (what they say to each other), `hold.ts` (words wait for their glass: what a
     frame writes on a host, a list, a droplet or a label goes on the page when the worker has
     drawn that frame; the kit's code is not changed for it: the elements it writes on answer
     with a stand-in for their `style` and `dataset`, and a host hands out its list and droplets
     with one too. Nothing page-wide is wrapped, and no style is worked out for it).
-  - `engine.ts`, `laneEngine`: a lane whose worker can no longer draw (its context is lost, or it
-    fails) gives the glass back to the page: `lane.ts` puts a canvas of the page's beside each
-    handed-over one (`revive`), and an engine that draws on the page takes the views over.
-    The handed-over canvas leaves the page then; the kit and React still hold it, so it answers
-    for the page's canvas (its parent, its box, its size), and its host takes the page's canvas
-    off when React takes the handed-over one off. When the kit's engine is shut down
-    (`disposeGlassEngine`), `leaveGlassLane` gives every element its own `style`, `dataset`,
-    `querySelector`, `children`, `removeChild` and `insertBefore` back. A worker that lost its
-    drawing once is started again when the glass next comes to the page; one that loses it a
-    second time draws on the page until the next load.
-  - Which way: the lane where the browser can draw in a worker, else the page; `?glasslane=main`
-    or `?glasslane=worker` in the address forces one for that load. `?glassdebug` adds counters
-    and `window.__glassLane` (`pending()`, `worker()`, `lose()`), `?glassdebug=stamp` frame numbers
-    on each canvas and the page, for the tests. The switches are read from the address the page
-    was opened with and kept nowhere.
+  - The worker tells the page whether it has WebGPU (`ready`, `failed`), and `lane.ts` passes it
+    on to `src/theme/liquidSupport.ts`. A device lost mid-visit is replaced once inside the worker
+    (`reset`: every glass sends all of itself again, `laneEngine` in `engine.ts`); lost again, or
+    failing, WebGPU gives up (`gpu-failed`) and nothing else takes its place (the owner's decision:
+    not handled): the lane ends and every glass takes its CSS look (the kit's own `lost`). When the
+    kit's engine is shut down (`disposeGlassEngine`), `leaveGlassLane` gives every element its own
+    `style`, `dataset`, `querySelector` and `children` back.
+  - `?glassdebug` adds counters and `window.__glassLane` (`pending()`, `worker()`, `lose()`: the
+    worker's device is destroyed, as a GPU may take it), `?glassdebug=stamp` a frame number on the
+    page, for the tests. Read from the address the page was opened with and kept nowhere.
   - When words go on the page: when the worker answers that the frame is drawn. That answer
     comes between two showings of the page (a browser runs a frame's script and shows the page
     in one turn), so script outside the kit that reads the page on the next frame (a popup
@@ -201,26 +201,29 @@ springs, light and cohesion constants are untouched):
   view let go of while another view of the same canvas lives has that view draw again (making a
   view sizes its canvas, which wipes it).
 - The canvas controls in the glass's lane (`controls/glass/`): only their drawing leaves the page,
-  as the clear glass's did. This changes existing code paths in `runtime.ts`.
-  - `gl.ts` (new): everything `runtime.ts` asked of the GPU (the shader, the two layers' textures
-    and uploads, the draw, the copy onto the control's canvas), cut out of it word for word, with
-    no page in it. A view's uniforms go to it as one row of numbers (`packUniforms`).
+  as the clear glass's did, and it is WebGPU's, on the worker's device. This changes existing code
+  paths in `runtime.ts`.
+  - `gl.ts` (new): the shader (`CONTROLS_FRAGMENT`, the kit's, unshipped: the source of
+    `gpu-shader.ts`, made with naga) and the uniforms, cut out of `runtime.ts`. A view's uniforms
+    go to the worker as one row of numbers (`packUniforms`). `gpu.ts` (new): the drawing on
+    WebGPU, straight onto the control's canvas (the kit drew every control on one WebGL canvas
+    and copied it over).
   - `runtime.ts` keeps the kit's motion and reads: each control's `step`, its lens, the cursor
     light and the press light, the theme and surface reads, the loop that sleeps at rest. Where
     the glass has a lane it sends each frame to the worker as those numbers and a tape of what
     the control painted on its two layers (`tape.ts`, new: the control's own `draw` runs against
     a stand-in context that writes its Canvas2D calls down; a layer taped as it was last painted
     is not sent again). `lane-worker.ts` (new, run by `lane/glass.worker.ts`) plays the tapes on
-    its own layers, uploads them, draws with `gl.ts` and copies onto the control's canvas. So in
-    the lane the page holds no WebGL context for the controls, and paints, uploads and copies
-    nothing for them.
+    its own layers, uploads them and draws with `gpu.ts` onto the control's canvas. So the page
+    holds no GPU context for the controls, and paints and uploads nothing for them. A device
+    replaced mid-visit draws them again from the worker's own layers. Without a lane there is no
+    view (as the kit had none without WebGL2).
   - The worker's canvas is one `runtime.ts` makes itself, laid directly after the control's own
     canvas with the same class and style (read again when the control re-renders) and handed
     over; the control's own canvas stays empty in the lane. So an effect mounted twice hands
-    over two canvases in turn, never one twice, and a worker that can no longer draw (its
-    context lost, the lane's worker gone: `LaneGuest.gone`, `controls-lost`) just takes its
-    canvas along: the control's own canvas is then drawn on the page by the same `gl.ts`, as
-    with `?glasslane=main` or where a worker cannot draw.
+    over two canvases in turn, never one twice; a worker that can no longer draw (the lane's
+    worker gone: `LaneGuest.gone`, `controls-lost`) is not replaced, and its canvases keep their
+    last picture.
   - Words wait for their glass here too: the one thing a control's frame writes on the page
     (the worker's canvas's box, when the control's own was moved or resized) goes on the page
     when the worker answers that frame. The worker answers from a later task than the one it
@@ -236,12 +239,12 @@ springs, light and cohesion constants are untouched):
     controls' motion goes on, and they are drawn as they then stand.
   - `stop` (through `onLeaveGlass` in `lane/lane.ts`, when the kit's engine is shut down): the
     runtime's listeners (one abort signal; `capture: true` where they took `true`), its
-    watchers, its frame and the page's own WebGL context for the controls (if it made one) are
-    taken away, where the kit kept them for the life of the page. The next control starts it again.
+    watchers and its frame are taken away, where the kit kept them for the life of the page. The
+    next control starts it again.
   - `lane/lane.ts`: `join` (another drawing in the lane's worker: it hears the worker's messages
     that are not the engine's, and when the worker is gone) and `onLeaveGlass`; `lane/protocol.ts`
     and `lane/glass.worker.ts` pass the controls' messages on. `?glassdebug=stamp` also numbers
-    the controls' frames (each control canvas's corner, and a second square on the page).
+    the controls' frames (a second square on the page).
 - `controls/glass/useGlassCanvas.ts`: no view is made for a canvas whose effect was already
   cleaned up (an effect mounted twice): that view would wipe what the live one drew, and the
   control stayed blank until the pointer passed over it.

@@ -1,18 +1,17 @@
-// (Graphisual fork, prototype behind `?glassrenderer=one`) The glass's drawing on WebGPU, in the lane's
-// worker: one GPU device draws every glass straight into that glass's own canvas (each handed-over canvas
-// is a WebGPU canvas of the same device), with the pictures shared on the GPU. Where gl-backend.ts draws
-// each glass on one WebGL canvas and then copies it onto the glass's 2D canvas (in WebKit about 0.75 ms
-// of the worker's time per glass and frame, and in Chrome a wait on the GPU for each copy), nothing is
-// copied here. The kit's shader is the same maths (gpu-shader.ts, generated from FRAGMENT); its uniforms
+// (Graphisual fork) The glass's drawing, on WebGPU, in the lane's worker (Liquid draws only this way):
+// one GPU device draws every glass straight into that glass's own canvas (each handed-over canvas is a
+// WebGPU canvas of the same device), with the pictures shared on the GPU. The kit drew each glass on one
+// WebGL canvas and then copied it onto the glass's 2D canvas (in WebKit about 0.75 ms of the worker's
+// time per glass and frame, and in Chrome a wait on the GPU for each copy); nothing is copied here. The
+// kit's shader is the same maths (gpu-shader.ts, generated from FRAGMENT in engine.ts); its uniforms
 // keep WebGL's rule that a value not sent stays as last set by any glass (one program for all of them).
 //
 // The board under the glass (the prototype's backdrop from the app's own data): pictures of the page may
 // come without the graph (`hole`: its area left clear) and a board made from the graph's data is drawn
 // under them here, on the GPU (board-gpu.ts), at the picture's place and scale.
-import type { Packet } from './gl-backend'
+import type { Packet } from './packet'
 import { KIT_MEMBERS, KIT_WGSL } from './gpu-shader'
 import { boardRenderer, type BoardData, type BoardRenderer } from './board-gpu'
-import type { GpuReason } from '@/theme/glassPreview'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- WebGPU's types are not in this project's lib (no @webgpu/types): the few objects used are typed loosely here */
 type Any = any
@@ -59,6 +58,9 @@ type Pic = { own: Tex | null; shown: Tex | null; board: number; at: { left: numb
 type Held = { back: Pic; front: Tex | null; around: Tex | null }
 type Source = ImageBitmap | OffscreenCanvas
 
+/** Why the glass cannot draw here (WebGPU missing, hidden from an address that is not secure, no adapter or device, its drawing not built), or gave up (lost twice, failing). */
+export type GpuReason = 'no-webgpu' | 'insecure' | 'no-adapter' | 'no-device' | 'shader' | 'lost' | 'error'
+
 export type GpuTarget = { ctx: Any; x: number; y: number }
 export type GpuBackend = {
   draw: (packet: Packet<Source>, target: GpuTarget) => void
@@ -71,22 +73,24 @@ export type GpuBackend = {
   lose: () => void
   dispose: () => void
   stats: { draws: number; uploads: number; boards: number; atlases: number }
+  /** The device and the canvases' format, for the canvas controls' drawing in the same worker (controls/glass/gpu.ts). */
+  device: Any
+  format: string
 }
 
-/** Made, or why not (in the words of `GpuReason`). */
-/** The lane, or why not (`detail`: the browser's own words, for the switch's status line). */
+/** The lane, or why not (`detail`: the browser's own words). */
 export type GpuMade = { backend: GpuBackend; why?: undefined; detail?: undefined } | { backend?: undefined; why: GpuReason; detail?: string }
 
 /**
  * The WebGPU lane, or why it cannot be had here. `onLost`: the device was lost (not by `dispose`);
- * `onError`: a draw failed (WebGPU reports errors on its own, after the fact). `fail` (tests): fail as asked.
+ * `onError`: a draw failed (WebGPU reports errors on its own, after the fact).
  */
-export async function createGpuBackend(onLost: (why: string) => void, onError: (message: string) => void, fail?: 'adapter' | 'shader'): Promise<GpuMade> {
+export async function createGpuBackend(onLost: (why: string) => void, onError: (message: string) => void): Promise<GpuMade> {
   const gpu = (navigator as Any).gpu
   if (!gpu) return { why: globalThis.isSecureContext === false ? 'insecure' : 'no-webgpu' }
   // (Asked twice, a moment apart: a browser may still be letting go of the device of a worker that was just ended.)
-  const adapterOnce = () => (fail === 'adapter' ? Promise.resolve(null) : gpu.requestAdapter().catch(() => null))
-  const adapter = (await adapterOnce()) ?? (fail === 'adapter' ? null : await pause(200).then(adapterOnce))
+  const adapterOnce = () => gpu.requestAdapter().catch(() => null)
+  const adapter = (await adapterOnce()) ?? (await pause(200).then(adapterOnce))
   if (!adapter) return { why: 'no-adapter', detail: 'requestAdapter() gave no adapter' }
   let refused = ''
   const deviceFrom = async (from: Any) => {
@@ -100,7 +104,7 @@ export async function createGpuBackend(onLost: (why: string) => void, onError: (
   const device = (await deviceFrom(adapter)) ?? (await pause(200).then(adapterOnce).then((again: Any) => (again ? deviceFrom(again) : null)))
   if (!device) return { why: 'no-device', detail: refused || 'requestDevice() failed' }
   try {
-    return { backend: await build(device, gpu, onLost, onError, fail) }
+    return { backend: await build(device, gpu, onLost, onError) }
   } catch (e) {
     console.warn('[liquid-glass] WebGPU lane failed to set up', (e as Error)?.message)
     device.destroy()
@@ -110,11 +114,11 @@ export async function createGpuBackend(onLost: (why: string) => void, onError: (
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
-async function build(device: Any, gpu: Any, onLost: (why: string) => void, onError: (message: string) => void, fail?: 'adapter' | 'shader'): Promise<GpuBackend> {
+async function build(device: Any, gpu: Any, onLost: (why: string) => void, onError: (message: string) => void): Promise<GpuBackend> {
   const format = gpu.getPreferredCanvasFormat()
   const layout = blockLayout(KIT_MEMBERS)
   device.pushErrorScope('validation')
-  const kitModule = device.createShaderModule({ code: fail === 'shader' ? KIT_WGSL.replace('fn main', 'fn main_broken') : KIT_WGSL })
+  const kitModule = device.createShaderModule({ code: KIT_WGSL })
   const vsModule = device.createShaderModule({ code: VS })
   const mipModule = device.createShaderModule({ code: MIP })
   const copyModule = device.createShaderModule({ code: COPY })
@@ -168,7 +172,7 @@ async function build(device: Any, gpu: Any, onLost: (why: string) => void, onErr
       p.end()
     }
   }
-  /** A picture into a texture (made for its size, with every mip level where it is seen blurred): flipped and premultiplied, as gl-backend puts a canvas up. */
+  /** A picture into a texture (made for its size, with every mip level where it is seen blurred): flipped and premultiplied, as the kit's WebGL put a canvas up. */
   const upload = (to: Tex | null, from: Source, mipmapped: boolean, enc: Any): Tex => {
     const w = from.width
     const h = from.height
@@ -215,7 +219,7 @@ async function build(device: Any, gpu: Any, onLost: (why: string) => void, onErr
   }
   const shared = new Map<number, Pic>()
   const frost = { tex: null as Tex | null }
-  // WebGL's uniforms: one program for all glass, a value not sent stays as last set (gl-backend's `send`).
+  // WebGL's uniforms: one program for all glass, a value not sent stays as last set (as the kit's WebGL drawing sent them).
   const block = new Float32Array(layout.size / 4)
   const set = (name: string, v: ArrayLike<number>, at = 0) => {
     const m = layout.at.get(name)
@@ -227,6 +231,8 @@ async function build(device: Any, gpu: Any, onLost: (why: string) => void, onErr
 
   return {
     stats,
+    device,
+    format,
     surface: (canvas) => {
       const ctx = canvas.getContext('webgpu') as Any
       ctx?.configure({ device, format, alphaMode: 'premultiplied' })

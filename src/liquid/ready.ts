@@ -9,15 +9,15 @@
  * it had when Liquid is chosen in Settings (`src/theme/liquidEntry.ts` keeps both; it asks
  * `glassShown` when to let go).
  *
- * The wait has an end (`DEADLINE` in `theme/liquidEntry.ts`): glass that cannot draw (no WebGL2, a drawing lost) or is not
- * there in time never keeps the page back. It then shows with the kit's CSS look, as it always has
- * without WebGL2, and the glass arrives on it when it can. Glass that has shown it can draw (some
+ * The wait has an end (`DEADLINE` in `theme/liquidEntry.ts`): glass that cannot draw (its WebGPU lost) or is not
+ * there in time never keeps the page back. It then shows with the kit's CSS look, and the glass
+ * arrives on it when it can. Glass that has shown it can draw (some
  * of it has, by that deadline) is waited for a while longer (`DRAWN_DEADLINE`): a very slow phone
  * shows all at once a little later, not plain controls for a blink.
  */
 import { getGlassEngine, setGlassUnseen } from "@/components/liquid-glass/engine";
 import { glassLaneAble, glassOnScreen } from "@/components/liquid-glass/lane/lane";
-import { DEADLINE_GRACE, WAIT, drawnLeft, waitLeft } from "@/theme/liquidEntry";
+import { DEADLINE_GRACE, curtainDown, drawnLeft, waitLeft } from "@/theme/liquidEntry";
 
 /** A glass that is drawn at rest: a host of the kit's glass. (A lens group's lens is drawn only while it moves.) */
 const HOSTS = "[data-glass-host]:not([data-glass-lens-group])";
@@ -77,7 +77,7 @@ export function showWhenReady(): () => void {
     clearTimeout(timer);
     marks.disconnect();
     document.removeEventListener("visibilitychange", seen);
-    document.documentElement.removeAttribute(WAIT);
+    curtainDown();
     setGlassUnseen(false);
     resolve();
   };
@@ -144,7 +144,7 @@ export function showWhenReady(): () => void {
   };
   document.addEventListener("visibilitychange", seen);
   seen();
-  // No glass to wait for: no WebGL2 here (the CSS look is the look), or none on the page.
+  // No glass to wait for: no glass lane here (the CSS look is the look), or none on the page.
   if (getGlassEngine() === null) done();
   else frame = requestAnimationFrame(look);
   return leave;

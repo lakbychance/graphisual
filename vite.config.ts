@@ -5,8 +5,7 @@ import path from "path";
 import { reactScanPlugin, pwaPlugin, bundleAnalyzerPlugin, prerenderPlugin, analyticsPlugin, liquidHeadPlugin } from "./plugins/vite-plugins";
 import { AUTHOR_NAME, SITE_NAME, TWITTER_HANDLE } from "./src/utils/constants";
 import { STORE_NAME } from "./src/constants/store";
-import { THEME } from "./src/theme/constants";
-import { GPU_FAILED_KEY, PREVIEW_KEY } from "./src/theme/glassPreviewKeys";
+import { LIQUID_GPU_KEY, THEME } from "./src/theme/constants";
 
 /**
  * The labs are design surfaces: the rework lab (`/rework-lab`, `src/lab/`) for reviewing the run UI,
@@ -82,7 +81,7 @@ export default defineConfig(({ command }) => ({
       twitterHandle: TWITTER_HANDLE,
     }),
     // With the Liquid theme: its glass is fetched with the page when Liquid is saved (see the plugin).
-    labs(command) && liquidHeadPlugin({ storeName: STORE_NAME.SETTINGS, theme: THEME.LIQUID, previewName: PREVIEW_KEY, gpuFailedName: GPU_FAILED_KEY }),
+    labs(command) && liquidHeadPlugin({ storeName: STORE_NAME.SETTINGS, theme: THEME.LIQUID, gpuName: LIQUID_GPU_KEY }),
     labs(command) && labPages(["rework-lab", "liquid-lab"]),
   ].filter(Boolean),
   resolve: {

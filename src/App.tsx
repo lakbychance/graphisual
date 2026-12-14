@@ -4,10 +4,9 @@ import { Board } from "./components/Board/Board";
 import { Toaster } from "sonner";
 import { GlassContext, type GlassKit } from "@/components/ui-sdk/glass";
 import { THEME, useApplyTheme, useResolvedTheme } from "@/theme";
-import { liquidGlass, liquidGlassPaused, watchLiquidGlass, watchLiquidGlassPaused } from "@/theme/liquidEntry";
+import { liquidGlass, watchLiquidGlass } from "@/theme/liquidEntry";
 import { toastsTaken, watchToasts } from "@/utils/toast";
 import { SpeedInsights } from "@vercel/speed-insights/react";
-import { SmoothnessMeter } from "@/components/Board/GlassPreview";
 
 // Dev/design surface: every control in each theme. Local development only:
 // `import.meta.env.DEV` is a build-time constant, so a production build drops
@@ -76,11 +75,9 @@ function ThemedBoard() {
 function LiquidBoard() {
   const { theme } = useResolvedTheme();
   const glass = useSyncExternalStore(watchLiquidGlass, liquidGlass);
-  // (Off the page for a moment while the glass starts afresh, under the held page: `restartLiquidGlass`.)
-  const paused = useSyncExternalStore(watchLiquidGlassPaused, liquidGlassPaused);
   const liquid = theme === THEME.LIQUID;
   if (liquid && glass.state === "loading") return null;
-  const kit = liquid && !paused ? glass.chunk : null;
+  const kit = liquid ? glass.chunk : null;
   return (
     <GlassContext value={kit ? kit.KIT : null}>
       {kit && <kit.LiquidTheme />}
@@ -134,7 +131,6 @@ function App() {
         <ThemedBoard />
       )}
       <PlainToasts />
-      {__LIQUID_THEME__ && <SmoothnessMeter />}
       <SpeedInsights />
     </LazyMotion>
   );

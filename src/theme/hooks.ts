@@ -2,6 +2,7 @@ import { useLayoutEffect, useSyncExternalStore } from "react";
 import { useSettingsStore } from "../store/settingsStore";
 import { THEME, type ResolvedTheme } from "./constants";
 import { invalidateCSSVarCache } from "./css-variables";
+import { liquidShowable, watchLiquidSupport } from "./liquidSupport";
 
 const SYSTEM_DARK_QUERY = "(prefers-color-scheme: dark)";
 
@@ -40,8 +41,12 @@ export function useResolvedTheme() {
     () => THEME.LIGHT, // server/no-window fallback (SPA never hits this)
   );
 
+  // Liquid draws only with WebGPU: a saved Liquid shows the default theme until this visit knows it
+  // can draw (or an earlier one did), see theme/liquidSupport.ts. (Builds with the theme only.)
+  const liquidShown = useSyncExternalStore(watchLiquidSupport, liquidShowable, () => false);
+
   const resolvedTheme: ResolvedTheme =
-    theme === THEME.SYSTEM ? systemTheme : (theme as ResolvedTheme);
+    theme === THEME.SYSTEM || (__LIQUID_THEME__ && theme === THEME.LIQUID && !liquidShown) ? systemTheme : (theme as ResolvedTheme);
 
   return { theme: resolvedTheme };
 }

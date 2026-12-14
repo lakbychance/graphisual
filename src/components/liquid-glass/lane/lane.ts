@@ -1,9 +1,8 @@
 // (Graphisual fork) The page's side of the glass's lane. The engine stays on the page, with all of
 // the kit's motion: it steps its springs, reads the page and works every frame out as it always
-// has. Only the drawing leaves: with a lane, each frame goes as a packet of numbers and pictures to
-// a worker (lane/glass.worker.ts), which runs the engine's own drawing (gl-backend.ts) on canvases
-// the page has handed over. The uploads, the GPU's work and the copy onto each canvas are then off
-// the page's thread.
+// has. Only the drawing leaves: each frame goes as a packet of numbers and pictures to a worker
+// (lane/glass.worker.ts), which draws it with WebGPU (gpu-backend.ts) on canvases the page has
+// handed over. The uploads and the GPU's work are then off the page's thread.
 //
 // Two things keep the glass and the page in step:
 // - A handed-over canvas is larger than the kit's (`place`): the kit moves and sizes its canvas on
@@ -17,16 +16,17 @@
 //   the page on the next frame, a popup placed by script after its anchor, reads all of it before
 //   any of it shows.
 //
-// Where a worker cannot draw (no OffscreenCanvas, no WebGL2 on one), or with `?glasslane=main` in
-// the address, there is no lane: the engine draws on the page (`localDrawer` in engine.ts). A lane
-// whose worker can no longer draw gives its canvases back to the page (`revive`).
+// Liquid draws only this way. Where a worker cannot draw (no OffscreenCanvas, no WebGPU) there is no
+// lane, and no glass: Liquid is not offered there (theme/liquidSupport.ts, which the lane tells what
+// its worker found). A worker that can no longer draw mid-visit is not replaced by any other
+// drawing (the owner's choice): the glass takes the kit's plain look (`lost`).
 import type { GlassDrawer, GlassView } from '../engine'
-import type { Packet } from '../gl-backend'
+import type { Packet } from '../packet'
 import { applyHeld, beginHold, dropHolds, endHold, holdAround, holdOn, writeStyle, type Held } from './hold'
 import type { FromLane, Op, ToLane } from './protocol'
 import type { BoardData } from '../board-gpu'
 import { startTally, tallyUp } from './tally'
-import { forcedOn, glassRenderer, GPU_FAILED_KEY, newGraphicsAsked, restartGlass, setGlassRenderer, type GpuReason } from '@/theme/glassPreview'
+import { setLiquidSupported } from '@/theme/liquidSupport'
 
 /** A glass's canvas, handed to the worker. */
 type Surface = {
@@ -57,14 +57,11 @@ type Surface = {
   left: string
   top: string
   stale: boolean
-  /** Without the worker (`revive`): the canvas the page draws on in this one's place, and its context. */
-  fresh: HTMLCanvasElement | null
-  real: CanvasRenderingContext2D | null
 }
 
 export type GlassLane = {
-  /** The engine's drawer; null where the lane cannot draw. */
-  drawer: (onLost: () => void, onReset?: () => void) => GlassDrawer | null
+  /** The engine's drawer. */
+  drawer: (onLost: () => void, onReset?: () => void) => GlassDrawer
   /** A view's canvas, handed over: what the view holds in place of its 2D context. Null where it cannot be handed over. */
   surface: (canvas: HTMLCanvasElement) => CanvasRenderingContext2D | null
   /**
@@ -75,10 +72,6 @@ export type GlassLane = {
 }
 export type LaneGuest = { message: (m: FromLane) => void; gone: () => void }
 
-/** Which way the glass is drawn when the address does not say (`?glasslane=main`, `?glasslane=worker`). */
-const DEFAULT: 'main' | 'worker' = 'worker'
-/** A worker that has failed here is not tried again (this tab). */
-const FAILED = 'glass-lane-failed'
 const NONE: string[] = []
 const NONE_SIZES: number[] = []
 /** How long a frame waits for the worker to draw the one before it, ms. */
@@ -86,20 +79,13 @@ const LATE = 250
 /** How long the first frame waits for a worker that has yet to answer any, ms: then the page draws (`lost`). */
 const MUTE = 600
 /**
- * The same, while the worker gets WebGPU ready (the new graphics: its shaders compile the first
- * time), counted until it says it can draw; then `MUTE` from then. Above the worker's own budget
- * (`GPU_BUDGET` in glass.worker.ts), so that it falls back to its WebGL lane before the page gives up on it.
+ * While the worker gets WebGPU ready (its shaders compile the first time), a first frame waits for
+ * as long as it takes, counted from when it says it can draw (`MUTE` from then): no other drawing
+ * would take its place.
  */
-const MUTE_PREPARING = 2600
 
+/** The lane, started when first asked for; null: no worker can draw here (or its drawing was lost on this load). */
 let lane: (GlassLane & { end: () => void; shown: (done: () => void) => void }) | null | undefined
-/**
- * How often the worker lost its drawing on this load, and whether it is to be started again when
- * the glass next comes to the page (`leaveGlassLane`): after the first loss only. One that loses
- * it twice draws on the page until the next load.
- */
-let losses = 0
-let again = false
 let numbered = 0
 
 /** The address as it was when this file was first run (an app may have rewritten it since). */
@@ -117,37 +103,32 @@ function asked(name: string) {
     return null
   }
 }
-/** Canvases handed to a worker that can no longer draw: what each one's view draws with, on the page (`revive`). */
-const revived = new WeakMap<HTMLCanvasElement, CanvasRenderingContext2D>()
-/** What a view draws such a canvas with (its own context cannot be had: the canvas was handed over). */
-export const revivedSurface = (canvas: HTMLCanvasElement) => revived.get(canvas)
-/** Can a worker draw the glass here? Asked once, on the page: a canvas of its own, off the page, with WebGL2. */
+/**
+ * Can a worker draw the glass here? Asked once, on the page: a secure page with WebGPU, and canvases
+ * that can be handed to a worker (whether the worker gets an adapter and a device, it says itself).
+ */
 function supported() {
+  if (!window.isSecureContext || !('gpu' in navigator)) return false
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || typeof HTMLCanvasElement.prototype.transferControlToOffscreen !== 'function') return false
   if (typeof OffscreenCanvas.prototype.transferToImageBitmap !== 'function') return false
   try {
-    if (sessionStorage.getItem(FAILED)) return false
-    const probe = new OffscreenCanvas(1, 1)
-    const gl = probe.getContext('webgl2')
-    if (!gl || !new OffscreenCanvas(1, 1).getContext('2d')) return false
-    gl.getExtension('WEBGL_lose_context')?.loseContext()
-    return true
+    return !!new OffscreenCanvas(1, 1).getContext('2d')
   } catch {
     return false
   }
 }
 
-/** The lane, started when first asked for; null: the glass is drawn on the page. */
+/** The lane, started when first asked for; null: there is no glass here. */
 export function glassLane(): GlassLane | null {
   if (lane !== undefined) return lane
   if (typeof window === 'undefined') return null
   if (asked('glassdebug') !== null) startTally()
-  const mode = asked('glasslane') ?? DEFAULT
-  lane = mode === 'worker' && supported() ? start() : null
-  // (The new graphics need the worker: without one, the switch's status says so.)
-  if (!lane && newGraphicsAsked()) setGlassRenderer({ state: 'fallback', why: 'no-lane' })
-  // (No lane here: a worker started ahead for it has nothing to do.)
-  if (!lane) early()?.terminate()
+  lane = supported() ? start() : null
+  if (!lane) {
+    setLiquidSupported(false)
+    // (No lane here: a worker started ahead for it has nothing to do.)
+    early()?.terminate()
+  }
   return lane
 }
 /**
@@ -160,105 +141,37 @@ export function glassOnScreen(done: () => void) {
   else done()
 }
 /**
- * (Graphisual fork) The lane's worker has said it can draw (it has its WebGL), or has drawn a
- * frame: glass is on its way, even if none has reached the page yet. False again once the worker
- * is lost. For whoever decides how long a page waits for its glass (`src/liquid/ready.ts`).
+ * (Graphisual fork) The lane's worker has said it can draw (it is getting WebGPU ready, or has it),
+ * or has drawn a frame: glass is on its way, even if none has reached the page yet. False again once
+ * the worker is lost. For whoever decides how long a page waits for its glass (`src/liquid/ready.ts`).
  */
 let able = false
 export const glassLaneAble = () => able
-/** No glass can be drawn here at all (no WebGL2): the lane, or a worker started ahead for it, is ended. */
+/** No glass can be drawn here at all: the lane, or a worker started ahead for it, is ended. */
 export function noGlassLane() {
   lane?.end()
   if (typeof window !== 'undefined') early()?.terminate()
 }
-/** Which way the glass is drawn here: 'worker', or 'main'. */
-export const glassLaneMode = () => (lane ? 'worker' : 'main')
-
-/** Hosts whose canvas was given back to the page (`revive`): what puts each one's own `removeChild` and `insertBefore` back. */
-const handedBack = new Map<HTMLElement, () => void>()
-/** Each handed-over canvas that has left the page, and the page's canvas in its place. */
-const pairs = new WeakMap<Node, HTMLCanvasElement>()
 /** What else is shut down when the glass is gone from the page (the canvas controls' runtime), once. */
 const leavers = new Set<() => void>()
 export const onLeaveGlass = (leave: () => void) => void leavers.add(leave)
 /**
  * The glass is gone from the page (the kit's engine is shut down): nothing of the lane's stays on
- * the elements the glass was on (the stand-ins of lane/hold.ts, and what `revive` put on a host).
+ * the elements the glass was on (the stand-ins of lane/hold.ts).
  */
 export function leaveGlassLane() {
   for (const leave of [...leavers]) leave()
   leavers.clear()
   dropHolds()
-  for (const undo of handedBack.values()) undo()
-  handedBack.clear()
-  if (lane === null && again) lane = undefined
-  again = false
 }
 
-/** The worker draws with WebGPU (the new graphics): what changes on the board goes to it as data (`sendBoard`). */
+/** The worker has WebGPU ready: what changes on the board goes to it as data (`sendBoard`). */
 let gpuLane = false
 /** How long the worker took to get WebGPU ready on this load (ms; for the tests and the evidence). */
 let gpuReadyMs: number | null = null
 export const glassGpuReadyMs = () => gpuReadyMs
-/**
- * Whether this lane asks its worker for WebGPU: the new graphics are asked for (Liquid's switch, or
- * `?glassrenderer=one`) and have not failed in this tab (only the address tries them again). A
- * failure is told to the switch's status line.
- */
-function gpuWanted(): boolean {
-  if (!newGraphicsAsked()) {
-    setGlassRenderer({ state: 'today' })
-    return false
-  }
-  let failed: string | null = null
-  try {
-    failed = sessionStorage.getItem(GPU_FAILED_KEY)
-  } catch {
-    /* (No storage: tried every time.) */
-  }
-  if (failed && !forcedOn()) {
-    // (Failed earlier in this tab: said so, with the reason and the browser's words as they were then.)
-    const { why, detail } = readFailure(failed)
-    setGlassRenderer({ state: 'fallback', why, detail, earlier: !justFailed })
-    justFailed = false
-    return false
-  }
-  setGlassRenderer({ state: 'preparing' })
-  return true
-}
-/** The tab's remembered WebGPU failure (`GPU_FAILED_KEY`): its reason and the browser's words (a bare reason from before these were kept). */
-function readFailure(saved: string): { why: GpuReason; detail?: string } {
-  try {
-    const { why, detail } = JSON.parse(saved) as { why: GpuReason; detail?: string }
-    return { why, detail }
-  } catch {
-    return { why: saved as GpuReason }
-  }
-}
-/**
- * (Tests, `?glassgpufail=linger`) A WebGPU worker was ended without letting go of its GPU first
- * (and none has let go since): the next one is told to fail while drawing, as a browser that still
- * holds the ended worker's device and memory may make it. `linger-nodispose` ends workers that way
- * (as before `dispose`).
- */
-let gpuHeld = false
-/** WebGPU has just failed in the lane before this one (which starts afresh for it): not an earlier failure. */
-let justFailed = false
 /** How long the last ended worker took to let go of its GPU (ms; null: it was ended without, after the wait). For the tests. */
 let lastDisposeMs: number | null = null
-/**
- * The glass is tried afresh in a worker though it failed there earlier in this tab (Liquid's
- * "New graphics" switch turned by hand): the remembered failure is forgotten.
- */
-export function retryGlassLane() {
-  try {
-    sessionStorage.removeItem(FAILED)
-  } catch {
-    /* (No storage.) */
-  }
-  if (lane === null) lane = undefined
-  losses = 0
-}
 let boardSink: ((op: Op) => void) | null = null
 const gpuWatchers = new Set<(on: boolean) => void>()
 export const glassGpuLane = () => gpuLane
@@ -277,8 +190,8 @@ export function sendBoard(board: BoardData) {
   boardSink?.({ o: 'board', board })
 }
 /**
- * (Prototype) How many times the board has been sent to the lane: glass that reads a picture with the
- * graph left out is drawn again when this changes (the board under it has), not on every frame it moves.
+ * How many times the board has been sent to the lane: glass that reads a picture with the graph left
+ * out is drawn again when this changes (the board under it has), not on every frame it moves.
  */
 let boardGen = 0
 export const boardGeneration = () => boardGen
@@ -312,7 +225,6 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
   /** The drawer last handed out: only its `dispose` ends the lane (an engine replaced after a reset lets go of its own). */
   let current: GlassDrawer | null = null
   let ended = false
-  const gpuAsked = gpuWanted()
   /** The worker is getting WebGPU ready (`preparing`), and when it said it can draw (`ready`). */
   let preparing = false
   let readyAt = 0
@@ -501,22 +413,11 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
       left: '',
       top: '',
       stale: false,
-      fresh: null,
-      real: null,
     }
     // All a view asks of its context is to empty its canvas (when it is taken away, or has nothing
-    // to show). Without the worker it is the context of the canvas the page draws on in its place.
-    // (A canvas already off the page is left as it is: the worker would empty it at once, a frame
-    // or more before the page is seen without it, and the control would stand there without its glass.)
-    const stub = { canvas, clearRect: () => void (canvas.isConnected && loose({ o: 'clear', surface: s.id })) }
-    s.ctx = new Proxy(stub, {
-      get: (_, key) => {
-        if (!s.real) return Reflect.get(stub, key)
-        const value = Reflect.get(s.real, key)
-        return typeof value === 'function' ? value.bind(s.real) : value
-      },
-      set: (_, key, value) => (s.real ? Reflect.set(s.real, key, value) : true),
-    }) as unknown as CanvasRenderingContext2D
+    // to show). (A canvas already off the page is left as it is: the worker would empty it at once, a
+    // frame or more before the page is seen without it, and the control would stand there without its glass.)
+    s.ctx = { canvas, clearRect: () => void (canvas.isConnected && loose({ o: 'clear', surface: s.id })) } as unknown as CanvasRenderingContext2D
     surfaces.set(canvas, s)
     live.set(s.id, s)
     Object.assign(style, { left: '0px', top: '0px', objectFit: 'none', objectPosition: '50% 50%', maxWidth: 'none', maxHeight: 'none' })
@@ -524,15 +425,6 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
     // origin in the kit's own canvas, and its cut of the canvas) is kept, and shown as it comes out on this one.
     holdOn(canvas, {
       set: (name, value) => {
-        if (s.fresh) {
-          // (Without the worker: the page's own canvas is styled as the kit styles this one.)
-          if (name === 'css-text') return false
-          for (const style of [s.style, s.fresh.style]) {
-            if (value === '') style.removeProperty(name)
-            else style.setProperty(name, value)
-          }
-          return true
-        }
         if (name !== 'scale' && name !== 'transform-origin' && name !== 'clip-path') return false
         if (name === 'scale') s.scale = value
         else if (name === 'clip-path') s.clip = value
@@ -541,7 +433,7 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
         if (!inFrame) lay(s)
         return true
       },
-      get: (name) => (s.fresh ? undefined : name === 'scale' ? s.scale : name === 'transform-origin' ? s.origin : name === 'clip-path' ? s.clip : undefined),
+      get: (name) => (name === 'scale' ? s.scale : name === 'transform-origin' ? s.origin : name === 'clip-path' ? s.clip : undefined),
     })
     if (canvas.parentElement) holdAround(canvas.parentElement)
     send({ t: 'surface', id: s.id, canvas: offscreen }, [offscreen])
@@ -597,18 +489,17 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
         // The worker has yet to draw the last frame: this one waits (it is worked out when that
         // one shows). A worker that does not answer is not waited for long.
         const waited = performance.now() - pending.at
-        // (While the worker gets WebGPU ready, a first frame waits longer: `MUTE_PREPARING`, then `MUTE` from when it is ready.)
-        const quiet = gpuAsked && readyAt ? performance.now() - Math.max(pending.at, readyAt) : waited
-        const mute = gpuAsked && preparing && !readyAt ? MUTE_PREPARING : MUTE
-        if (waited < LATE || (!answered && quiet < mute)) {
+        // (While the worker gets WebGPU ready, a first frame waits for it, then `MUTE` from when it is ready.)
+        const quiet = readyAt ? performance.now() - Math.max(pending.at, readyAt) : waited
+        if (waited < LATE || (!answered && ((preparing && !readyAt) || quiet < MUTE))) {
           counts.waited++
           return false
         }
         if (!answered) {
           // No frame was ever answered: this worker does not draw (it never started, or hangs).
-          // The page draws from here on, as when the worker says it cannot; told outside this
-          // frame, which belongs to the engine that is then shut down.
-          if (!giving) setTimeout(() => lost(false))
+          // As when the worker says it cannot; told outside this frame, which belongs to the
+          // engine that is then shut down.
+          if (!giving) setTimeout(lost)
           giving = true
           return false
         }
@@ -681,70 +572,16 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
 
   // ── Without the worker ────────────────────────────────────────────────────────────────────
   /**
-   * The worker can no longer draw, and a canvas handed to it cannot be taken back: the page puts a
-   * canvas of its own in each one's place, and draws there (the engine is told, and takes its
-   * drawing back: `laneEngine` in engine.ts). The handed-over canvas leaves the page. The kit and
-   * React still hold it, so it answers for the page's canvas from there: where it is (its parent,
-   * its box, whether it is on the page), what the kit writes on it, and its leaving (React takes
-   * it off its host, or puts a sibling before it: the host does that to the page's canvas).
+   * The worker can no longer draw (or never could): the lane ends and there is no glass for the rest
+   * of this visit. No other drawing takes its place (the owner's choice: a GPU that gives out
+   * mid-visit is not handled); the engine is told, and every glass takes the kit's plain look
+   * (`lost` in engine.ts, the kit's own answer to a lost GPU). The handed-over canvases stay as the
+   * worker left them, under their hosts' plain look.
    */
-  const revive = () => {
-    for (const s of live.values()) {
-      const kept = s.canvas
-      const host = kept.parentElement
-      if (!host) continue
-      // The canvas as the kit has it: none of the lane's own placing, and the kit's own scale and cut.
-      for (const name of ['zoom', 'object-fit', 'object-position', 'max-width', 'max-height', 'left', 'top', 'width', 'height']) s.style.removeProperty(name)
-      for (const [name, value] of [['scale', s.scale], ['transform-origin', s.origin], ['clip-path', s.clip]]) {
-        if (value) s.style.setProperty(name, value)
-        else s.style.removeProperty(name)
-      }
-      const fresh = document.createElement('canvas')
-      for (const a of kept.attributes) if (a.name !== 'style' && a.name !== 'width' && a.name !== 'height') fresh.setAttribute(a.name, a.value)
-      fresh.style.cssText = s.style.cssText
-      kept.replaceWith(fresh)
-      // (A handed-over canvas cannot be sized: its size is the page's canvas's.)
-      for (const side of ['width', 'height'] as const) Object.defineProperty(kept, side, { configurable: true, get: () => fresh[side], set: (value: number) => void (fresh[side] = value) })
-      for (const key of ['parentElement', 'parentNode', 'isConnected'] as const) Object.defineProperty(kept, key, { configurable: true, get: () => fresh[key] })
-      kept.getBoundingClientRect = () => fresh.getBoundingClientRect()
-      kept.remove = () => fresh.remove()
-      if (!handedBack.has(host)) {
-        host.removeChild = function <T extends Node>(this: HTMLElement, child: T): T {
-          const mine = pairs.get(child)
-          if (!mine) return Node.prototype.removeChild.call(this, child) as T
-          pairs.delete(child)
-          if (mine.parentNode === this) Node.prototype.removeChild.call(this, mine)
-          return child
-        }
-        host.insertBefore = function <T extends Node>(this: HTMLElement, node: T, before: Node | null): T {
-          return Node.prototype.insertBefore.call(this, node, (before && pairs.get(before)) ?? before) as T
-        }
-        handedBack.set(host, () => {
-          delete (host as { removeChild?: unknown }).removeChild
-          delete (host as { insertBefore?: unknown }).insertBefore
-        })
-      }
-      s.fresh = fresh
-      s.real = fresh.getContext('2d')
-      revived.set(kept, s.ctx)
-      pairs.set(kept, fresh)
-    }
-  }
-  /** The worker can no longer draw (`retry`: it may be tried again, see `again`): the page draws from here on. */
-  const lost = (retry: boolean, detail?: string) => {
+  const lost = () => {
     if (ended) return
-    if (gpuAsked && glassRenderer().state !== 'fallback') setGlassRenderer({ state: 'fallback', why: 'error', detail })
-    again = retry && ++losses < 2
-    if (!retry) {
-      try {
-        sessionStorage.setItem(FAILED, '1')
-      } catch {
-        /* (No storage: it is tried again on the next load.) */
-      }
-    }
     end()
     lane = null
-    revive()
     onLost?.()
   }
   const stats = new Map<number, (stats: Record<string, number>) => void>()
@@ -765,33 +602,21 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
     if (m.t === 'ready') {
       able = true
       readyAt ||= performance.now()
-      if (m.renderer === 'webgpu') {
-        if (m.ms !== undefined) gpuReadyMs = m.ms
-        setGpuLane(true)
-        setGlassRenderer({ state: 'new', recovered: 0 })
-      } else if (gpuAsked && m.why) {
-        // (A browser with WebGPU on the page but not in a worker says only that the worker has none.)
-        const why = m.why === 'no-webgpu' && !window.isSecureContext ? 'insecure' : m.why === 'no-webgpu' && 'gpu' in navigator ? 'no-worker-webgpu' : m.why
-        setGlassRenderer({ state: 'fallback', why, detail: m.detail })
-      }
+      if (m.ms !== undefined) gpuReadyMs = m.ms
+      setGpuLane(true)
+      setLiquidSupported(true)
     }
     if (m.t === 'reset') {
       // A new WebGPU device draws: it has nothing yet, so every glass sends all of itself again.
       uniforms.clear()
       settle()
-      setGlassRenderer({ state: 'new', recovered: m.recovered })
       onReset?.()
     } else if (m.t === 'gpu-failed') {
-      // WebGPU cannot go on here: this tab draws today's way from now on, and the glass starts
-      // afresh that way (with the page held as it is meanwhile), or draws on the page if it cannot.
-      try {
-        sessionStorage.setItem(GPU_FAILED_KEY, JSON.stringify({ why: m.why, detail: m.detail }))
-      } catch {
-        /* (No storage: the next start tries WebGPU again.) */
-      }
-      setGlassRenderer({ state: 'fallback', why: m.why, detail: m.detail })
-      justFailed = true
-      if (!restartGlass()) lost(true)
+      // WebGPU cannot go on here (lost twice, or failing): not handled, the glass takes its plain look.
+      if (debug) console.warn('[liquid-glass] WebGPU gave up', m.why, m.detail)
+      able = false
+      setGpuLane(false)
+      lost()
     }
     if (m.t === 'ack') {
       answered = true
@@ -800,15 +625,13 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
       // showing: what goes on the page here is read by all of the next frame's script before it shows.)
       if (pending?.seq === m.seq) settle()
     } else if (m.t === 'failed') {
+      // (No WebGPU in this worker, or no adapter or device: Liquid cannot draw here.)
+      if (debug) console.warn('[liquid-glass] WebGPU unavailable', m.why)
       able = false
       setGpuLane(false)
-      lost(false)
-    } else if (m.t === 'lost') {
-      able = false
-      setGpuLane(false)
-      lost(true)
-    }
-    else if (m.t === 'shown') {
+      setLiquidSupported(false)
+      lost()
+    } else if (m.t === 'shown') {
       const done = showing.get(m.id)
       showing.delete(m.id)
       done?.()
@@ -818,12 +641,12 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
     } else if (m.t !== 'ready' && m.t !== 'preparing' && m.t !== 'reset' && m.t !== 'gpu-failed') for (const guest of guests) guest.message(m)
   }
   worker.addEventListener('error', (e) => {
+    if (debug) console.warn('[liquid-glass] glass worker failed', (e as ErrorEvent).message)
     able = false
-    lost(false, `worker: ${(e as ErrorEvent).message || 'error'}`)
+    if (!readyAt) setLiquidSupported(false)
+    lost()
   })
-  const fail = asked('glassgpufail')
-  const lingers = fail === 'linger' || fail === 'linger-nodispose'
-  send({ t: 'init', debug: asked('glassdebug') === 'stamp', renderer: gpuAsked ? 'one' : undefined, fail: fail === 'adapter' || fail === 'shader' || fail === 'slow' || fail === 'delay' ? fail : lingers && gpuHeld ? 'linger' : undefined })
+  send({ t: 'init', debug: asked('glassdebug') === 'stamp' })
   /** When the lane was ended (how long its worker took to let go of its GPU, `lastDisposeMs`, for the tests). */
   let endedAt = 0
   /** The worker is ended, once it has let go of its GPU (or after a moment, whatever it says). */
@@ -839,7 +662,6 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
   const end = () => {
     if (ended) return
     ended = true
-    const wasGpu = gpuLane || preparing
     boardSink = null
     setGpuLane(false)
     settle(answered)
@@ -849,18 +671,11 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
     // The worker lets go of its GPU before it is ended (a deliberate end is no failure: its device's
     // loss is not counted), so the next worker finds the GPU free; ended anyway after a moment.
     endedAt = performance.now()
-    if (fail === 'linger-nodispose') {
-      gpuHeld ||= wasGpu
+    send({ t: 'dispose' })
+    lingering = setTimeout(() => {
+      lastDisposeMs = null
       letGo()
-    } else {
-      if (wasGpu) gpuHeld = false
-      send({ t: 'dispose' })
-      lingering = setTimeout(() => {
-        gpuHeld ||= wasGpu
-        lastDisposeMs = null
-        letGo()
-      }, 300)
-    }
+    }, 300)
     for (const guest of [...guests]) guest.gone()
     guests.clear()
     if (lane === self) lane = undefined

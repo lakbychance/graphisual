@@ -12,7 +12,8 @@ graph, the Canvas renderer, and the export pipeline alike.
 (matte graphite instrument, soft light, no ornament) and `[data-theme="blueprint"]` is **Blueprint** (flat linework, hatching, registration marks) and
 `[data-theme="liquid"]` is **Liquid** (dark only, on the dev server and previews only for now: its
 toolbars are the Liquid Glass kit's glass, mounted by the app only in this theme, `src/liquid/`; the
-glass body reads the `--glass-*` tokens); each block overrides the defaults. Besides the palette, every theme describes its *material* through
+glass body reads the `--glass-*` tokens; offered only where its glass can draw, with WebGPU,
+`liquidSupport.ts`); each block overrides the defaults. Besides the palette, every theme describes its *material* through
 derived tokens that the ui-sdk component layer
 ([`components/ui-sdk/ui-sdk.css`](../components/ui-sdk/ui-sdk.css)) reads: the key (`--control-*`:
 face, seat, wall, travel, lean), the cap inside a well (`--selected-*`), wells, plates (`--panel-*`),

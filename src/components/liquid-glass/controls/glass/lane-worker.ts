@@ -1,10 +1,9 @@
 // (Graphisual fork) The controls' drawing in the glass's lane (lane/glass.worker.ts hands it the
 // messages it does not know). The page's runtime (runtime.ts) keeps all of the kit's motion: it
 // steps each control, works its lens and its light out and tapes what the control paints
-// (tape.ts). This paints the tapes on its own layers, uploads them, draws the glass (gl.ts, the
-// same module the page runs where there is no lane) and copies it onto the control's canvas,
-// which the page handed over.
-import { createControlsGl, type ControlsGl } from './gl'
+// (tape.ts). This paints the tapes on its own layers, uploads them and draws the glass with WebGPU
+// (gpu.ts) straight onto the control's canvas, which the page handed over, on the worker's device.
+import { createControlsGpu, type ControlsGpu, type ControlTex } from './gpu'
 import { play, type Tape } from './tape'
 
 /** One thing for the lane to do, in the order the runtime asked for it. */
@@ -20,12 +19,16 @@ export type ControlOp =
 export type ControlsToLane = { t: 'controls'; seq: number; ops: ControlOp[] }
 export type ControlsFromLane = { t: 'controls-ack'; seq: number } | { t: 'controls-lost' }
 
-type Layer = { canvas: OffscreenCanvas; ctx: OffscreenCanvasRenderingContext2D; tex: WebGLTexture | null }
-type View = { canvas: OffscreenCanvas; ctx: OffscreenCanvasRenderingContext2D; bg: Layer; fg: Layer; devW: number; devH: number }
+type Layer = { canvas: OffscreenCanvas; ctx: OffscreenCanvasRenderingContext2D; tex: ControlTex | null }
+/** `values`: the uniforms last drawn with (a new device draws the view again with them). */
+type View = { canvas: OffscreenCanvas; ctx: unknown; bg: Layer; fg: Layer; devW: number; devH: number; values: Float32Array | null }
 
 const views = new Map<number, View>()
-let gl: ControlsGl | null = null
-/** The drawing cannot be had here, or was taken away: the page draws its controls itself from then on. */
+let gpu: ControlsGpu | null = null
+/** The device's drawing is being made: messages wait for it, in order. */
+let making: Promise<void> | null = null
+let waiting: (() => void)[] = []
+/** The drawing cannot be had here: the controls stay as they are. */
 let lost = false
 
 function layer(): Layer | null {
@@ -34,27 +37,27 @@ function layer(): Layer | null {
   return ctx && { canvas, ctx, tex: null }
 }
 
-function paint(l: Layer, tape: Tape, v: View, dpr: number, unit: number, mipmapped: boolean) {
+function paint(l: Layer, tape: Tape, v: View, dpr: number, mipmapped: boolean) {
   l.ctx.setTransform(1, 0, 0, 1, 0, 0)
   l.ctx.clearRect(0, 0, v.devW, v.devH)
   l.ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   play(tape, l.ctx)
-  l.tex = gl!.upload(l.tex, unit, l.canvas, mipmapped)
+  l.tex = gpu!.upload(l.tex, l.canvas, mipmapped)
 }
 
 function run(op: ControlOp) {
   if (op.o === 'open') {
-    const ctx = op.canvas.getContext('2d')
     const bg = layer()
     const fg = layer()
-    if (ctx && bg && fg) views.set(op.id, { canvas: op.canvas, ctx, bg, fg, devW: 0, devH: 0 })
+    const ctx = gpu!.surface(op.canvas)
+    if (ctx && bg && fg) views.set(op.id, { canvas: op.canvas, ctx, bg, fg, devW: 0, devH: 0, values: null })
     return
   }
   const v = views.get(op.id)
-  if (!v || !gl) return
+  if (!v || !gpu) return
   if (op.o === 'close') {
-    gl.drop(v.bg.tex)
-    gl.drop(v.fg.tex)
+    gpu.drop(v.bg.tex)
+    gpu.drop(v.fg.tex)
     views.delete(op.id)
   } else if (op.o === 'render') {
     if (op.devW !== v.devW || op.devH !== v.devH) {
@@ -65,32 +68,53 @@ function run(op: ControlOp) {
         c.height = op.devH
       }
     }
-    if (op.bg) paint(v.bg, op.bg, v, op.dpr, 0, true)
-    if (op.fg) paint(v.fg, op.fg, v, op.dpr, 1, false)
-    gl.present(v.ctx, v.devW, v.devH, v.bg.tex, v.fg.tex, op.values)
-  } else gl.present(v.ctx, v.devW, v.devH, v.bg.tex, v.fg.tex, op.values)
+    if (op.bg) paint(v.bg, op.bg, v, op.dpr, true)
+    if (op.fg) paint(v.fg, op.fg, v, op.dpr, false)
+    gpu.present(v.ctx, v.bg.tex, v.fg.tex, (v.values = op.values))
+  } else gpu.present(v.ctx, v.bg.tex, v.fg.tex, (v.values = op.values))
 }
 
-/** A message of the controls' runtime. `stamp` (for the tests): each canvas's corner carries the number of the frame it shows. */
-export function controlsInLane(m: ControlsToLane, post: (message: ControlsFromLane) => void, stamp: boolean) {
+/**
+ * The worker's WebGPU device is ready (or was replaced after a loss): the controls' drawing is made on
+ * it. Controls already open are set up on the new device and drawn again from their own layers.
+ */
+export function controlsOnDevice(device: unknown, format: string) {
+  gpu = null
+  const mine = (making = createControlsGpu(device, format).then(
+    (made) => {
+      if (making !== mine) return
+      making = null
+      gpu = made
+      for (const v of views.values()) {
+        v.ctx = made.surface(v.canvas)
+        v.bg.tex = v.bg.tex && made.upload(null, v.bg.canvas, true)
+        v.fg.tex = v.fg.tex && made.upload(null, v.fg.canvas, false)
+        if (v.values) made.present(v.ctx, v.bg.tex, v.fg.tex, v.values)
+      }
+      const queued = waiting
+      waiting = []
+      for (const go of queued) go()
+    },
+    () => {
+      lost = true
+      waiting = []
+    },
+  ))
+}
+
+/** A message of the controls' runtime (waiting, in order, while the device's drawing is made). */
+export function controlsInLane(m: ControlsToLane, post: (message: ControlsFromLane) => void) {
   if (lost) return
+  if (!gpu) return void waiting.push(() => controlsInLane(m, post))
   const fail = () => {
     if (lost) return
     lost = true
     post({ t: 'controls-lost' })
   }
   try {
-    gl ??= createControlsGl(new OffscreenCanvas(2, 2), fail, () => {})
     for (const op of m.ops) run(op)
   } catch {
     return fail()
-  }
-  if (lost) return
-  if (stamp) {
-    for (const v of views.values()) {
-      v.ctx.fillStyle = `rgb(${m.seq & 255} ${(m.seq >> 8) & 255} 9)`
-      v.ctx.fillRect(0, 0, 4, 4)
-    }
   }
   // Answered from a later task: the picture then reaches the page before the answer does, or with
   // it. (Nothing on the page moves with a control's glass, so the glass may show a frame before what

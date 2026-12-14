@@ -11,19 +11,32 @@
  *   keeps showing the theme it had until the glass has drawn: the browser holds that picture while
  *   the page changes underneath (a view transition, cut with no fade), or, where it cannot, the
  *   curtain covers the change.
- * A chunk that cannot be had (offline) never holds the page back: Liquid then shows with its CSS
- * look, as it does without WebGL2.
+ * A chunk that cannot be had (offline) never holds the page back: Liquid then shows with its CSS look.
+ *
+ * Liquid draws only with WebGPU (`theme/liquidSupport.ts`): a page opened with Liquid saved on a
+ * device where that cannot be had shows the default theme instead, never a glimpse of Liquid.
  *
  * Only in builds with `__LIQUID_THEME__`: every caller asks that first, so a production build keeps
  * none of this.
  */
 import { THEME, type Theme } from "./constants";
-import { setGlassRestart } from "./glassPreview";
+import { checkLiquidSupport, liquidCould, liquidSupported, rememberedLiquidSupport, watchLiquidSupport } from "./liquidSupport";
 
 type LiquidChunk = typeof import("../liquid");
 
 /** On <html> while the page waits behind the curtain for its glass (styled in the page's head). */
 export const WAIT = "data-glass-wait";
+/**
+ * The curtain's colour, kept as it was (styled in the page's head): a page opened with Liquid saved,
+ * not yet known to draw it, waits behind the default theme's background, and keeps that background
+ * once Liquid goes on the page under it (its own would show for a blink).
+ */
+const KEPT_PAPER = "--glass-wait-paper";
+/** The curtain comes down (and lets go of a colour it kept). */
+export function curtainDown() {
+  root().removeAttribute(WAIT);
+  root().style.removeProperty(KEPT_PAPER);
+}
 /** On <html> while the page changes to Liquid under the picture of the theme it had (`liquid.css`). */
 const SWAP = "data-glass-swap";
 /**
@@ -123,14 +136,38 @@ const root = () => document.documentElement;
 /**
  * The page opens: with Liquid saved (`saved`) and the board to show (`board`), the glass chunk is fetched and
  * its drawing lane started before the board renders (see `LiquidBoard` in App.tsx). Any other
- * page shows at once: the curtain the head may have put up comes down.
+ * page shows at once: the curtain the head may have put up comes down, and whether Liquid can be
+ * offered here is asked (`checkLiquidSupport`).
+ *
+ * Liquid draws only with WebGPU. A device known not to have it, or without it at all, shows the
+ * default theme (`toDefault`) from the start. One not known yet waits behind the curtain, in the
+ * default theme, for the glass's worker to say: it then shows Liquid once its glass has drawn, or the
+ * default theme at once. (The owner expects a saved Liquid never to meet a device without WebGPU,
+ * as Liquid is offered only where it works: this is a safety net.)
  */
-export function openOnLiquid(board: boolean, saved: Theme) {
-  if (!board || saved !== THEME.LIQUID) return void root().removeAttribute(WAIT);
+export function openOnLiquid(board: boolean, saved: Theme, toDefault: () => void) {
+  if (!board) return void curtainDown();
+  if (saved !== THEME.LIQUID) {
+    curtainDown();
+    return void whenIdle(checkLiquidSupport);
+  }
+  if (!liquidCould() || rememberedLiquidSupport() === false) {
+    toDefault();
+    curtainDown();
+    return void whenIdle(checkLiquidSupport);
+  }
   waitEnds = performance.now() + DEADLINE;
+  // The glass's worker says Liquid cannot draw here: the default theme, and the curtain comes down
+  // once it is on the page (a frame later: React puts it there first).
+  const unwatch = watchLiquidSupport(() => {
+    unwatch();
+    if (liquidSupported() !== false) return keepCurtainColour();
+    toDefault();
+    requestAnimationFrame(curtainDown);
+  });
   void loadLiquid().then((chunk) => {
     if (chunk) chunk.warmGlass();
-    else root().removeAttribute(WAIT);
+    else curtainDown();
   });
   // The glass code has not come by the deadline (a download that hangs): the board is rendered
   // without it, in Liquid's CSS look, and takes its glass if the code still comes. (Once the code
@@ -138,9 +175,22 @@ export function openOnLiquid(board: boolean, saved: Theme) {
   window.setTimeout(() => {
     if (glass.state !== "loading") return;
     set({ state: "failed", chunk: null });
-    root().removeAttribute(WAIT);
+    curtainDown();
   }, DEADLINE);
 }
+
+/** Liquid is about to go on the page under the curtain, which shows another theme's background: the curtain keeps that background. */
+function keepCurtainColour() {
+  const html = root();
+  if (!html.hasAttribute(WAIT) || html.getAttribute("data-theme") === THEME.LIQUID) return;
+  html.style.setProperty(KEPT_PAPER, getComputedStyle(html).getPropertyValue("--color-paper"));
+}
+
+/** Once the page has a moment to spare (the check asks the GPU for a device, in a worker of its own). */
+const whenIdle = (task: () => void) => {
+  if (typeof requestIdleCallback === "function") requestIdleCallback(task, { timeout: 2000 });
+  else window.setTimeout(task, 200);
+};
 
 /** Each change of theme; a change to Liquid that is overtaken by a later one is dropped. */
 let changes = 0;
@@ -194,51 +244,5 @@ function holdPage(change: number, swap: () => Promise<void>, apply: () => void) 
     }
   }
   html.setAttribute(WAIT, "");
-  const shown = () => html.removeAttribute(WAIT);
-  swap().then(shown, shown);
+  swap().then(curtainDown, curtainDown);
 }
-
-/** Whether the page is held as it is (a picture of it over the page, or the curtain) while Liquid's glass comes. Taps then land on the picture, not on what is under it. */
-const held = () => root().hasAttribute(SWAP) || root().hasAttribute(WAIT);
-/** Whether the last press began while the page was held (it may end after the page shows again). */
-let pressHeld = false;
-if (__LIQUID_THEME__ && typeof document !== "undefined") document.addEventListener("pointerdown", () => void (pressHeld = held()), true);
-/** Whether the page is held, or the press now ending began while it was. */
-export const liquidPageHeld = () => held() || pressHeld;
-
-/** Liquid's glass is taken off the page for a moment to start afresh (`restartLiquidGlass`): the board shows without it meanwhile, under the held page. */
-let paused = false;
-const pauseListeners = new Set<() => void>();
-export const liquidGlassPaused = () => paused;
-export function watchLiquidGlassPaused(listener: () => void) {
-  pauseListeners.add(listener);
-  return () => void pauseListeners.delete(listener);
-}
-const setPaused = (next: boolean) => {
-  paused = next;
-  pauseListeners.forEach((listener) => listener());
-};
-
-/**
- * Liquid's glass starts afresh, its worker and drawing too (Liquid's "New graphics" switch, or the
- * new graphics failing): the page is held as it is meanwhile, as when Liquid is chosen, and shows
- * again once the new glass has drawn. The board and the graph on it stay. False where Liquid's
- * glass is not on the page.
- */
-function restartLiquidGlass(retry = false): boolean {
-  if (glass.state !== "ready" || root().getAttribute("data-theme") !== THEME.LIQUID) return false;
-  const chunk = glass.chunk;
-  const change = ++changes;
-  const swap = () => {
-    // The glass leaves the page and its engine is shut down (its worker with it); then it comes back, new.
-    chunk.flushSync(() => setPaused(true));
-    chunk.stopGlass(retry);
-    waitEnds = performance.now() + DEADLINE;
-    chunk.flushSync(() => setPaused(false));
-    return chunk.glassShown();
-  };
-  // (After the event that asked for it: React's own work for that event is done first.)
-  queueMicrotask(() => holdPage(change, swap, () => void swap()));
-  return true;
-}
-if (__LIQUID_THEME__) setGlassRestart(restartLiquidGlass);
