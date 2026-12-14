@@ -190,9 +190,20 @@ let sizes: ResizeObserver | null = null;
 function boxOf(svg: Element): DOMRect {
   if (box?.svg === svg) return box.rect;
   sizes?.disconnect();
-  sizes = new ResizeObserver(() => (box = null));
+  const rect = svg.getBoundingClientRect();
+  // (A new watch reports the size it starts with, a frame later: that one is the size just
+  // measured, and lets the box be. Taken as a resize, it threw the box away on every frame the
+  // board moved, and each was measured again in the middle of the frame.)
+  let first = true;
+  sizes = new ResizeObserver((entries) => {
+    const was = first;
+    first = false;
+    const size = entries[entries.length - 1]?.contentRect;
+    if (was && size && Math.abs(size.width - rect.width) < 0.5 && Math.abs(size.height - rect.height) < 0.5) return;
+    box = null;
+  });
   sizes.observe(svg);
-  box = { svg, rect: svg.getBoundingClientRect() };
+  box = { svg, rect };
   return box.rect;
 }
 if (typeof window !== "undefined") window.addEventListener("resize", () => (box = null));

@@ -200,11 +200,11 @@ function fitIn(g: { hx: number; hy: number; r: number }, ox: number, oy: number,
 
 const CSS = `
 ${TEMPO_CSS}
-${[...RIDE, '--glass-list-lit', '--glass-in', ...CARRIED].map((name) => `@property ${name}{syntax:'*';inherits:false}`).join('\n')}
+${[...RIDE, '--glass-list-lit', '--glass-in', '--glass-list-out', ...CARRIED].map((name) => `@property ${name}{syntax:'*';inherits:false}`).join('\n')}
 [data-glass-popup]{isolation:isolate;overflow:visible!important;background:transparent}
 [data-glass-popup][data-glass-off]{background:rgb(255 255 255 / .86);border:1px solid rgb(0 0 0 / .1);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 :is(.dark,[data-theme=dark]) [data-glass-popup][data-glass-off]{background:rgb(23 23 23 / .86);border-color:rgb(255 255 255 / .14)}
-[data-glass-popup]:not([data-glass-off]) :is([role=listbox],[role=menu],[data-glass-list]){opacity:var(--glass-out,0)}
+[data-glass-popup]:not([data-glass-off]) :is([role=listbox],[role=menu],[data-glass-list]){opacity:var(--glass-list-out,var(--glass-out,0))}
 [data-glass-popup]:not([data-glass-off]) :is([role=option],[role=menuitem],[data-glass-item]){--glass-in:clamp(0,calc((var(--glass-items,0) - var(--glass-i,0) * var(--glass-gap)) / var(--glass-fade)),1);opacity:calc(var(--glass-base,1) * var(--glass-in));translate:0 calc((1 - var(--glass-in)) * 6px)}
 [data-glass-popup] :is([role=option],[role=menuitem],[data-glass-item])[data-disabled]{--glass-base:.4}
 [data-glass-popup][data-glass-arriving] :is([role=listbox],[role=menu],[data-glass-list]){overflow:hidden}
@@ -382,6 +382,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
   /** (Graphisual fork) Each option's place in the queue (--glass-i), and how far in it was last written to be. */
   let places = new WeakMap<HTMLElement, number>()
   const cameIn = new WeakMap<HTMLElement, string>()
+  /** (Graphisual fork) How far each list was last written to show (`--glass-list-out`). */
+  const listOut = new WeakMap<HTMLElement, string>()
   const placeOf = (el: HTMLElement) => {
     let place = places.get(el)
     if (place === undefined) places.set(el, (place = parseFloat(el.style.getPropertyValue('--glass-i') || getComputedStyle(el).getPropertyValue('--glass-i')) || 0))
@@ -439,15 +441,31 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     // restyles the options alone, not everything inside the list. The list's own value is written
     // at either end of the queue, for an option that comes later (a tab of the menu chosen).
     const at = parseFloat(queue)
-    for (const el of items) {
-      const value = at <= 0 ? '0' : clamp((at - placeOf(el) * TUNE.itemsGap) / fade, 0, 1).toFixed(4)
-      if (cameIn.get(el) !== value) {
-        cameIn.set(el, value)
-        writeStyle(el.style, '--glass-in', value)
+    // (Graphisual fork) Gone, on its way out, the list hides its options: they are not each told
+    // so as well (a restyle of every option, and of the whole list for `--glass-items`, on the frame
+    // the list has just faded). They are put back at the start of the queue when it opens again.
+    const hidden = !goal && out <= 0
+    if (!hidden) {
+      for (const el of items) {
+        const value = at <= 0 ? '0' : clamp((at - placeOf(el) * TUNE.itemsGap) / fade, 0, 1).toFixed(4)
+        if (cameIn.get(el) !== value) {
+          cameIn.set(el, value)
+          writeStyle(el.style, '--glass-in', value)
+        }
       }
+      if (at <= 0 || (lastPlace >= 0 && at >= +end.toFixed(3))) put('--glass-items', queue)
     }
-    if (at <= 0 || (lastPlace >= 0 && at >= +end.toFixed(3))) put('--glass-items', queue)
-    put('--glass-out', out.toFixed(3))
+    // (Graphisual fork) How far the list shows (`--glass-list-out`), written on each list itself
+    // and not inherited: a frame of a fade restyles the lists alone, not every option and label in
+    // them. The surface's own `--glass-out` (inherited) is written once the list is all in, for a
+    // list that comes later (a tab of the menu chosen), and is not written again as it goes.
+    const shown = out.toFixed(3)
+    for (const list of content.querySelectorAll<HTMLElement>(LIST)) {
+      if (listOut.get(list) === shown) continue
+      listOut.set(list, shown)
+      writeStyle(list.style, '--glass-list-out', shown)
+    }
+    if (out >= 1) put('--glass-out', shown)
     put('--glass-gap', String(TUNE.itemsGap))
     put('--glass-fade', String(fade))
     const arriving = !morphs && !grows && (!!goal || fixed !== undefined) && reveal < count * TUNE.itemsGap + TUNE.itemsFade

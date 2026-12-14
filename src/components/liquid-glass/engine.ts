@@ -2323,11 +2323,21 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
   // its view says `pull`. Left to the browser, a drag that starts on it is a scroll of the page:
   // the press is ended (`pointercancel`) after a few px, and a phone shows the page's scroll bar.
   // A box that scrolls inside the glass (a menu's list) still scrolls: the rule ends at such a box.
+  // (Graphisual fork) The mark waits while a surface that has just closed into this glass is still
+  // inside its host on its way out (`data-ending-style`): a change of `touch-action` restyles
+  // everything inside the host, and the surface's whole content with it. It is put on once the
+  // surface has left, and one more frame on (`claimLater`, frames still to wait: the frame the
+  // surface leaves in has its own restyle to do, and the mark's comes on the next).
   const claimed = new Map<GlassView, HTMLElement>()
+  let claimLater = 0
   const claim = (v: GlassView, gone = false) => {
     const host = !gone && v.pull === true && PULL.on ? hostOf(v) : null
     const was = claimed.get(v)
     if (was === (host ?? undefined)) return
+    if (host && !was) {
+      if (host.querySelector(':scope > [data-ending-style]')) claimLater = 2
+      if (claimLater > 0) return
+    }
     was?.removeAttribute('data-glass-pull')
     if (host) {
       host.setAttribute('data-glass-pull', '')
@@ -3234,6 +3244,11 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
     if (relit) running = true
     relit = false
     snaps.clear()
+    // (Graphisual fork) A mark that waits for a surface to leave (see `claim`) is looked at again on the next frame.
+    if (claimLater > 0) {
+      claimLater--
+      wake()
+    }
     // Pictures of the surroundings that waited while something moved or was lit (or were taken
     // then, having waited as long as they may) are taken once all is still, at once: the glass
     // that takes one is drawn again on the next frame.

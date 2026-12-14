@@ -62,7 +62,8 @@ function standOnBottomEdge(el: HTMLElement | null) {
   const moved = new MutationObserver(() => {
     const top = el.style.top;
     if (top === lastTop) return;
-    const small = lastHeight > 0 && Math.abs(parseFloat(top) - parseFloat(lastTop)) < 1;
+    // (Nor while it closes: it follows its button out, at the height it already has.)
+    const small = lastHeight > 0 && (Math.abs(parseFloat(top) - parseFloat(lastTop)) < 1 || el.hasAttribute("data-ending-style"));
     lastTop = top;
     remember(parseFloat(top), small ? lastHeight : el.offsetHeight);
   });
