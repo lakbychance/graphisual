@@ -95,3 +95,4 @@ Entry format (one line): `- <date> · <short title>: <status>. <question, answer
 - 2026-12-14 · No backup if new graphics give out mid-visit; today's graphics path is no longer kept for Liquid (answered: "don't handle")
 - 2026-12-14 · New-graphics switch and smoothness meter removed (answered)
 - 2026-12-14 · A saved Liquid choice on a device without new graphics quietly shows the default theme; the owner expects this never to happen, so it is only a safety net (assumed)
+- 2026-12-14 · After new-graphics only: study, then build, letting new graphics move the glass and know where it sits, before smoother drags (overlap folded in) (answered)
