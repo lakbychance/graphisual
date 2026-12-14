@@ -93,6 +93,12 @@ let cells = new Map<string, Cell>();
 let atlasVersion = 0;
 const ATLAS_W = 2048;
 
+/** The atlas is painted afresh and sent with the next board (a new WebGPU worker has none of it). */
+export function freshAtlas() {
+  atlas = null;
+  cells = new Map();
+}
+
 type Sprite = { key: string; w: number; h: number; paint: (ctx: OffscreenCanvasRenderingContext2D) => void };
 /** Every sprite of this frame in the atlas; the atlas is painted again (and sent) only when one is new. Returns the new atlas or null. */
 function pack(sprites: Sprite[]): ImageBitmap | null {

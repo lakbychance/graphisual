@@ -70,33 +70,47 @@ export type GpuBackend = {
   board: (data: BoardData) => void
   lose: () => void
   dispose: () => void
-  stats: { draws: number; uploads: number; boards: number }
+  stats: { draws: number; uploads: number; boards: number; atlases: number }
 }
 
 /** Made, or why not (in the words of `GpuReason`). */
-export type GpuMade = { backend: GpuBackend; why?: undefined } | { backend?: undefined; why: GpuReason }
+/** The lane, or why not (`detail`: the browser's own words, for the switch's status line). */
+export type GpuMade = { backend: GpuBackend; why?: undefined; detail?: undefined } | { backend?: undefined; why: GpuReason; detail?: string }
 
 /**
  * The WebGPU lane, or why it cannot be had here. `onLost`: the device was lost (not by `dispose`);
  * `onError`: a draw failed (WebGPU reports errors on its own, after the fact). `fail` (tests): fail as asked.
  */
-export async function createGpuBackend(onLost: () => void, onError: (message: string) => void, fail?: 'adapter' | 'shader'): Promise<GpuMade> {
+export async function createGpuBackend(onLost: (why: string) => void, onError: (message: string) => void, fail?: 'adapter' | 'shader'): Promise<GpuMade> {
   const gpu = (navigator as Any).gpu
   if (!gpu) return { why: globalThis.isSecureContext === false ? 'insecure' : 'no-webgpu' }
-  const adapter = fail === 'adapter' ? null : await gpu.requestAdapter().catch(() => null)
-  if (!adapter) return { why: 'no-adapter' }
-  const device = await adapter.requestDevice().catch(() => null)
-  if (!device) return { why: 'no-device' }
+  // (Asked twice, a moment apart: a browser may still be letting go of the device of a worker that was just ended.)
+  const adapterOnce = () => (fail === 'adapter' ? Promise.resolve(null) : gpu.requestAdapter().catch(() => null))
+  const adapter = (await adapterOnce()) ?? (fail === 'adapter' ? null : await pause(200).then(adapterOnce))
+  if (!adapter) return { why: 'no-adapter', detail: 'requestAdapter() gave no adapter' }
+  let refused = ''
+  const deviceFrom = async (from: Any) => {
+    try {
+      return await from.requestDevice()
+    } catch (e) {
+      refused = String((e as Error)?.message ?? e)
+      return null
+    }
+  }
+  const device = (await deviceFrom(adapter)) ?? (await pause(200).then(adapterOnce).then((again: Any) => (again ? deviceFrom(again) : null)))
+  if (!device) return { why: 'no-device', detail: refused || 'requestDevice() failed' }
   try {
     return { backend: await build(device, gpu, onLost, onError, fail) }
   } catch (e) {
     console.warn('[liquid-glass] WebGPU lane failed to set up', (e as Error)?.message)
     device.destroy()
-    return { why: 'shader' }
+    return { why: 'shader', detail: String((e as Error)?.message ?? e) }
   }
 }
 
-async function build(device: Any, gpu: Any, onLost: () => void, onError: (message: string) => void, fail?: 'adapter' | 'shader'): Promise<GpuBackend> {
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+async function build(device: Any, gpu: Any, onLost: (why: string) => void, onError: (message: string) => void, fail?: 'adapter' | 'shader'): Promise<GpuBackend> {
   const format = gpu.getPreferredCanvasFormat()
   const layout = blockLayout(KIT_MEMBERS)
   device.pushErrorScope('validation')
@@ -129,8 +143,9 @@ async function build(device: Any, gpu: Any, onLost: () => void, onError: (messag
     onError(String(e.error?.message ?? 'error'))
   })
   let gone = false
-  device.lost.then(() => {
-    if (!gone) onLost()
+  // (A device this lane let go of on purpose, `dispose`, is lost as 'destroyed': that is no failure.)
+  device.lost.then((info: Any) => {
+    if (!gone) onLost(`${info?.reason ?? 'unknown'}${info?.message ? `: ${info.message}` : ''}`)
   })
   const sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge' })
   const point = device.createSampler({ magFilter: 'nearest', minFilter: 'nearest' })
@@ -167,7 +182,7 @@ async function build(device: Any, gpu: Any, onLost: () => void, onError: (messag
     if (mipmapped) mipmap(enc, t)
     return t
   }
-  const stats = { draws: 0, uploads: 0, boards: 0 }
+  const stats = { draws: 0, uploads: 0, boards: 0, atlases: 0 }
   /** The board's data and its version (a picture whose board is older is put together again). */
   let board: BoardData | null = null
   let boardVersion = 0
@@ -327,6 +342,7 @@ async function build(device: Any, gpu: Any, onLost: () => void, onError: (messag
     board: (data) => {
       // (An atlas not yet put on the GPU rides on with later data of the same atlas.)
       if (!data.atlas && board?.atlas && board.atlasVersion === data.atlasVersion) data.atlas = board.atlas
+      if (data.atlas && data.atlas !== board?.atlas) stats.atlases++
       board = data
       boardVersion++
     },

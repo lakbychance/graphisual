@@ -217,11 +217,47 @@ function gpuWanted(): boolean {
     /* (No storage: tried every time.) */
   }
   if (failed && !forcedOn()) {
-    setGlassRenderer({ state: 'fallback', why: failed as GpuReason })
+    // (Failed earlier in this tab: said so, with the reason and the browser's words as they were then.)
+    const { why, detail } = readFailure(failed)
+    setGlassRenderer({ state: 'fallback', why, detail, earlier: !justFailed })
+    justFailed = false
     return false
   }
   setGlassRenderer({ state: 'preparing' })
   return true
+}
+/** The tab's remembered WebGPU failure (`GPU_FAILED_KEY`): its reason and the browser's words (a bare reason from before these were kept). */
+function readFailure(saved: string): { why: GpuReason; detail?: string } {
+  try {
+    const { why, detail } = JSON.parse(saved) as { why: GpuReason; detail?: string }
+    return { why, detail }
+  } catch {
+    return { why: saved as GpuReason }
+  }
+}
+/**
+ * (Tests, `?glassgpufail=linger`) A WebGPU worker was ended without letting go of its GPU first
+ * (and none has let go since): the next one is told to fail while drawing, as a browser that still
+ * holds the ended worker's device and memory may make it. `linger-nodispose` ends workers that way
+ * (as before `dispose`).
+ */
+let gpuHeld = false
+/** WebGPU has just failed in the lane before this one (which starts afresh for it): not an earlier failure. */
+let justFailed = false
+/** How long the last ended worker took to let go of its GPU (ms; null: it was ended without, after the wait). For the tests. */
+let lastDisposeMs: number | null = null
+/**
+ * The glass is tried afresh in a worker though it failed there earlier in this tab (Liquid's
+ * "New graphics" switch turned by hand): the remembered failure is forgotten.
+ */
+export function retryGlassLane() {
+  try {
+    sessionStorage.removeItem(FAILED)
+  } catch {
+    /* (No storage.) */
+  }
+  if (lane === null) lane = undefined
+  losses = 0
 }
 let boardSink: ((op: Op) => void) | null = null
 const gpuWatchers = new Set<(on: boolean) => void>()
@@ -237,8 +273,15 @@ const setGpuLane = (on: boolean) => {
 }
 /** The graph's data for the board the WebGPU lane draws under pictures taken without it; it reaches the worker before the next frame. */
 export function sendBoard(board: BoardData) {
+  boardGen++
   boardSink?.({ o: 'board', board })
 }
+/**
+ * (Prototype) How many times the board has been sent to the lane: glass that reads a picture with the
+ * graph left out is drawn again when this changes (the board under it has), not on every frame it moves.
+ */
+let boardGen = 0
+export const boardGeneration = () => boardGen
 /**
  * A worker of this lane that the page started before this file had come (under `EARLY`, with its
  * `init` sent, so its shaders are compiled by the time the first glass asks for a frame; the
@@ -688,9 +731,9 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
     }
   }
   /** The worker can no longer draw (`retry`: it may be tried again, see `again`): the page draws from here on. */
-  const lost = (retry: boolean) => {
+  const lost = (retry: boolean, detail?: string) => {
     if (ended) return
-    if (gpuAsked && glassRenderer().state !== 'fallback') setGlassRenderer({ state: 'fallback', why: 'error' })
+    if (gpuAsked && glassRenderer().state !== 'fallback') setGlassRenderer({ state: 'fallback', why: 'error', detail })
     again = retry && ++losses < 2
     if (!retry) {
       try {
@@ -709,6 +752,10 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
   const showing = new Map<number, () => void>()
   worker.onmessage = (e: MessageEvent<FromLane>) => {
     const m = e.data
+    if (m.t === 'disposed') {
+      lastDisposeMs = Math.round(m.at - (performance.timeOrigin + endedAt))
+      return letGo()
+    }
     if (ended) return
     if (m.t === 'preparing') {
       // (The glass is on its way: the page's curtain waits for it as for a slow phone, see `ready.ts`.)
@@ -725,7 +772,7 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
       } else if (gpuAsked && m.why) {
         // (A browser with WebGPU on the page but not in a worker says only that the worker has none.)
         const why = m.why === 'no-webgpu' && !window.isSecureContext ? 'insecure' : m.why === 'no-webgpu' && 'gpu' in navigator ? 'no-worker-webgpu' : m.why
-        setGlassRenderer({ state: 'fallback', why })
+        setGlassRenderer({ state: 'fallback', why, detail: m.detail })
       }
     }
     if (m.t === 'reset') {
@@ -738,11 +785,12 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
       // WebGPU cannot go on here: this tab draws today's way from now on, and the glass starts
       // afresh that way (with the page held as it is meanwhile), or draws on the page if it cannot.
       try {
-        sessionStorage.setItem(GPU_FAILED_KEY, m.why)
+        sessionStorage.setItem(GPU_FAILED_KEY, JSON.stringify({ why: m.why, detail: m.detail }))
       } catch {
         /* (No storage: the next start tries WebGPU again.) */
       }
-      setGlassRenderer({ state: 'fallback', why: m.why })
+      setGlassRenderer({ state: 'fallback', why: m.why, detail: m.detail })
+      justFailed = true
       if (!restartGlass()) lost(true)
     }
     if (m.t === 'ack') {
@@ -769,23 +817,50 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
       stats.delete(m.id)
     } else if (m.t !== 'ready' && m.t !== 'preparing' && m.t !== 'reset' && m.t !== 'gpu-failed') for (const guest of guests) guest.message(m)
   }
-  worker.addEventListener('error', () => {
+  worker.addEventListener('error', (e) => {
     able = false
-    lost(false)
+    lost(false, `worker: ${(e as ErrorEvent).message || 'error'}`)
   })
   const fail = asked('glassgpufail')
-  send({ t: 'init', debug: asked('glassdebug') === 'stamp', renderer: gpuAsked ? 'one' : undefined, fail: fail === 'adapter' || fail === 'shader' || fail === 'slow' || fail === 'delay' ? fail : undefined })
+  const lingers = fail === 'linger' || fail === 'linger-nodispose'
+  send({ t: 'init', debug: asked('glassdebug') === 'stamp', renderer: gpuAsked ? 'one' : undefined, fail: fail === 'adapter' || fail === 'shader' || fail === 'slow' || fail === 'delay' ? fail : lingers && gpuHeld ? 'linger' : undefined })
+  /** When the lane was ended (how long its worker took to let go of its GPU, `lastDisposeMs`, for the tests). */
+  let endedAt = 0
+  /** The worker is ended, once it has let go of its GPU (or after a moment, whatever it says). */
+  let goneWorker = false
+  const letGo = () => {
+    if (goneWorker) return
+    goneWorker = true
+    clearTimeout(lingering)
+    worker.terminate()
+  }
+  let lingering: ReturnType<typeof setTimeout> | undefined
 
   const end = () => {
     if (ended) return
     ended = true
+    const wasGpu = gpuLane || preparing
     boardSink = null
     setGpuLane(false)
     settle(answered)
     for (const done of showing.values()) done()
     showing.clear()
     clearTimeout(sweeping)
-    worker.terminate()
+    // The worker lets go of its GPU before it is ended (a deliberate end is no failure: its device's
+    // loss is not counted), so the next worker finds the GPU free; ended anyway after a moment.
+    endedAt = performance.now()
+    if (fail === 'linger-nodispose') {
+      gpuHeld ||= wasGpu
+      letGo()
+    } else {
+      if (wasGpu) gpuHeld = false
+      send({ t: 'dispose' })
+      lingering = setTimeout(() => {
+        gpuHeld ||= wasGpu
+        lastDisposeMs = null
+        letGo()
+      }, 300)
+    }
     for (const guest of [...guests]) guest.gone()
     guests.clear()
     if (lane === self) lane = undefined
@@ -818,6 +893,7 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
       counts,
       /** How long the worker took to get WebGPU ready (ms), or null. */
       gpuReadyMs: () => gpuReadyMs,
+      disposeMs: () => lastDisposeMs,
       pending: () => pending?.seq ?? 0,
       /** (For the tests: the worker loses its drawing, as when the GPU takes it away.) */
       lose: () => send({ t: 'lose' }),

@@ -96,7 +96,8 @@ export type GlassRenderer =
   | { state: "today" }
   | { state: "preparing" }
   | { state: "new"; recovered: number }
-  | { state: "fallback"; why: GpuReason };
+  /** `detail`: the browser's own words, if any; `earlier`: it failed earlier in this tab and is not tried again until the switch is turned. */
+  | { state: "fallback"; why: GpuReason; detail?: string; earlier?: boolean };
 
 let renderer: GlassRenderer = { state: "idle" };
 const rendererListeners = new Set<() => void>();
@@ -128,12 +129,20 @@ export function rendererStatus(on: boolean, now: GlassRenderer): string {
   if (!on) return "Off: using today's glass";
   if (now.state === "new") return now.recovered ? "On: using new graphics (recovered after a hiccup)" : "On: using new graphics";
   if (now.state === "fallback" && now.why === "insecure") return "Not available at this address: it isn't secure (http); the new graphics need the secure (https) preview link";
-  if (now.state === "fallback") return `Not available on this device: ${REASONS[now.why]}`;
+  if (now.state === "fallback") return `Not available on this device: ${REASONS[now.why]}${now.earlier ? " (earlier in this session; turn the switch off and on to try again)" : ""}`;
   if (now.state === "today") return "Starting…";
   return "Preparing…";
 }
 
-/** Starts the glass afresh (its worker and drawing), with the page held as it is meanwhile; set by `theme/liquidEntry.ts`. */
-let restart: (() => void) | null = null;
-export const setGlassRestart = (start: (() => void) | null) => void (restart = start);
-export const restartGlass = () => restart?.();
+/** The technical line under the status: what the browser said went wrong, for a photo of the screen. */
+export function rendererDetail(on: boolean, now: GlassRenderer): string | null {
+  return on && now.state === "fallback" && now.detail ? `${now.why}: ${now.detail.replace(/\s+/g, " ").trim().slice(0, 200)}` : null;
+}
+
+/**
+ * Starts the glass afresh (its worker and drawing), with the page held as it is meanwhile; set by
+ * `theme/liquidEntry.ts`. `retry`: tried in a worker again even if that failed earlier in this tab.
+ */
+let restart: ((retry?: boolean) => boolean) | null = null;
+export const setGlassRestart = (start: ((retry?: boolean) => boolean) | null) => void (restart = start);
+export const restartGlass = (retry = false) => restart?.(retry) ?? false;

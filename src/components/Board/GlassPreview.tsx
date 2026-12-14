@@ -3,12 +3,14 @@ import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react"
 import { MenuCheckboxItem, MenuGroup, MenuGroupLabel, MenuItemIcon, MenuItemIndicator, MenuSeparator } from "@/components/ui-sdk";
 import { FrameRate } from "@/liquid-lab/frame-rate";
 import {
-  forcedOn, glassPreview, glassRenderer, GPU_FAILED_KEY, rendererStatus, restartGlass, setGlassPreview, watchGlassPreview, watchGlassRenderer,
+  forcedOn, glassPreview, glassRenderer, GPU_FAILED_KEY, rendererDetail, rendererStatus, restartGlass, setGlassPreview, watchGlassPreview, watchGlassRenderer,
 } from "@/theme/glassPreview";
 import { liquidPageHeld } from "@/theme/liquidEntry";
 
 /** The status line's look, inline from the theme's tokens (classes of its own would land in the app's stylesheet, which every build loads): under its switch's label. */
 const STATUS: CSSProperties = { margin: "-4px 0 0", padding: "0 8px 6px 32px", fontSize: "11px", lineHeight: "16px", color: "var(--color-text-muted)" };
+/** The technical line under it (what the browser said went wrong): smaller, in the code font, wrapping anywhere. */
+const DETAIL: CSSProperties = { margin: "-4px 0 0", padding: "0 8px 6px 32px", font: "10px/14px var(--font-mono)", color: "var(--color-text-muted)", overflowWrap: "anywhere" };
 
 /**
  * Liquid's preview switches in its Settings menu, for the owner to try on a phone (builds with
@@ -28,8 +30,9 @@ export function GlassPreviewItems() {
       /* (No storage.) */
     }
     setGlassPreview({ newGraphics: next });
-    // The glass starts afresh with the other drawing; the page is held meanwhile, the graph stays.
-    restartGlass();
+    // The glass starts afresh with the other drawing (in a worker again, even if that failed earlier
+    // in this tab); the page is held meanwhile, the graph stays.
+    restartGlass(true);
   };
   return (
     <>
@@ -44,6 +47,11 @@ export function GlassPreviewItems() {
         <div role="status" data-glass-preview-status="" style={STATUS}>
           {rendererStatus(on, renderer)}
         </div>
+        {rendererDetail(on, renderer) && (
+          <div data-glass-preview-detail="" style={DETAIL}>
+            {rendererDetail(on, renderer)}
+          </div>
+        )}
         <MenuCheckboxItem value="smoothness-meter" checked={prefs.meter} onCheckedChange={(meter) => setGlassPreview({ meter })}>
           <MenuItemIcon><Gauge aria-hidden="true" /></MenuItemIcon>
           Smoothness meter

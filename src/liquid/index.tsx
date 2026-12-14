@@ -37,7 +37,8 @@ import { KIT } from "./kit";
 import { pagePicture, repicture, watchPage } from "./page-picture";
 import { showWhenReady } from "./ready";
 import { boardData, GRAPH, holeMode } from "./board-data";
-import { onGlassGpuLane, sendBoard } from "@/components/liquid-glass/lane/lane";
+import { onGlassGpuLane, retryGlassLane, sendBoard } from "@/components/liquid-glass/lane/lane";
+import { freshAtlas } from "./board-data";
 import { LiquidToasts } from "./toasts";
 
 /**
@@ -71,7 +72,9 @@ function useGlassOnPage() {
       const data = boardData();
       if (data) sendBoard(data);
     };
-    const stopGpu = onGlassGpuLane(() => {
+    const stopGpu = onGlassGpuLane((on) => {
+      // (A new WebGPU worker has none of the board's sprites yet: they are painted and sent again.)
+      if (on) freshAtlas();
       holed = holeMode();
       if (holed) toLane();
       repicture();
@@ -149,7 +152,9 @@ export { KIT };
  * Shuts the glass's engine down now (its worker with it), for a glass that starts afresh at once
  * (`restartLiquidGlass` in theme/liquidEntry.ts): call it once the glass has left the page.
  */
-export function stopGlass() {
+/** `retry`: the glass is tried afresh in a worker even if that failed earlier in this tab (the switch turned by hand). */
+export function stopGlass(retry = false) {
+  if (retry) retryGlassLane();
   clearTimeout(shutDown);
   disposeGlassEngine();
 }

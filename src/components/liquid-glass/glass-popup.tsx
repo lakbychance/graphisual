@@ -1305,7 +1305,11 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         snapped = true
         recoil.v += kick
       }
-      if (!wasJoined && joined && !goal) recoil.v += kick * 0.5
+      // (Graphisual fork) Only while the panel is still on its way back in: once it is in (the opening
+      // played backwards has ended, open.x 0), a panel that has yet to leave the page still measures as
+      // joined to the trigger, and that bump came after the close, at random (half the closes), with a
+      // tail of some 3 seconds of frames for a squash of a third of a pixel at most.
+      if (!wasJoined && joined && !goal && open.x > 0.004) recoil.v += kick * 0.5
       wasJoined = joined
       let m3 = stepSpring(recoil, 0, { omega: TUNE.recoilSpeed / Math.sqrt(weight), zeta: Math.min(TUNE.recoilDamping, 0.999) }, dt)
       // The jolt dies out slowly: for its last seconds it moves the glass by less than a

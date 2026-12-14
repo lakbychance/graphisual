@@ -225,14 +225,14 @@ const setPaused = (next: boolean) => {
  * again once the new glass has drawn. The board and the graph on it stay. False where Liquid's
  * glass is not on the page.
  */
-function restartLiquidGlass(): boolean {
+function restartLiquidGlass(retry = false): boolean {
   if (glass.state !== "ready" || root().getAttribute("data-theme") !== THEME.LIQUID) return false;
   const chunk = glass.chunk;
   const change = ++changes;
   const swap = () => {
     // The glass leaves the page and its engine is shut down (its worker with it); then it comes back, new.
     chunk.flushSync(() => setPaused(true));
-    chunk.stopGlass();
+    chunk.stopGlass(retry);
     waitEnds = performance.now() + DEADLINE;
     chunk.flushSync(() => setPaused(false));
     return chunk.glassShown();

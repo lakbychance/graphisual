@@ -26,7 +26,7 @@ export type ToLane =
    * `renderer: 'one'`: draw with WebGPU where the worker can (the new graphics), else as ever.
    * `fail` (tests): make the WebGPU lane fail as asked (no adapter, a shader error).
    */
-  | { t: 'init'; debug: boolean; renderer?: 'one'; fail?: 'adapter' | 'shader' | 'slow' | 'delay' }
+  | { t: 'init'; debug: boolean; renderer?: 'one'; fail?: 'adapter' | 'shader' | 'slow' | 'delay' | 'linger' }
   | { t: 'surface'; id: number; canvas: OffscreenCanvas }
   /** `seq`: the frame's number, answered with `ack` once it is drawn; 0 = nothing to answer. */
   | { t: 'frame'; seq: number; ops: Op[] }
@@ -35,6 +35,8 @@ export type ToLane =
   | { t: 'shown'; id: number }
   /** (For the tests.) The worker's drawing is taken from it, as the GPU may. */
   | { t: 'lose' }
+  /** The lane is ending: the worker lets go of its GPU (its WebGPU device, its WebGL context) at once, then says `disposed`. */
+  | { t: 'dispose' }
   /** The canvas controls' frames (controls/glass/lane-worker.ts). */
   | ControlsToLane
 
@@ -43,7 +45,7 @@ export type FromLane =
    * The worker can draw: with WebGPU (`renderer`, and how long getting it ready took, ms), or as ever,
    * having been asked for WebGPU and found it unusable (`why`).
    */
-  | { t: 'ready'; renderer?: 'webgpu'; ms?: number; why?: GpuReason }
+  | { t: 'ready'; renderer?: 'webgpu'; ms?: number; why?: GpuReason; detail?: string }
   /** Asked for WebGPU, the worker is getting it ready (its shaders): its first frame may take a while. */
   | { t: 'preparing' }
   /**
@@ -52,7 +54,9 @@ export type FromLane =
    */
   | { t: 'reset'; recovered: number }
   /** WebGPU can no longer draw here (lost again, or failing): the glass is to start afresh, drawn as ever. */
-  | { t: 'gpu-failed'; why: GpuReason }
+  | { t: 'gpu-failed'; why: GpuReason; detail?: string }
+  /** The worker has let go of its GPU (`dispose`; `at`: when, on the shared clock): it can be ended. */
+  | { t: 'disposed'; at: number }
   | { t: 'failed'; why: string }
   | { t: 'ack'; seq: number }
   | { t: 'lost' }

@@ -57,7 +57,7 @@
 //   tone it will have once that host's CSS look has given way to its glass.
 
 import { createGlBackend, type Packet, type Part } from './gl-backend'
-import { glassLane, leaveGlassLane, noGlassLane, revivedSurface } from './lane/lane'
+import { boardGeneration, glassLane, leaveGlassLane, noGlassLane, revivedSurface } from './lane/lane'
 import { tallyUp } from './lane/tally'
 
 /**
@@ -1986,7 +1986,7 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
    * `held`: what of the page's picture its texture holds (refraction.part), null = all of it.
    * `shared`: the shared picture of the page it was last drawn with, and its version (refraction.picture).
    */
-  type Painted = { w: number; h: number; skip: number; at: number; held: Part | null; shared: HTMLCanvasElement | null; version: number }
+  type Painted = { w: number; h: number; skip: number; at: number; held: Part | null; shared: HTMLCanvasElement | null; version: number; board?: number }
   const painted = new Map<GlassView, Painted>()
   /** (Graphisual fork) The shared pictures of the page on the GPU (each under a number), and the version each holds. */
   const sharedPictures = new Map<HTMLCanvasElement, { id: number; version: number }>()
@@ -2734,10 +2734,13 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
       if (!p) painted.set(v, (p = { w: 0, h: 0, skip: 0, at: 0, held: null, shared: null, version: 0 }))
     }
     if (r && p && pic) {
-      // (Prototype: a picture with the graph left out is drawn over the board the lane draws from data: asked to paint again, the board has changed.)
-      fresh = p.shared === pic.canvas && p.version === pic.version && !(repaint && pic.hole)
+      // (Prototype: a picture with the graph left out is drawn over the board the lane draws from data: drawn
+      // again when the board has changed since this glass was last drawn, not on every frame the glass moves.)
+      const board = pic.hole ? boardGeneration() : undefined
+      fresh = p.shared === pic.canvas && p.version === pic.version && !(pic.hole && p.board !== board)
       p.shared = pic.canvas
       p.version = pic.version
+      p.board = board
       // (Its own layers are painted afresh if it ever paints them again.)
       p.w = 0
       const pw = Math.max(1, pic.canvas.width)
