@@ -83,6 +83,10 @@ export type SharedPicture = {
   y: number
   /** This version was taken because what lies behind the glass moves by itself (the board): glass that draws other glass on a copy of it (`pageReader`) takes that copy on the same frame. */
   live?: boolean
+  /** (Prototype, WebGPU lane) Where the picture's corner lies (CSS px of the viewport), and whether the graph was left out of it (`hole`: the lane draws the board from data under it). */
+  left?: number
+  top?: number
+  hole?: boolean
 }
 
 /** (Graphisual fork) Other glass in a glass's picture (`GlassEngine.glassIn`): its host, its canvas and where that is (CSS px of the viewport). */
@@ -1864,8 +1868,7 @@ export function glassSurface(canvas: HTMLCanvasElement | null | undefined): Canv
 function laneEngine(): GlassEngine | null {
   const views = new Set<GlassView>()
   const drivers = new Map<(dt: number) => boolean, () => void>()
-  let inner = createEngine(() => {
-    const next = createEngine()
+  const swap = (next: GlassEngine | null) => {
     if (!next) return false
     inner?.dispose()
     inner = next
@@ -1875,7 +1878,13 @@ function laneEngine(): GlassEngine | null {
     }
     for (const step of drivers.keys()) drivers.set(step, next.drive(step))
     return true
-  })
+  }
+  const lost = () => swap(createEngine())
+  // (The lane's WebGPU device was replaced, and holds nothing: an engine that draws through the same
+  // lane takes over, and sends every picture and uniform again.)
+  const reset = () => void swap(createEngine(lost, reset))
+  let inner: GlassEngine | null = null
+  inner = createEngine(lost, reset)
   if (!inner) return null
   const now = () => inner!
   return {
@@ -1907,12 +1916,12 @@ function laneEngine(): GlassEngine | null {
 }
 
 /** `laneLost` (Graphisual fork): asked when the lane can no longer draw; true if the glass is taken care of (see `laneEngine`). */
-function createEngine(laneLost?: () => boolean): GlassEngine | null {
+function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEngine | null {
   // (Graphisual fork) The drawing itself is gl-backend.ts, behind `drawer`: on the page as it was
   // (`localDrawer`, below), or in the glass's lane, a worker (lane/lane.ts). Nothing else of the
   // engine knows which.
   const lane = glassLane()
-  const drawer = lane ? lane.drawer(() => void (laneLost?.() || lost())) : localDrawer(() => lost())
+  const drawer = lane ? lane.drawer(() => void (laneLost?.() || lost()), laneReset) : localDrawer(() => lost())
   if (!drawer) return null
 
   // Shared canvases for textured lenses: what lies beneath, and what rides on top.
@@ -2725,7 +2734,8 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
       if (!p) painted.set(v, (p = { w: 0, h: 0, skip: 0, at: 0, held: null, shared: null, version: 0 }))
     }
     if (r && p && pic) {
-      fresh = p.shared === pic.canvas && p.version === pic.version
+      // (Prototype: a picture with the graph left out is drawn over the board the lane draws from data: asked to paint again, the board has changed.)
+      fresh = p.shared === pic.canvas && p.version === pic.version && !(repaint && pic.hole)
       p.shared = pic.canvas
       p.version = pic.version
       // (Its own layers are painted afresh if it ever paints them again.)
@@ -3013,12 +3023,13 @@ function createEngine(laneLost?: () => boolean): GlassEngine | null {
     // (Graphisual fork) The frame as a packet, for the drawer (gl-backend.ts): the pictures taken on
     // this frame (the others are the ones this view already has), every uniform, the frost's own
     // pass and where the frame is anything but empty.
-    let sharedPic: { id: number; source: HTMLCanvasElement | null } | undefined
+    let sharedPic: { id: number; source: HTMLCanvasElement | null; at?: { left: number; top: number; scale: number }; hole?: boolean } | undefined
     if (pic) {
       // The shared picture, uploaded once for each of its versions.
       let s = sharedPictures.get(pic.canvas)
       if (!s) sharedPictures.set(pic.canvas, (s = { id: ++numbered, version: -1 }))
       sharedPic = { id: s.id, source: s.version !== pic.version ? pic.canvas : null }
+      if (pic.hole && pic.left !== undefined && pic.top !== undefined) Object.assign(sharedPic, { at: { left: pic.left, top: pic.top, scale: pic.scale }, hole: true })
       s.version = pic.version
     }
     // The frost's own pass (FROST_PASS): on large, softly frosted glass the frost is drawn first,

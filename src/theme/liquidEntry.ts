@@ -18,6 +18,7 @@
  * none of this.
  */
 import { THEME, type Theme } from "./constants";
+import { setGlassRestart } from "./glassPreview";
 
 type LiquidChunk = typeof import("../liquid");
 
@@ -147,35 +148,89 @@ export function enterLiquid(apply: () => void) {
     if (change !== changes) return;
     if (!chunk) return apply();
     chunk.warmGlass();
-    const html = root();
     /** The theme goes on the page, at once; done when its glass has drawn (or will not). */
     const swap = () => {
       waitEnds = performance.now() + DEADLINE;
       chunk.flushSync(apply);
       return chunk.glassShown();
     };
-    if (typeof document.startViewTransition === "function") {
-      html.setAttribute(SWAP, "");
-      const done = () => html.removeAttribute(SWAP);
-      try {
-        // A transition that changes nothing, for its picture of the page as it is: once that
-        // picture is over the page (`ready`) the theme changes under it, and the transition is
-        // ended when the glass has drawn. (Changed inside the transition's own callback instead,
-        // the page would get no frame to draw its glass on until the callback was done.)
-        const held = document.startViewTransition(() => {});
-        const show = () => held.skipTransition();
-        held.ready.then(
-          () => (change === changes ? swap().then(show, show) : show()),
-          () => change === changes && apply(),
-        );
-        held.finished.then(done, done);
-        return;
-      } catch {
-        done();
-      }
-    }
-    html.setAttribute(WAIT, "");
-    const shown = () => html.removeAttribute(WAIT);
-    swap().then(shown, shown);
+    holdPage(change, swap, apply);
   });
 }
+
+/**
+ * The page is held as it is (the browser's picture of it, or the curtain where it has none) while
+ * `swap` changes it underneath, until what `swap` returns is done. `apply`: what to do if the
+ * picture cannot be taken. A change overtaken by a later one (`changes`) lets go at once.
+ */
+function holdPage(change: number, swap: () => Promise<void>, apply: () => void) {
+  const html = root();
+  if (typeof document.startViewTransition === "function") {
+    html.setAttribute(SWAP, "");
+    const done = () => html.removeAttribute(SWAP);
+    try {
+      // A transition that changes nothing, for its picture of the page as it is: once that
+      // picture is over the page (`ready`) the theme changes under it, and the transition is
+      // ended when the glass has drawn. (Changed inside the transition's own callback instead,
+      // the page would get no frame to draw its glass on until the callback was done.)
+      const held = document.startViewTransition(() => {});
+      const show = () => held.skipTransition();
+      held.ready.then(
+        () => (change === changes ? swap().then(show, show) : show()),
+        () => change === changes && apply(),
+      );
+      held.finished.then(done, done);
+      return;
+    } catch {
+      done();
+    }
+  }
+  html.setAttribute(WAIT, "");
+  const shown = () => html.removeAttribute(WAIT);
+  swap().then(shown, shown);
+}
+
+/** Whether the page is held as it is (a picture of it over the page, or the curtain) while Liquid's glass comes. Taps then land on the picture, not on what is under it. */
+const held = () => root().hasAttribute(SWAP) || root().hasAttribute(WAIT);
+/** Whether the last press began while the page was held (it may end after the page shows again). */
+let pressHeld = false;
+if (__LIQUID_THEME__ && typeof document !== "undefined") document.addEventListener("pointerdown", () => void (pressHeld = held()), true);
+/** Whether the page is held, or the press now ending began while it was. */
+export const liquidPageHeld = () => held() || pressHeld;
+
+/** Liquid's glass is taken off the page for a moment to start afresh (`restartLiquidGlass`): the board shows without it meanwhile, under the held page. */
+let paused = false;
+const pauseListeners = new Set<() => void>();
+export const liquidGlassPaused = () => paused;
+export function watchLiquidGlassPaused(listener: () => void) {
+  pauseListeners.add(listener);
+  return () => void pauseListeners.delete(listener);
+}
+const setPaused = (next: boolean) => {
+  paused = next;
+  pauseListeners.forEach((listener) => listener());
+};
+
+/**
+ * Liquid's glass starts afresh, its worker and drawing too (Liquid's "New graphics" switch, or the
+ * new graphics failing): the page is held as it is meanwhile, as when Liquid is chosen, and shows
+ * again once the new glass has drawn. The board and the graph on it stay. False where Liquid's
+ * glass is not on the page.
+ */
+function restartLiquidGlass(): boolean {
+  if (glass.state !== "ready" || root().getAttribute("data-theme") !== THEME.LIQUID) return false;
+  const chunk = glass.chunk;
+  const change = ++changes;
+  const swap = () => {
+    // The glass leaves the page and its engine is shut down (its worker with it); then it comes back, new.
+    chunk.flushSync(() => setPaused(true));
+    chunk.stopGlass();
+    waitEnds = performance.now() + DEADLINE;
+    chunk.flushSync(() => setPaused(false));
+    return chunk.glassShown();
+  };
+  // (After the event that asked for it: React's own work for that event is done first.)
+  queueMicrotask(() => holdPage(change, swap, () => void swap()));
+  return true;
+}
+if (__LIQUID_THEME__) setGlassRestart(restartLiquidGlass);

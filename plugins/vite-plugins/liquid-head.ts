@@ -22,7 +22,7 @@ import type { Plugin } from "vite";
  */
 const NOT_THE_APP = String.raw`/^\/(algorithms?(\/|$)|rework-lab|liquid-lab|theme-playground)/`;
 
-export function liquidHeadPlugin(options: { storeName: string; theme: string }): Plugin {
+export function liquidHeadPlugin(options: { storeName: string; theme: string; previewName: string; gpuFailedName: string }): Plugin {
   return {
     name: "liquid-head",
     transformIndexHtml: {
@@ -54,7 +54,10 @@ export function liquidHeadPlugin(options: { storeName: string; theme: string }):
           if (files.worker && window.Worker && window.OffscreenCanvas) {
             var worker = (window.__glassWorker = new Worker("/" + files.worker, { type: "module" }));
             worker.onerror = function () { worker.failed = true; };
-            worker.postMessage({ t: "init", debug: false });
+            // (The new graphics: asked for by the address, or by Liquid's "New graphics" switch unless they failed in this tab; see theme/glassPreview.ts.)
+            var preview = JSON.parse(localStorage.getItem(${JSON.stringify(options.previewName)}) || "null");
+            var gpu = /[?&]glassrenderer=one(&|$)/.test(location.search) || (!!preview && preview.newGraphics === true && !sessionStorage.getItem(${JSON.stringify(options.gpuFailedName)}));
+            worker.postMessage({ t: "init", debug: false, renderer: gpu ? "one" : undefined });
           }
           var add = function (rel, href, as) {
             var link = document.createElement("link");

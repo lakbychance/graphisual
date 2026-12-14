@@ -2,6 +2,8 @@
 // say to each other. The page's engine works every frame out; the lane draws it.
 import type { ControlsFromLane, ControlsToLane } from '../controls/glass/lane-worker'
 import type { Packet } from '../gl-backend'
+import type { BoardData } from '../board-gpu'
+import type { GpuReason } from '@/theme/glassPreview'
 
 /** One thing for the lane to do, in the order the engine asked for it. */
 export type Op =
@@ -16,9 +18,15 @@ export type Op =
   | { o: 'drop'; view: number }
   | { o: 'forget'; id: number }
   | { o: 'release'; surface: number }
+  /** (Prototype, WebGPU lane) The graph's data, for the board drawn under pictures taken without it. */
+  | { o: 'board'; board: BoardData }
 
 export type ToLane =
-  | { t: 'init'; debug: boolean }
+  /**
+   * `renderer: 'one'`: draw with WebGPU where the worker can (the new graphics), else as ever.
+   * `fail` (tests): make the WebGPU lane fail as asked (no adapter, a shader error).
+   */
+  | { t: 'init'; debug: boolean; renderer?: 'one'; fail?: 'adapter' | 'shader' | 'slow' | 'delay' }
   | { t: 'surface'; id: number; canvas: OffscreenCanvas }
   /** `seq`: the frame's number, answered with `ack` once it is drawn; 0 = nothing to answer. */
   | { t: 'frame'; seq: number; ops: Op[] }
@@ -31,7 +39,20 @@ export type ToLane =
   | ControlsToLane
 
 export type FromLane =
-  | { t: 'ready' }
+  /**
+   * The worker can draw: with WebGPU (`renderer`, and how long getting it ready took, ms), or as ever,
+   * having been asked for WebGPU and found it unusable (`why`).
+   */
+  | { t: 'ready'; renderer?: 'webgpu'; ms?: number; why?: GpuReason }
+  /** Asked for WebGPU, the worker is getting it ready (its shaders): its first frame may take a while. */
+  | { t: 'preparing' }
+  /**
+   * WebGPU's device was lost and a new one is drawing: everything the worker had (pictures, the
+   * glass's uniforms) is gone, and is to be sent again (`recovered`: how often on this load).
+   */
+  | { t: 'reset'; recovered: number }
+  /** WebGPU can no longer draw here (lost again, or failing): the glass is to start afresh, drawn as ever. */
+  | { t: 'gpu-failed'; why: GpuReason }
   | { t: 'failed'; why: string }
   | { t: 'ack'; seq: number }
   | { t: 'lost' }

@@ -28,6 +28,7 @@
  * glass it melts into. Glass that is near enough to show in another's picture melts into it.
  */
 import { drawDom } from "@/components/liquid-glass/dom-snapshot";
+import { beginBand, endBand, GRAPH, holeMode } from "./board-data";
 import type { SharedPicture } from "@/components/liquid-glass/engine";
 import { backdropChanged, forgetPicture, type PagePicture } from "@/components/liquid-glass/glass-layer";
 import { tallyUp } from "@/components/liquid-glass/lane/tally";
@@ -75,6 +76,8 @@ type Band = {
   stale: boolean;
   /** It was last pictured for that (`stale`): glass with other glass in its picture copies it on the same frame (`SharedPicture.live`). */
   live: boolean;
+  /** (Prototype, WebGPU lane) The graph was left out of it: the lane draws the board from data under it. */
+  hole: boolean;
   /** Something that lies in it changed since it was pictured, or moves by itself: pictured again once AGE old. */
   touched: boolean;
   /** The part of it the glass has read since it was pictured; `far`: something changed in the rest of it (pictured again once the glass reads past `read`). */
@@ -109,7 +112,9 @@ function paint(band: Band) {
     seen.add(element);
     return false;
   };
+  beginBand();
   drawDom(ctx, document.body, { origin: region, region, skip, onStale: changed });
+  band.hole = endBand();
   band.stale = false;
   band.touched = false;
   band.far = false;
@@ -172,7 +177,7 @@ function bandFor(whole: Edges, scale: number, group: string): Band | null {
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
-    band = { canvas, ctx, left: 0, top: 0, right: 0, bottom: 0, scale, group, seen: new WeakSet(), version: 0, stale: true, live: false, touched: false, read: null, far: false, at: 0, used: 0 };
+    band = { canvas, ctx, left: 0, top: 0, right: 0, bottom: 0, scale, group, seen: new WeakSet(), version: 0, stale: true, live: false, hole: false, touched: false, read: null, far: false, at: 0, used: 0 };
   }
   Object.assign(band, want, { scale, group, stale: true });
   bands.push(band);
@@ -202,7 +207,7 @@ export const pagePicture: PagePicture = (box, dpr, group = "") => {
     now.right = Math.max(now.right, reads.right);
     now.bottom = Math.max(now.bottom, reads.bottom);
   }
-  const picture: SharedPicture = { canvas: band.canvas, version: band.version, scale: band.scale, x: box.left - band.left, y: box.top - band.top, live: band.live && performance.now() - band.at < LIVE };
+  const picture: SharedPicture = { canvas: band.canvas, version: band.version, scale: band.scale, x: box.left - band.left, y: box.top - band.top, live: band.live && performance.now() - band.at < LIVE, left: band.left, top: band.top, hole: band.hole };
   return picture;
 };
 
@@ -373,9 +378,12 @@ export function watchPage(): () => void {
     // colour on a span it adds to the body) changes nothing.
     const passing = new Set<Node>();
     for (const record of records) for (const node of record.addedNodes) if (!node.isConnected) passing.add(node);
+    // (Prototype, WebGPU lane) The graph is in no band (the lane draws it from data): its changes are not measured here.
+    const graph = holeMode() ? document.querySelector(GRAPH) : null;
     for (const record of records) {
       const target = record.target instanceof Element ? record.target : record.target.parentElement;
       if (target?.closest(LEFT_OUT)) continue;
+      if (graph && target && graph.contains(target)) continue;
       if (record.type === "childList" && [...record.addedNodes, ...record.removedNodes].every((node) => passing.has(node))) continue;
       // (`inert` shows nothing: a popup that opens makes the rest of the page inert, and lets it go as it closes.)
       if (record.type === "attributes" && record.attributeName === "inert") continue;

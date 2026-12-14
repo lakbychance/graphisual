@@ -554,14 +554,14 @@ export function pageReader(
           waited = base.version
           how.later()
           mixed!.used = ++mixUse
-          return { canvas: mixed!.canvas, version, scale: base.scale, x: box.left - x0, y: box.top - y0 }
+          return { canvas: mixed!.canvas, version, scale: base.scale, x: box.left - x0, y: box.top - y0, left: x0, top: y0, hole: base.hole }
         }
         // Only the other glass in it has changed: one such copy a frame (see `later`).
         const others0 = !again && !!mixed && !!from && from.canvas === base.canvas && from.version === base.version && others.length > 0
         if (others0 && now - copiedAt < ONE_A_FRAME && inArea(reading)) {
           how.later()
           mixed!.used = ++mixUse
-          return { canvas: mixed!.canvas, version, scale: base.scale, x: box.left - x0, y: box.top - y0 }
+          return { canvas: mixed!.canvas, version, scale: base.scale, x: box.left - x0, y: box.top - y0, left: x0, top: y0, hole: base.hole }
         }
         if (others0) copiedAt = now
         tallyUp(again ? 'mix:again' : !mixed || !from ? 'mix:new' : from.canvas !== base.canvas || from.version !== base.version ? 'mix:base' : !inArea(reading) ? 'mix:left' : others.some((o) => held.some((h) => h.host === o.host && h.changed !== o.changed)) ? 'mix:others:drawn' : 'mix:others:moved')
@@ -579,7 +579,7 @@ export function pageReader(
       }
       if (!mixed) return base
       mixed.used = ++mixUse
-      return { canvas: mixed.canvas, version, scale: base.scale, x: box.left - x0, y: box.top - y0 }
+      return { canvas: mixed.canvas, version, scale: base.scale, x: box.left - x0, y: box.top - y0, left: x0, top: y0, hole: base.hole }
     },
     /** The glass is gone for good: its copy is let go of. */
     /** (Graphisual fork) A box has scrolled inside other glass that lies in the copy: the next copy is made whatever it holds (after a ride, if it rides). */

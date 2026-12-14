@@ -24,7 +24,9 @@ import type { GlassDrawer, GlassView } from '../engine'
 import type { Packet } from '../gl-backend'
 import { applyHeld, beginHold, dropHolds, endHold, holdAround, holdOn, writeStyle, type Held } from './hold'
 import type { FromLane, Op, ToLane } from './protocol'
+import type { BoardData } from '../board-gpu'
 import { startTally, tallyUp } from './tally'
+import { forcedOn, glassRenderer, GPU_FAILED_KEY, newGraphicsAsked, restartGlass, setGlassRenderer, type GpuReason } from '@/theme/glassPreview'
 
 /** A glass's canvas, handed to the worker. */
 type Surface = {
@@ -62,7 +64,7 @@ type Surface = {
 
 export type GlassLane = {
   /** The engine's drawer; null where the lane cannot draw. */
-  drawer: (onLost: () => void) => GlassDrawer | null
+  drawer: (onLost: () => void, onReset?: () => void) => GlassDrawer | null
   /** A view's canvas, handed over: what the view holds in place of its 2D context. Null where it cannot be handed over. */
   surface: (canvas: HTMLCanvasElement) => CanvasRenderingContext2D | null
   /**
@@ -83,6 +85,12 @@ const NONE_SIZES: number[] = []
 const LATE = 250
 /** How long the first frame waits for a worker that has yet to answer any, ms: then the page draws (`lost`). */
 const MUTE = 600
+/**
+ * The same, while the worker gets WebGPU ready (the new graphics: its shaders compile the first
+ * time), counted until it says it can draw; then `MUTE` from then. Above the worker's own budget
+ * (`GPU_BUDGET` in glass.worker.ts), so that it falls back to its WebGL lane before the page gives up on it.
+ */
+const MUTE_PREPARING = 2600
 
 let lane: (GlassLane & { end: () => void; shown: (done: () => void) => void }) | null | undefined
 /**
@@ -136,6 +144,8 @@ export function glassLane(): GlassLane | null {
   if (asked('glassdebug') !== null) startTally()
   const mode = asked('glasslane') ?? DEFAULT
   lane = mode === 'worker' && supported() ? start() : null
+  // (The new graphics need the worker: without one, the switch's status says so.)
+  if (!lane && newGraphicsAsked()) setGlassRenderer({ state: 'fallback', why: 'no-lane' })
   // (No lane here: a worker started ahead for it has nothing to do.)
   if (!lane) early()?.terminate()
   return lane
@@ -185,6 +195,50 @@ export function leaveGlassLane() {
   again = false
 }
 
+/** The worker draws with WebGPU (the new graphics): what changes on the board goes to it as data (`sendBoard`). */
+let gpuLane = false
+/** How long the worker took to get WebGPU ready on this load (ms; for the tests and the evidence). */
+let gpuReadyMs: number | null = null
+export const glassGpuReadyMs = () => gpuReadyMs
+/**
+ * Whether this lane asks its worker for WebGPU: the new graphics are asked for (Liquid's switch, or
+ * `?glassrenderer=one`) and have not failed in this tab (only the address tries them again). A
+ * failure is told to the switch's status line.
+ */
+function gpuWanted(): boolean {
+  if (!newGraphicsAsked()) {
+    setGlassRenderer({ state: 'today' })
+    return false
+  }
+  let failed: string | null = null
+  try {
+    failed = sessionStorage.getItem(GPU_FAILED_KEY)
+  } catch {
+    /* (No storage: tried every time.) */
+  }
+  if (failed && !forcedOn()) {
+    setGlassRenderer({ state: 'fallback', why: failed as GpuReason })
+    return false
+  }
+  setGlassRenderer({ state: 'preparing' })
+  return true
+}
+let boardSink: ((op: Op) => void) | null = null
+const gpuWatchers = new Set<(on: boolean) => void>()
+export const glassGpuLane = () => gpuLane
+export const onGlassGpuLane = (watch: (on: boolean) => void) => {
+  gpuWatchers.add(watch)
+  return () => void gpuWatchers.delete(watch)
+}
+const setGpuLane = (on: boolean) => {
+  if (gpuLane === on) return
+  gpuLane = on
+  for (const watch of gpuWatchers) watch(on)
+}
+/** The graph's data for the board the WebGPU lane draws under pictures taken without it; it reaches the worker before the next frame. */
+export function sendBoard(board: BoardData) {
+  boardSink?.({ o: 'board', board })
+}
 /**
  * A worker of this lane that the page started before this file had come (under `EARLY`, with its
  * `init` sent, so its shaders are compiled by the time the first glass asks for a frame; the
@@ -210,7 +264,15 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
   const surfaces = new WeakMap<HTMLCanvasElement, Surface>()
   const live = new Map<number, Surface>()
   let onLost: (() => void) | null = null
+  /** WebGPU's device was replaced: whoever draws here sends everything again (`laneEngine` in engine.ts). */
+  let onReset: (() => void) | null = null
+  /** The drawer last handed out: only its `dispose` ends the lane (an engine replaced after a reset lets go of its own). */
+  let current: GlassDrawer | null = null
   let ended = false
+  const gpuAsked = gpuWanted()
+  /** The worker is getting WebGPU ready (`preparing`), and when it said it can draw (`ready`). */
+  let preparing = false
+  let readyAt = 0
   const guests = new Set<LaneGuest>()
 
   // ── Frames ────────────────────────────────────────────────────────────────────────────────
@@ -255,6 +317,7 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
     if (!ops.length) queueMicrotask(flush)
     ops.push(op)
   }
+  boardSink = loose
   const flush = () => {
     if (inFrame || !ops.length || ended) return
     send({ t: 'frame', seq: 0, ops })
@@ -491,7 +554,10 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
         // The worker has yet to draw the last frame: this one waits (it is worked out when that
         // one shows). A worker that does not answer is not waited for long.
         const waited = performance.now() - pending.at
-        if (waited < LATE || (!answered && waited < MUTE)) {
+        // (While the worker gets WebGPU ready, a first frame waits longer: `MUTE_PREPARING`, then `MUTE` from when it is ready.)
+        const quiet = gpuAsked && readyAt ? performance.now() - Math.max(pending.at, readyAt) : waited
+        const mute = gpuAsked && preparing && !readyAt ? MUTE_PREPARING : MUTE
+        if (waited < LATE || (!answered && quiet < mute)) {
           counts.waited++
           return false
         }
@@ -547,7 +613,7 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
       const values = new Float64Array(packet.values)
       const sent: Packet<ImageBitmap> = {
         ...packet,
-        shared: packet.shared && { id: packet.shared.id, source: bitmap(packet.shared.source) ?? null },
+        shared: packet.shared && { ...packet.shared, source: bitmap(packet.shared.source) ?? null },
         back: bitmap(packet.back),
         // (All of its own picture goes: a part of it is not cut out here.)
         part: null,
@@ -624,6 +690,7 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
   /** The worker can no longer draw (`retry`: it may be tried again, see `again`): the page draws from here on. */
   const lost = (retry: boolean) => {
     if (ended) return
+    if (gpuAsked && glassRenderer().state !== 'fallback') setGlassRenderer({ state: 'fallback', why: 'error' })
     again = retry && ++losses < 2
     if (!retry) {
       try {
@@ -643,7 +710,41 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
   worker.onmessage = (e: MessageEvent<FromLane>) => {
     const m = e.data
     if (ended) return
-    if (m.t === 'ready') able = true
+    if (m.t === 'preparing') {
+      // (The glass is on its way: the page's curtain waits for it as for a slow phone, see `ready.ts`.)
+      preparing = true
+      able = true
+    }
+    if (m.t === 'ready') {
+      able = true
+      readyAt ||= performance.now()
+      if (m.renderer === 'webgpu') {
+        if (m.ms !== undefined) gpuReadyMs = m.ms
+        setGpuLane(true)
+        setGlassRenderer({ state: 'new', recovered: 0 })
+      } else if (gpuAsked && m.why) {
+        // (A browser with WebGPU on the page but not in a worker says only that the worker has none.)
+        const why = m.why === 'no-webgpu' && !window.isSecureContext ? 'insecure' : m.why === 'no-webgpu' && 'gpu' in navigator ? 'no-worker-webgpu' : m.why
+        setGlassRenderer({ state: 'fallback', why })
+      }
+    }
+    if (m.t === 'reset') {
+      // A new WebGPU device draws: it has nothing yet, so every glass sends all of itself again.
+      uniforms.clear()
+      settle()
+      setGlassRenderer({ state: 'new', recovered: m.recovered })
+      onReset?.()
+    } else if (m.t === 'gpu-failed') {
+      // WebGPU cannot go on here: this tab draws today's way from now on, and the glass starts
+      // afresh that way (with the page held as it is meanwhile), or draws on the page if it cannot.
+      try {
+        sessionStorage.setItem(GPU_FAILED_KEY, m.why)
+      } catch {
+        /* (No storage: the next start tries WebGPU again.) */
+      }
+      setGlassRenderer({ state: 'fallback', why: m.why })
+      if (!restartGlass()) lost(true)
+    }
     if (m.t === 'ack') {
       answered = true
       able = true
@@ -652,9 +753,11 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
       if (pending?.seq === m.seq) settle()
     } else if (m.t === 'failed') {
       able = false
+      setGpuLane(false)
       lost(false)
     } else if (m.t === 'lost') {
       able = false
+      setGpuLane(false)
       lost(true)
     }
     else if (m.t === 'shown') {
@@ -664,17 +767,20 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
     } else if (m.t === 'stats') {
       stats.get(m.id)?.(m.stats)
       stats.delete(m.id)
-    } else if (m.t !== 'ready') for (const guest of guests) guest.message(m)
+    } else if (m.t !== 'ready' && m.t !== 'preparing' && m.t !== 'reset' && m.t !== 'gpu-failed') for (const guest of guests) guest.message(m)
   }
   worker.addEventListener('error', () => {
     able = false
     lost(false)
   })
-  send({ t: 'init', debug: asked('glassdebug') === 'stamp' })
+  const fail = asked('glassgpufail')
+  send({ t: 'init', debug: asked('glassdebug') === 'stamp', renderer: gpuAsked ? 'one' : undefined, fail: fail === 'adapter' || fail === 'shader' || fail === 'slow' || fail === 'delay' ? fail : undefined })
 
   const end = () => {
     if (ended) return
     ended = true
+    boardSink = null
+    setGpuLane(false)
     settle(answered)
     for (const done of showing.values()) done()
     showing.clear()
@@ -687,9 +793,12 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
     tag?.remove()
   }
   const self = {
-    drawer: (lost: () => void) => {
+    drawer: (lost: () => void, reset?: () => void) => {
       onLost = lost
-      return drawer
+      onReset = reset ?? null
+      const mine: GlassDrawer = { ...drawer, dispose: () => void (current === mine && end()) }
+      current = mine
+      return mine
     },
     surface,
     join: (guest: LaneGuest) => {
@@ -707,6 +816,8 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
   if (debug)
     (window as { __glassLane?: unknown }).__glassLane = {
       counts,
+      /** How long the worker took to get WebGPU ready (ms), or null. */
+      gpuReadyMs: () => gpuReadyMs,
       pending: () => pending?.seq ?? 0,
       /** (For the tests: the worker loses its drawing, as when the GPU takes it away.) */
       lose: () => send({ t: 'lose' }),

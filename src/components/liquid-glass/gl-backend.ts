@@ -22,7 +22,7 @@ export type Packet<S = Source> = {
   devW: number
   devH: number
   /** The shared picture of the page it reads, by number; `source` when this version of it is new to the GPU. */
-  shared?: { id: number; source: S | null }
+  shared?: { id: number; source: S | null; at?: { left: number; top: number; scale: number }; hole?: boolean }
   /** Its own picture of the page, painted on this frame; `part`: only that part of it is new. */
   back?: S | null
   part?: Part | null

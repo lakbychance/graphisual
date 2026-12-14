@@ -6,11 +6,18 @@ import { controlsInLane } from '../controls/glass/lane-worker'
 import { FRAGMENT, VERTEX } from '../engine'
 import { createGlBackend, type GlBackend, type Packet } from '../gl-backend'
 import type { FromLane, Op, ToLane } from './protocol'
+import { createGpuBackend, type GpuBackend, type GpuMade } from '../gpu-backend'
+import type { BoardData } from '../board-gpu'
+import type { GpuReason } from '@/theme/glassPreview'
 
 const scope = self as unknown as { postMessage: (message: FromLane) => void; addEventListener: (type: 'message', listener: (e: MessageEvent<ToLane>) => void) => void }
 const post = (message: FromLane) => scope.postMessage(message)
 
 type Surface = { canvas: OffscreenCanvas; ctx: OffscreenCanvasRenderingContext2D }
+/** The WebGPU lane (the new graphics, Liquid's preview switch or `?glassrenderer=one`): one device draws every glass straight into its own canvas. */
+let gpu: GpuBackend | null = null
+/** Messages that came while the WebGPU lane was being set up (it is asked for asynchronously). */
+let waiting: ToLane[] | null = null
 const surfaces = new Map<number, Surface>()
 let backend: GlBackend | null = null
 let drawing: OffscreenCanvas | null = null
@@ -92,6 +99,7 @@ function stage(bitmap: ImageBitmap): OffscreenCanvas | ImageBitmap {
 /** The uniforms each glass last named, and their sizes: they seldom change, and are sent only when they do. */
 const named = new Map<number, { names: string[]; sizes: number[] }>()
 function draw(op: Extract<Op, { o: 'draw' }>) {
+  if (gpu) return drawGpu(op)
   const s = surfaces.get(op.surface)
   if (!s || !backend) return
   if (op.named) named.set(op.packet.view, { names: op.packet.names, sizes: op.packet.sizes })
@@ -107,6 +115,28 @@ function draw(op: Extract<Op, { o: 'draw' }>) {
   } else if (op.wipe) s.ctx.clearRect(0, 0, op.bufW, op.bufH)
   backend.draw(staging(op.packet), { ctx: s.ctx as unknown as CanvasRenderingContext2D, x: op.x, y: op.y })
   stats.draws++
+}
+const gpuSurfaces = new Map<number, { canvas: OffscreenCanvas; ctx: unknown }>()
+function drawGpu(op: Extract<Op, { o: 'draw' }>) {
+  const s = gpuSurfaces.get(op.surface)
+  if (!s?.ctx || !gpu) return
+  if (op.named) named.set(op.packet.view, { names: op.packet.names, sizes: op.packet.sizes })
+  else {
+    const last = named.get(op.packet.view)
+    if (!last) return
+    op.packet.names = last.names
+    op.packet.sizes = last.sizes
+  }
+  if (s.canvas.width !== op.bufW || s.canvas.height !== op.bufH) {
+    s.canvas.width = op.bufW
+    s.canvas.height = op.bufH
+  }
+  // Bitmaps go straight to the GPU (flipped and premultiplied as asked: WebGPU's upload does both), let go of once drawn.
+  for (const b of [op.packet.shared?.source, op.packet.back, op.packet.front, op.packet.around]) if (b) spent.push(b)
+  // (The whole glass is drawn: a WebGPU canvas keeps nothing of its last frame to draw a part over.)
+  gpu.draw({ ...op.packet, only: null }, { ctx: s.ctx, x: op.x, y: op.y })
+  stats.draws++
+  stats.uploads = gpu.stats.uploads
 }
 /** The packet with its pictures as canvases: each is staged once, when the drawing first asks for it (two of a size share a canvas, so not before). */
 function staging(packet: Packet<ImageBitmap>): Packet {
@@ -138,8 +168,94 @@ function staging(packet: Packet<ImageBitmap>): Packet {
   }
 }
 
-scope.addEventListener('message', (e) => handle(e.data))
+scope.addEventListener('message', (e) => {
+  if (waiting) waiting.push(e.data)
+  else handle(e.data)
+})
+/**
+ * How long getting WebGPU ready may take on a load (its shaders compile the first time, ms): then
+ * this load draws as ever, and says so (the browser keeps the compiled shaders, so the next load is
+ * quick). Within the page's own waits for a first frame (`MUTE_PREPARING` in lane.ts) and for its
+ * glass (`DRAWN_DEADLINE` in theme/liquidEntry.ts), with room for the WebGL lane's own start.
+ */
+const GPU_BUDGET = 1600
+/** Why WebGPU is not used though it was asked for (sent with `ready`). */
+let gpuWhy: GpuReason | undefined
+/** WebGPU's device was lost and a new one is on its way: frames are answered, not drawn. */
+let recovering = false
+/** How often a lost device was replaced on this load; lost once more, the glass starts afresh without WebGPU. */
+let recovered = 0
+/** WebGPU has given up here (`gpu-failed` was said): nothing more is drawn with it. */
+let gaveUp = false
+/** When WebGPU last reported errors: a few in a row and it has given up. */
+let errors: number[] = []
+/** The board's last data (with its atlas): a new device gets it again. */
+let lastBoard: BoardData | null = null
+const giveUp = (why: GpuReason) => {
+  if (gaveUp) return
+  gaveUp = true
+  post({ t: 'gpu-failed', why })
+}
+const makeGpu = (fail?: 'adapter' | 'shader') =>
+  createGpuBackend(lost, (message) => {
+    const now = performance.now()
+    errors = [...errors.filter((at) => now - at < 2000), now]
+    if (errors.length >= 3) giveUp('error')
+    if (debug) console.warn('[liquid-glass] WebGPU error', message)
+  }, fail).catch((): GpuMade => ({ why: 'shader' }))
+/** The device was lost (the GPU took it, or the tests did): the first time a new one takes over and the page sends everything again; after that, WebGPU gives up. */
+function lost() {
+  if (recovering || gaveUp) return
+  if (recovered >= 1) return giveUp('lost')
+  recovering = true
+  void makeGpu().then((made) => {
+    recovering = false
+    if (!made.backend) return giveUp('lost')
+    recovered++
+    gpu = made.backend
+    for (const s of gpuSurfaces.values()) s.ctx = gpu.surface(s.canvas)
+    named.clear()
+    if (lastBoard) gpu.board(lastBoard)
+    post({ t: 'reset', recovered })
+  })
+}
 function handle(m: ToLane) {
+  // (A browser without WebGPU in its workers draws as ever, at once, and only says why.)
+  if (m.t === 'init' && m.renderer === 'one' && !drawing && !gpu && !waiting && !('gpu' in navigator)) {
+    // (WebGPU is hidden from an address that is not secure: said so, for the switch's status line.)
+    gpuWhy = self.isSecureContext === false ? 'insecure' : 'no-webgpu'
+    m = { ...m, renderer: undefined }
+  }
+  if (m.t === 'init' && m.renderer === 'one' && !drawing && !gpu && !waiting) {
+    // The WebGPU lane (the new graphics), where the browser has WebGPU in a worker; otherwise, or if
+    // it is not ready in time, the WebGL lane as ever. Messages wait meanwhile.
+    waiting = []
+    debug = m.debug
+    post({ t: 'preparing' })
+    const began = performance.now()
+    let settled = false
+    const settle = (made: GpuBackend | null, why?: GpuReason) => {
+      settled = true
+      clearTimeout(timer)
+      gpu = made
+      gpuWhy = why
+      const queued = waiting!
+      waiting = null
+      if (gpu) post({ t: 'ready', renderer: 'webgpu', ms: Math.round(performance.now() - began) })
+      else handle({ ...m, renderer: undefined })
+      for (const q of queued) handle(q)
+    }
+    const timer = setTimeout(() => settled || settle(null, 'slow'), m.fail === 'slow' ? 0 : GPU_BUDGET)
+    // (Tests: `delay` makes getting ready take 1.2 s, as a first compile on a slow phone may.)
+    const delay = m.fail === 'delay' ? new Promise((done) => setTimeout(done, 1200)) : Promise.resolve()
+    void delay.then(() => makeGpu(m.fail === 'adapter' || m.fail === 'shader' ? m.fail : undefined)).then((made) => {
+      // (Too late: the WebGL lane draws this load. The shaders it compiled stay in the browser's cache.)
+      if (settled) return made.backend?.dispose()
+      settle(made.backend ?? null, made.why)
+    })
+    return
+  }
+  if (gpu) return handleGpu(m)
   if (m.t === 'init') {
     debug = m.debug
     // (Asked twice of a worker started ahead of the page's glass, see `EARLY` in lane.ts: the drawing is set up once.)
@@ -149,7 +265,7 @@ function handle(m: ToLane) {
       backend = createGlBackend(drawing, () => new OffscreenCanvas(300, 150), { vertex: VERTEX, fragment: FRAGMENT }, () => post({ t: 'lost' }))
       if (bitmaps === 'held') backend?.turnBitmaps()
     }
-    post(backend ? { t: 'ready' } : { t: 'failed', why: 'no WebGL2 in a worker' })
+    post(backend ? { t: 'ready', why: gpuWhy } : { t: 'failed', why: 'no WebGL2 in a worker' })
   } else if (m.t === 'surface') {
     const ctx = m.canvas.getContext('2d')
     if (ctx) surfaces.set(m.id, { canvas: m.canvas, ctx })
@@ -196,4 +312,58 @@ function handle(m: ToLane) {
     if (frame) frame.call(scope, () => frame.call(scope, answer))
     else setTimeout(answer)
   } else if (m.t === 'stats') post({ t: 'stats', id: m.id, stats: { ...stats, bitmaps: ['asked', 'held', 'other'].indexOf(bitmaps) } })
+}
+
+/** The same messages, for the WebGPU lane (the new graphics). */
+function handleGpu(m: ToLane) {
+  if (!gpu) return
+  if (m.t === 'surface') {
+    // (One that comes while a lost device is replaced is set up on the new one.)
+    const ctx = recovering ? null : gpu.surface(m.canvas)
+    if (ctx || recovering) gpuSurfaces.set(m.id, { canvas: m.canvas, ctx })
+    stats.surfaces = gpuSurfaces.size
+  } else if (m.t === 'frame') {
+    stats.frames++
+    for (const op of m.ops) {
+      if (op.o === 'board') {
+        // (An atlas not yet on the GPU rides on with later data of the same atlas.)
+        if (!op.board.atlas && lastBoard?.atlas && lastBoard.atlasVersion === op.board.atlasVersion) op.board.atlas = lastBoard.atlas
+        lastBoard = op.board
+      }
+      // (While a lost device is replaced, or once WebGPU has given up, nothing is drawn: the page starts afresh.)
+      if (recovering || gaveUp) {
+        if (op.o === 'draw') for (const b of [op.packet.shared?.source, op.packet.back, op.packet.front, op.packet.around]) b?.close()
+        else if (op.o === 'release') gpuSurfaces.delete(op.surface)
+        continue
+      }
+      try {
+        if (op.o === 'draw') draw(op)
+        else if (op.o === 'clear') {
+          const s = gpuSurfaces.get(op.surface)
+          if (s?.ctx) gpu.clear(s.ctx)
+        } else if (op.o === 'drop') {
+          gpu.drop(op.view)
+          named.delete(op.view)
+        } else if (op.o === 'forget') gpu.forget(op.id)
+        else if (op.o === 'release') {
+          gpuSurfaces.delete(op.surface)
+          stats.surfaces = gpuSurfaces.size
+        } else if (op.o === 'board') gpu.board(op.board)
+      } catch (e) {
+        if (debug) console.warn('[liquid-glass] WebGPU draw failed', e)
+        giveUp('error')
+      }
+    }
+    for (const bitmap of spent) bitmap.close()
+    spent = []
+    if (m.seq) post({ t: 'ack', seq: m.seq })
+  } else if (m.t === 'controls') controlsInLane(m, post, debug)
+  else if (m.t === 'lose') gpu.lose()
+  else if (m.t === 'init') post({ t: 'ready', renderer: 'webgpu' })
+  else if (m.t === 'shown') {
+    const answer = () => post({ t: 'shown', id: m.id })
+    const frame = (scope as unknown as { requestAnimationFrame?: (f: () => void) => number }).requestAnimationFrame
+    if (frame) frame.call(scope, () => frame.call(scope, answer))
+    else setTimeout(answer)
+  } else if (m.t === 'stats') post({ t: 'stats', id: m.id, stats: { ...stats, ...gpu.stats, webgpu: 1, recovered, gaveUp: +gaveUp } })
 }

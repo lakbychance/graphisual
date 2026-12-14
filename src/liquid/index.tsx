@@ -36,6 +36,8 @@ import { paintBoard, watchBoard } from "./board-backdrop";
 import { KIT } from "./kit";
 import { pagePicture, repicture, watchPage } from "./page-picture";
 import { showWhenReady } from "./ready";
+import { boardData, GRAPH, holeMode } from "./board-data";
+import { onGlassGpuLane, sendBoard } from "@/components/liquid-glass/lane/lane";
 import { LiquidToasts } from "./toasts";
 
 /**
@@ -63,11 +65,40 @@ function useGlassOnPage() {
     const unwatchPage = watchPage();
     setPagePicture(pagePicture);
     // (`true`: the board moves frame after frame, and the glass shows each change on the frame the page does; see `backdropChanged`.)
+    // (Prototype, `?glassrenderer=one`) With the WebGPU lane, what changes in the graph goes to it as data and the page is not pictured again.
+    let holed = holeMode();
+    const toLane = () => {
+      const data = boardData();
+      if (data) sendBoard(data);
+    };
+    const stopGpu = onGlassGpuLane(() => {
+      holed = holeMode();
+      if (holed) toLane();
+      repicture();
+      backdropChanged(true);
+    });
     const stop = watchBoard((where) => {
+      const now = holeMode();
+      if (now !== holed) {
+        holed = now;
+        if (now) toLane();
+        repicture();
+        backdropChanged(true);
+        return;
+      }
+      if (now) {
+        const graph = document.querySelector(GRAPH);
+        const rest = [...where].filter((element) => !graph?.contains(element));
+        toLane();
+        if (rest.length) repicture(rest);
+        backdropChanged(true);
+        return;
+      }
       repicture(where);
       backdropChanged(true);
     });
     return () => {
+      stopGpu();
       stop();
       setPagePicture(null);
       unwatchPage();
@@ -113,6 +144,15 @@ export function LiquidTheme() {
 }
 
 export { KIT };
+
+/**
+ * Shuts the glass's engine down now (its worker with it), for a glass that starts afresh at once
+ * (`restartLiquidGlass` in theme/liquidEntry.ts): call it once the glass has left the page.
+ */
+export function stopGlass() {
+  clearTimeout(shutDown);
+  disposeGlassEngine();
+}
 export { glassShown, warmGlass } from "./ready";
 // (For `theme/liquidEntry.ts`, which puts the theme on the page in one go and imports nothing but this chunk.)
 export { flushSync } from "react-dom";

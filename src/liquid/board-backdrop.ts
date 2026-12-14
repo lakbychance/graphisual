@@ -25,12 +25,15 @@ import { selectAskedEdge, useGraphStore } from "@/store/graphStore";
 import { getControlPoint } from "@/utils/geometry/calc";
 import { resolveNodeRunMark, resolveNodeVisState } from "@/utils/visualization/nodeVisState";
 import { runMarksAt, type Run, type RunMarks } from "@/utils/visualization/runView";
+import { holeHere, setMarksShown } from "./board-data";
 
 /** The graph's element in either renderer (its accessible name). */
 const GRAPH = '[aria-label="Graph canvas"]';
 
 /** A run's marks for the step on screen, as the SVG renderer has them (`useRunMarks`), kept while the step stays. */
 let marked: { run: Run; index: number; turn: boolean; asked: number | null; marks: RunMarks | null } | null = null;
+// (Prototype: the board from data draws no run marks, so pictures keep the graph while they show.)
+setMarksShown(() => marksOnScreen() !== null);
 function marksOnScreen(): RunMarks | null {
   const s = useGraphStore.getState();
   const { run, index } = s.visualization.step;
@@ -90,6 +93,11 @@ export const paintBoard: ElementPainter = (element, ctx, { origin, region, opaci
   const x1 = Math.min(rect.right, r.right);
   const y1 = Math.min(rect.bottom, r.bottom);
   if (x1 <= x0 || y1 <= y0) return true;
+  // (Prototype, WebGPU lane) The graph is left out of the band, and what the page painted under it: the lane draws the board there from data.
+  if (holeHere()) {
+    ctx.clearRect(x0 - origin.left, y0 - origin.top, x1 - x0, y1 - y0);
+    return true;
+  }
 
   const s = useGraphStore.getState();
   const { nodes, edges, stackingOrder } = s.data;

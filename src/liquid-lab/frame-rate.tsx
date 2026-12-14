@@ -24,7 +24,8 @@ const STYLE: CSSProperties = {
   font: "0.75rem/1rem var(--font-mono)",
 };
 
-export function FrameRate() {
+/** `style`: where it sits, over its own (top right). */
+export function FrameRate({ style }: { style?: CSSProperties } = {}) {
   const text = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let raf = 0;
@@ -50,7 +51,7 @@ export function FrameRate() {
       ref={text}
       data-glass-skip=""
       aria-hidden
-      style={STYLE}
+      style={style ? { ...STYLE, ...style } : STYLE}
     >
       …
     </div>
