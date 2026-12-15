@@ -24,6 +24,8 @@
 // the WebGL exit decides when the popup leaves. Items are `role="option"`, `role="menuitem"` or
 // `data-glass-item`, inside `role="listbox"`, `role="menu"` or `data-glass-list`. A press on one
 // lights the surface where it lands; `data-glass-pick` gives that light to any other control inside.
+// (Graphisual fork) `data-glass-row` marks content that is no item (a popover's tab row, its cards):
+// it takes its place in the queue and arrives as an item does, but a press on it lights nothing.
 // One shape, two canvases: the part inside the anchor's box is drawn beneath its label, the rest
 // in the popup's layer (the top layer included). Both draw the same field, so the seam cannot show.
 // `useGlassPopup({ opening: 'morph' })` is the other way out: the control itself becomes the
@@ -125,6 +127,8 @@ const TUNE = GOOEY
  */
 const QUICK_CLOSE_BY = 0.18
 const ITEMS = ':is([role=option],[role=menuitem],[data-glass-item])'
+/** (Graphisual fork) What arrives in the queue as the surface opens: the items, and the rows of content that is no item. */
+const QUEUED = ':is([role=option],[role=menuitem],[data-glass-item],[data-glass-row])'
 /** What lights the surface where it is pressed: the items, and anything marked `data-glass-pick` (a popover's Close). */
 const PICKS = ':is([role=option],[role=menuitem],[data-glass-item],[data-glass-pick])'
 const LIST = ':is([role=listbox],[role=menu],[data-glass-list])'
@@ -205,7 +209,7 @@ ${[...RIDE, '--glass-list-lit', '--glass-in', '--glass-list-out', ...CARRIED].ma
 [data-glass-popup][data-glass-off]{background:rgb(255 255 255 / .86);border:1px solid rgb(0 0 0 / .1);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 :is(.dark,[data-theme=dark]) [data-glass-popup][data-glass-off]{background:rgb(23 23 23 / .86);border-color:rgb(255 255 255 / .14)}
 [data-glass-popup]:not([data-glass-off]) :is([role=listbox],[role=menu],[data-glass-list]){opacity:var(--glass-list-out,var(--glass-out,0))}
-[data-glass-popup]:not([data-glass-off]) :is([role=option],[role=menuitem],[data-glass-item]){--glass-in:clamp(0,calc((var(--glass-items,0) - var(--glass-i,0) * var(--glass-gap)) / var(--glass-fade)),1);opacity:calc(var(--glass-base,1) * var(--glass-in));translate:0 calc((1 - var(--glass-in)) * 6px)}
+[data-glass-popup]:not([data-glass-off]) :is([role=option],[role=menuitem],[data-glass-item],[data-glass-row]){--glass-in:clamp(0,calc((var(--glass-items,0) - var(--glass-i,0) * var(--glass-gap)) / var(--glass-fade)),1);opacity:calc(var(--glass-base,1) * var(--glass-in));translate:0 calc((1 - var(--glass-in)) * 6px)}
 [data-glass-popup] :is([role=option],[role=menuitem],[data-glass-item])[data-disabled]{--glass-base:.4}
 [data-glass-popup][data-glass-arriving] :is([role=listbox],[role=menu],[data-glass-list]){overflow:hidden}
 [data-glass-popup][data-glass-off] :is([role=listbox],[role=menu],[data-glass-list]){transition:opacity .16s ease}
@@ -422,7 +426,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const put = (name: string, value: string) => {
       if (st.getPropertyValue(name) !== value) st.setProperty(name, value)
     }
-    const items = content.querySelectorAll<HTMLElement>(ITEMS)
+    const items = content.querySelectorAll<HTMLElement>(QUEUED)
     const count = items.length
     // The last place in the queue (--glass-i), read once per opening: past it the list is all
     // in, and the value stops changing. Every change of it restyles the whole list.

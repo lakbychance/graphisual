@@ -6,7 +6,7 @@ import {
   PopoverTitle as UIPopoverTitle,
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
-import { use, useState, type ComponentProps, type ReactNode } from "react";
+import { use, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 import { GlassContext, GlassPlaceContext } from "./glass";
@@ -103,6 +103,16 @@ export function useOpenedSide(open: boolean) {
     return () => observer.disconnect();
   };
   return [opened ?? "bottom", watchSide] as const;
+}
+
+/**
+ * One row of a popover's content (its tab row, its cards), for the glass: where the popover grows out
+ * of a toolbar, its rows come in once the glass has opened, one after another (`place`: its turn,
+ * the top row first), as a menu's items do. Nothing in the other themes. Put it on an element with
+ * no transition of its own on opacity or translate.
+ */
+export function glassRow(place: number) {
+  return { "data-glass-row": "", style: { "--glass-i": place } as CSSProperties };
 }
 
 /**

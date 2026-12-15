@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Info, Workflow } from "lucide-react";
 import {
   CardButton, Popover, PopoverContent, PopoverTrigger, Tabs, TabsList, TabsPanel, TabsTab,
-  ToolbarButton, Tooltip, TooltipContent, TooltipTrigger, useOpenedSide,
+  ToolbarButton, Tooltip, TooltipContent, TooltipTrigger, glassRow, useOpenedSide,
 } from "@/components/ui-sdk";
 import { algorithmRegistry, AlgorithmType } from "@/algorithms";
 
@@ -37,6 +37,8 @@ export const AlgorithmPicker = ({ selectedAlgo, onSelect, disabled }: AlgorithmP
 
   /** The side of its button the menu opened on (above on phones, below on desktop), kept while open. */
   const [openedSide, watchOpenedSide] = useOpenedSide(open);
+  /** In glass, the rows come in top first: the tab row first when it is at the top, last when the menu opens upward. */
+  const tabsRow = openedSide === "top" ? 1 : 0;
 
   /** The menu opens on the current algorithm's tab (Traversal when none is chosen). */
   const handleOpenChange = (next: boolean) => {
@@ -108,7 +110,7 @@ export const AlgorithmPicker = ({ selectedAlgo, onSelect, disabled }: AlgorithmP
             so rounding never tips a tall tab over to the other side. */}
         <Tabs ref={watchOpenedSide} value={activeTab} onValueChange={handleTabChange} className="min-h-0 group-data-[side=top]/picker:flex-col-reverse">
           {/* Narrow tab padding: three labels fit one row in the mono-caps themes too. */}
-          <TabsList aria-label="Algorithm category" className="shrink-0 [&>.gs-tab]:px-1.5">
+          <TabsList aria-label="Algorithm category" className="shrink-0 [&>.gs-tab]:px-1.5" {...glassRow(tabsRow)}>
             <TabsTab value={AlgorithmType.TRAVERSAL}>Traversal</TabsTab>
             <TabsTab value={AlgorithmType.PATHFINDING}>Pathfinding</TabsTab>
             <TabsTab value={AlgorithmType.TREE}>Spanning tree</TabsTab>
@@ -116,7 +118,7 @@ export const AlgorithmPicker = ({ selectedAlgo, onSelect, disabled }: AlgorithmP
           {/* The menu fits the selected tab's cards. On short screens (a phone on its side) they scroll
               inside the menu; the negative margin and matching padding keep the cards' shadows inside the
               scroll area. */}
-          <div ref={cardsScrollRef} className="-m-3 min-h-0 overflow-y-auto overscroll-contain p-3">
+          <div ref={cardsScrollRef} className="-m-3 min-h-0 overflow-y-auto overscroll-contain p-3" {...glassRow(1 - tabsRow)}>
             {CATEGORIES.map((category) => (
               <TabsPanel key={category} value={category} className="grid grid-cols-2 gap-3">
                 {cards(category)}
