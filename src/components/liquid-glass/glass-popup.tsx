@@ -146,7 +146,14 @@ const RIDE = ['--glass-ride-x', '--glass-ride-y', '--glass-zoom', '--glass-clip'
 // (`carry`). Not inherited, so a write restyles those children and not the whole of a toolbar
 // beneath. (Not written once on the host and taken by the children with `inherit`: WebKit does not
 // restyle a child that inherits a value the parent does not pass down when only that value changes.)
+// (Graphisual fork) The sag, the throw and the squash now go on each child as its own `translate`
+// and `scale` (`carry`): their three names stay here for the CSS below, at rest, and are cleared
+// from children that still carry them.
 const CARRIED = ['--glass-sway-y', '--glass-sway-sx', '--glass-sway-sy', '--glass-label', '--glass-label-blur', '--glass-lit']
+/** (Graphisual fork) How far (CSS px) the sway must have moved some point of a host's children before it is written again (see `carry`). */
+const SWAY_STEP = 0.05
+/** (Graphisual fork) A host's children that do not sway with it (liquid.css): a popup or a card written inside it. */
+const UNSWAYED = ':is([data-glass-popup],[data-glass-card])'
 /** (Graphisual fork) A control whose surface is open. */
 const OPENED = '[aria-expanded=true]'
 /** The bridge forms fast; once the thread has broken, what is left of the tension lets go at once. */
@@ -386,6 +393,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
   /** (Graphisual fork) Each option's place in the queue (--glass-i), and how far in it was last written to be. */
   let places = new WeakMap<HTMLElement, number>()
   const cameIn = new WeakMap<HTMLElement, string>()
+  /** (Graphisual fork) The options whose fade and rise are written on them, part way in (see `stepItems`). */
+  const midway = new WeakSet<HTMLElement>()
   /** (Graphisual fork) How far each list was last written to show (`--glass-list-out`). */
   const listOut = new WeakMap<HTMLElement, string>()
   const placeOf = (el: HTMLElement) => {
@@ -454,7 +463,22 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         const value = at <= 0 ? '0' : clamp((at - placeOf(el) * TUNE.itemsGap) / fade, 0, 1).toFixed(4)
         if (cameIn.get(el) !== value) {
           cameIn.set(el, value)
+          // (Graphisual fork) On its way in, an option's fade and rise are written on it as the
+          // CSS below works them out from `--glass-in`: a change of `--glass-in` itself, a custom
+          // property, restyled everything inside the option on every frame of it. Out or all in,
+          // `--glass-in` is written (once), and the option's CSS takes over again.
+          const between = value !== '0' && value !== '0.0000' && value !== '1.0000'
+          if (between) {
+            midway.add(el)
+            writeStyle(el.style, 'opacity', `calc(var(--glass-base,1) * ${value})`, true)
+            writeStyle(el.style, 'translate', `0 calc((1 - ${value}) * 6px)`, true)
+            continue
+          }
           writeStyle(el.style, '--glass-in', value)
+          if (midway.delete(el)) {
+            writeStyle(el.style, 'opacity', '', true)
+            writeStyle(el.style, 'translate', '', true)
+          }
         }
       }
       if (at <= 0 || (lastPlace >= 0 && at >= +end.toFixed(3))) put('--glass-items', queue)
@@ -833,12 +857,21 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     return measured
   }
 
+  /** (Graphisual fork) The host's children that carry the sway as a move and a scale of their own (see `carry`). */
+  const swayed = new WeakMap<HTMLElement, { value: string; now: boolean }>()
+  /** (Graphisual fork) The sway last written on them, and as what. */
+  let swayAt = { y: 0, sx: 1, sy: 1 }
+  let swayText = ''
+  /** (Graphisual fork) The sway as last worked out, to the digit (see `carry`). */
+  let swaySeen = '0.00px 1.0000 1.0000'
   /** The content moves with its glass: the control's label and the list take the sag, the throw and the squash. */
   const carry = (s: NonNullable<ReturnType<typeof shape>>) => {
     const set = (el: HTMLElement | null, name: string, value: string, rest: string) => {
       if (!el) return
-      if (value === rest) el.style.removeProperty(name)
-      else if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value)
+      // (Graphisual fork) (Not taken off again on every frame it is at rest.)
+      if (value === rest) {
+        if (el.style.getPropertyValue(name)) el.style.removeProperty(name)
+      } else if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value)
     }
     // (Graphisual fork) On each of the host's children that lie on the glass: `CARRIED`. Held with
     // the frame, as what is written on the host is (`writeStyle`): shown with its glass, not ahead of
@@ -858,9 +891,47 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       }
     }
     const list = listOf()
-    carried('--glass-sway-y', `${s.sway.y.toFixed(2)}px`, '0.00px')
-    carried('--glass-sway-sx', s.sway.sx.toFixed(4), '1.0000')
-    carried('--glass-sway-sy', s.sway.sy.toFixed(4), '1.0000')
+    // (Graphisual fork) The sag, the throw and the squash, written on each child that moves with
+    // them as the very `translate` and `scale` the CSS above works out from them (and nothing
+    // else: a `transform` instead also changed how the glass's own picture of the page stacks the
+    // child): not three values copied onto every child for its CSS to work out, each of which
+    // restyled the child and everything inside it. A popup or a card written inside its anchor
+    // does not sway (liquid.css), and is left alone.
+    // Its long tail (the jolt dying out over seconds) moves them by a fiftieth of a pixel at a
+    // time: they are written again once that would move some point of them by SWAY_STEP, and the
+    // moment the sway is back at rest.
+    const swayY = `${s.sway.y.toFixed(2)}px`
+    const swaySx = s.sway.sx.toFixed(4)
+    const swaySy = s.sway.sy.toFixed(4)
+    const next = swayY === '0.00px' && swaySx === '1.0000' && swaySy === '1.0000' ? '' : `0px ${swayY}|${swaySx} ${swaySy}`
+    // A surface written inside the host is drawn again whenever the sway changes, as it was when the
+    // sway was also written on it (its watcher, in `setPanel`, read that as the surface moving).
+    const swayKey = `${swayY} ${swaySx} ${swaySy}`
+    if (swayKey !== swaySeen) {
+      swaySeen = swayKey
+      if (kids.some((kid) => !kid.hidden && kid.hasAttribute('data-glass-popup'))) queueMicrotask(repaintSoon)
+    }
+    const off = Math.max((Math.abs(s.sway.sx - swayAt.sx) * s.a.width) / 2, Math.abs(s.sway.y - swayAt.y) + (Math.abs(s.sway.sy - swayAt.sy) * s.a.height) / 2)
+    if (!next || off >= SWAY_STEP) {
+      swayAt = { ...s.sway }
+      swayText = next
+    }
+    const sway = swayText
+    for (const kid of kids) {
+      if (kid.matches(UNSWAYED)) continue
+      const want = kid.hidden ? '' : sway
+      // (What was last asked of it, and whether it went on the page at once: the page gives the
+      // values back in its own words, so it is not compared with that.)
+      const last = swayed.get(kid)
+      if (!want && !last) continue
+      const now = placed.includes(kid)
+      if (last?.value === want && (!now || last.now)) continue
+      const [move = '', size = ''] = want.split('|')
+      writeStyle(kid.style, 'translate', move, false, now)
+      writeStyle(kid.style, 'scale', size, false, now)
+      if (want) swayed.set(kid, { value: want, now })
+      else swayed.delete(kid)
+    }
     if (grows) {
       // The control's label goes as the glass leaves it, and is back as the glass lands on it.
       const away = s.grow ? smooth(MENU.labelFrom, Math.max(MENU.labelTo, MENU.labelFrom + 0.01), s.t) : 0
@@ -1594,6 +1665,16 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       // and it leaves the page (it stayed there, its words over the page, for as long as it is held: `glass-hold`).
       if (content) orphaned()
       for (const name of CARRIED) for (const kid of el.children) if (kid instanceof HTMLElement) writeStyle(kid.style, name, '') // (Graphisual fork)
+      // (Graphisual fork) And the sway, on the children it was written on.
+      for (const kid of el.children) {
+        if (!(kid instanceof HTMLElement) || !swayed.has(kid)) continue
+        swayed.delete(kid)
+        writeStyle(kid.style, 'translate', '')
+        writeStyle(kid.style, 'scale', '')
+      }
+      swayAt = { y: 0, sx: 1, sy: 1 }
+      swayText = ''
+      swaySeen = '0.00px 1.0000 1.0000'
       delete el.dataset.glassAnchor
       delete el.dataset.glassMorphing
       setLabel('')
