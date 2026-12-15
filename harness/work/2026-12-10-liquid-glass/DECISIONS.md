@@ -98,3 +98,5 @@ Entry format (one line): `- <date> · <short title>: <status>. <question, answer
 - 2026-12-14 · After new-graphics only: study, then build, letting new graphics move the glass and know where it sits, before smoother drags (overlap folded in) (answered)
 - 2026-12-14 · A saved Liquid on a device that can't draw it is changed to System for good; a device that once drew Liquid and later can't shows it about a quarter second first; the first visit after the update checks for about 0.15 s; the existing one fresh restart after a graphics failure stays (assumed)
 - 2026-12-15 · Glass work order: first make the riding words, buttons and rows move the cheap way (same look), then positions measured only on layout change, then the worker owns the glass motion (answered)
+- 2026-12-15 · Tab rows in Liquid's Generate menu (Layout: Circular/Random/Grid, and the same kind of row) space their tabs evenly across the row instead of hugging the labels (answered, from the owner's iPhone screenshot)
+- 2026-12-15 · Toggling Weighted/Directed in Generate's Custom tab must not flicker the zoom and edit bars behind the menu (owner bug report)
