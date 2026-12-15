@@ -58,6 +58,7 @@ export const CustomGeneratorForm = ({ onGenerate }: CustomGeneratorFormProps) =>
             value={form.layout}
             onValueChange={(value) => value && set("layout", value as LayoutType)}
             className="w-full"
+            data-glass-even=""
           >
             <SegmentedControlItem value="circular">Circular</SegmentedControlItem>
             <SegmentedControlItem value="random">Random</SegmentedControlItem>

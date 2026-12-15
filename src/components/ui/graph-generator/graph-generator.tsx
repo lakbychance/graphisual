@@ -60,7 +60,7 @@ export const GraphGenerator = ({ disabled }: GraphGeneratorProps) => {
             and screen readers. */}
         <Tabs ref={watchOpenedSide} defaultValue="templates" className="gap-0 min-h-0 group-data-[side=top]/generator:flex-col-reverse">
           <div className="p-2" {...glassRow(tabsRow)}>
-            <TabsList aria-label="Generator mode">
+            <TabsList aria-label="Generator mode" data-glass-even="">
               <TabsTab value="templates">Templates</TabsTab>
               <TabsTab value="custom">Custom</TabsTab>
             </TabsList>
