@@ -5,9 +5,9 @@ roll older log rows into the "Earlier" line.
 
 - **Goal:** An experimental "Liquid" theme with the real Liquid Glass feel (the glass kit's lens that bends what is behind it, swelling and spring motion), folded into our theming engine if possible, "while ensuring neither the app behaviour breaks nor the Liquid Glass fidelity".
 - **Size:** large. Started 2026-12-10 from origin/main @ 272af24 on branch `work/liquid-glass`.
-- **Current task:** Lighter presses and menus, page side (three fixes: pressed buttons repaint only when the board changes; riding writes invalidate fewer elements; press starts without a layout read). Built in scratch proto-press. Drawing-data step dropped. Phase 2 checkpoint still open (field tint and menu row size unanswered).
+- **Current task:** Lighter presses and menus, page side (three fixes: pressed buttons repaint only when the board changes; riding writes invalidate fewer elements; press starts without a layout read), built as an uncommitted diff in the worktree. 2026-12-16 the computer restarted and wiped the OS temp scratch: the held slice C (proto-motion ac8a1ea), the dropped drawing-data step (proto-packets 4ee3af4) and all study/re-measure evidence are gone (their findings are in the log rows). Phase 2 checkpoint still open (field tint and menu row size unanswered).
 - **Criteria:** in PLAN.md, under the task.
-- **Next step:** press fixes build, inspection, merge; then tell the owner what the new graphics run and the numbers; then Smoother drags; then Phones and landing pages; end of job: promote decisions to STANDING.md, full smoke, PR. Server to stop at the end: b7s2zkb3y (53494). Work in scratch copies outside Documents while the Documents folder hangs.
+- **Next step:** press fixes build, inspection, commit; then tell the owner what the new graphics run and the numbers; then Smoother drags; then Phones and landing pages; end of job: promote decisions to STANDING.md, full smoke, PR. Server to stop at the end: the job dev server (harness/verify/serve.sh, restarted after the reboot).
 - **Pull request:** none yet.
 - **Decisions:** all in DECISIONS.md, the one list (pending entries there are the open owner
   questions); this card keeps no copy.
