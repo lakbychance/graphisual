@@ -36,6 +36,23 @@ type Surface = {
   ctx: CanvasRenderingContext2D
   /** The kit's canvas: its box on its host (CSS px, from the host's padding box) and its size in px. */
   box: { left: number; top: number; width: number; height: number } | null
+  /**
+   * (Graphisual fork) The box as the kit gave it (`box` is it as placed: from the host's bottom edge
+   * when `fromBottom`). A host that stands on its bottom edge (a popup that opened upward, `data-side`
+   * top) and changes height keeps that edge where it is and moves its top: its canvas is pinned to the
+   * bottom edge, so the glass already drawn stays where it was until the worker's new drawing reaches
+   * the screen, as it does when the host grows or shrinks downward from a top edge that stays put.
+   */
+  given: { left: number; top: number; width: number; height: number } | null
+  /** Whether it is pinned to its host's bottom edge, and the host's height (padding box) when the kit gave its box. */
+  fromBottom: boolean
+  hostH: number
+  /**
+   * (Graphisual fork) How far (CSS px) its host may grow while open: a canvas made bigger shows its
+   * last picture stretched to the new size until the worker's next one reaches the screen, so one
+   * that grows makes room for that at once.
+   */
+  room: number
   devW: number
   devH: number
   /** The point of the host the canvas's middle is pinned to, its size in px, and where the kit's canvas lay in it when last drawn. */
@@ -56,6 +73,7 @@ type Surface = {
   /** What the page was last told of it. */
   left: string
   top: string
+  bottom: string
   stale: boolean
 }
 
@@ -84,8 +102,17 @@ const MUTE = 600
  * would take its place.
  */
 
+/**
+ * (Graphisual fork) A glass that changes size while it rests (a menu that grows a row as a box is
+ * ticked), held until its glass of the new size is drawn (`holdGlassFrame`). `apply`: the page is
+ * made to show what it showed before, for as long as it waits; `release`: it shows what it now is,
+ * on the frame its new glass shows; `shown`: the new glass is on the screen; `grows`: the glass grows
+ * (else it shrinks).
+ */
+export type GlassSizeHold = { apply: () => void; release: () => void; shown: () => void; grows: boolean }
+type Lane = GlassLane & { end: () => void; shown: (done: () => void) => void; hold: (canvas: HTMLCanvasElement, h: GlassSizeHold) => boolean }
 /** The lane, started when first asked for; null: no worker can draw here (or its drawing was lost on this load). */
-let lane: (GlassLane & { end: () => void; shown: (done: () => void) => void }) | null | undefined
+let lane: Lane | null | undefined
 let numbered = 0
 
 /** The address as it was when this file was first run (an app may have rewritten it since). */
@@ -130,6 +157,23 @@ export function glassLane(): GlassLane | null {
     early()?.terminate()
   }
   return lane
+}
+/**
+ * (Graphisual fork) Called while the engine works a frame out, before the glass on `canvas` is drawn
+ * in it: that frame of every glass is drawn ahead and shown only once all of it is drawn, on one
+ * frame of the page together with what the page then shows (`h`). Until then the page and its glass
+ * show the last frame. False where there is no lane (nothing is held).
+ *
+ * The page shows a change in the same frame as its script makes it; the worker's drawing reaches the
+ * screen when it is done, a frame or more later where the worker lags (an iPhone), or ahead of the
+ * page's own frame where the page is slow. So the frame's glass is drawn off the screen, and once
+ * the worker says it is drawn, the page, on its next frame, shows the change and has the drawing put
+ * on the canvases (where the glass grows: from that frame's own script, so it shows no later
+ * than the page, the surface cut to its old size meanwhile; where it shrinks: on the page's next
+ * frame, so it shows no sooner, the old glass cut to the new size meanwhile).
+ */
+export function holdGlassFrame(canvas: HTMLCanvasElement, h: GlassSizeHold) {
+  return !!lane && lane.hold(canvas, h)
 }
 /**
  * Tells `done` once the glass drawn so far is on the screen. A worker's canvas reaches the screen
@@ -213,7 +257,7 @@ function early(): Worker | null {
   return null
 }
 
-function start(): GlassLane & { end: () => void; shown: (done: () => void) => void } {
+function start(): Lane {
   const debug = asked('glassdebug') !== null
   const worker = early() ?? new Worker(new URL('./glass.worker.ts', import.meta.url), { type: 'module' })
   const send = (message: ToLane, transfer: Transferable[] = []) => worker.postMessage(message, transfer)
@@ -237,7 +281,10 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
   let dones: (() => void)[] = []
   let inFrame = false
   /** The frame the worker has yet to draw: what it wrote on the page, held until then. */
-  let pending: { seq: number; held: Held; dones: (() => void)[]; at: number } | null = null
+  let pending: { seq: number; held: Held; dones: (() => void)[]; at: number; hold: { sizes: GlassSizeHold[]; surfaces: number[] } | null } | null = null
+  /** (Graphisual fork) The glasses whose size this frame holds (`holdGlassFrame`), and the frame drawn and waiting for the page's next one. */
+  let holds: GlassSizeHold[] = []
+  let switching = false
   let seq = 0
   const counts = { frames: 0, waited: 0, late: 0, applied: 0 }
   // (`?glassdebug=stamp`, for the tests: the worker stamps each canvas's corner with the number of the
@@ -253,10 +300,19 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
     document.body.appendChild(tag)
   }
   /** (`drawn: false`: the frame was never drawn, and nobody is told that it was.) */
-  const settle = (drawn = true) => {
+  const settle = (drawn = true, switched = false) => {
     const p = pending
     if (!p) return
     pending = null
+    // (Graphisual fork) A frame drawn ahead: the page shows the change, its drawing goes on the
+    // canvases (`switched`: in the page's frame that shows the change, from `switchSoon`; else now).
+    if (p.hold) {
+      const { sizes, surfaces } = p.hold
+      for (const h of sizes) h.release()
+      present(surfaces, switched && !sizes.some((h) => h.grows), () => {
+        for (const h of sizes) h.shown()
+      })
+    }
     applyHeld(p.held)
     counts.applied = p.seq
     if (tag) tag.style.background = `rgb(${p.seq & 255} ${(p.seq >> 8) & 255} 7)`
@@ -278,6 +334,35 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
     send({ t: 'frame', seq: 0, ops })
     ops = []
   }
+  /**
+   * (Graphisual fork) The frames drawn ahead on these canvases go on them: now (`late` false), or on
+   * the page's next frame (`late`), once the page's frame that shows the change has been made: a
+   * worker's drawing can reach the screen before a page's frame made just before it, never after
+   * the page's next one has begun. `shown`: once it is on the screen.
+   */
+  const present = (surfaces: number[], late: boolean, shown?: () => void) => {
+    if (ended || !surfaces.length) return shown?.()
+    const go = () => {
+      if (ended) return shown?.()
+      send({ t: 'present', surfaces })
+      if (shown) self.shown(shown)
+    }
+    if (!late) return go()
+    requestAnimationFrame(go)
+  }
+  /**
+   * (Graphisual fork) The worker has drawn a frame that waits for the page (`holdGlassFrame`): on the
+   * page's next frame, the page shows the change and the drawing goes on the canvases. (Where the
+   * glass grows its drawing goes from that frame's own script, where it shrinks a frame after.)
+   */
+  const switchSoon = () => {
+    if (switching) return
+    switching = true
+    requestAnimationFrame(() => {
+      switching = false
+      if (pending?.hold && !ended) settle(true, true)
+    })
+  }
 
   // ── A canvas in the lane ──────────────────────────────────────────────────────────────────
   /** Device px per CSS px of the kit's canvases (the engine's own: 2 at most). */
@@ -294,9 +379,13 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
     const zoom = `${1 / k}`
     if (zoom !== s.zoom) writeStyle(s.style, 'zoom', (s.zoom = zoom), true)
     const left = `${+(s.box.left * k - s.at.x).toFixed(4)}px`
-    const top = `${+(s.box.top * k - s.at.y).toFixed(4)}px`
+    const y = +(s.box.top * k - s.at.y).toFixed(4)
+    // (Graphisual fork) From the host's bottom edge: its corner's distance from it, less its own height.
+    const top = s.fromBottom ? 'auto' : `${y}px`
+    const bottom = s.fromBottom ? `${+(-y - s.bufH).toFixed(4)}px` : ''
     if (left !== s.left) writeStyle(s.style, 'left', (s.left = left), true)
     if (top !== s.top) writeStyle(s.style, 'top', (s.top = top), true)
+    if (bottom !== s.bottom) writeStyle(s.style, 'bottom', (s.bottom = bottom), true)
     // The kit's `scale`, about the kit's origin, which it gives from its own canvas's corner.
     if (s.scale !== s.scaled) writeStyle(s.style, 'scale', (s.scaled = s.scale), true)
     const [ox, oy = ox] = s.origin.split(' ').map((v) => parseFloat(v) || 0)
@@ -349,7 +438,14 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
    * shows the old one's worth of them).
    */
   const place = (s: Surface) => {
-    const box = s.box!
+    // (Graphisual fork) A host standing on its bottom edge: the box from that edge (see `given`).
+    const fromBottom = s.hostH > 0
+    if (fromBottom !== s.fromBottom) {
+      s.fromBottom = fromBottom
+      s.anchor = null
+    }
+    const given = s.given!
+    const box = (s.box = fromBottom ? { ...given, top: given.top - s.hostH } : given)
     const k = density()
     // (A whole number of CSS px from the kit's canvas's own corner: the browser lays a box out on whole
     // px, and the kit's canvas, as the kit places it, lies on them.)
@@ -367,7 +463,8 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
     const whole = 2 * Math.ceil(k)
     const fit = (need: number, has: number) => (need <= has ? has : whole * Math.ceil((need * 1.25 + 16) / whole))
     const w = fit(needW, s.bufW)
-    const h = fit(needH, s.bufH)
+    // (Graphisual fork) And `room` more on the side it grows to (see `room`): the canvas keeps its middle, so twice that.
+    const h = needH <= s.bufH ? s.bufH : fit(needH + 2 * Math.ceil(s.room * k), s.bufH)
     let wipe = false
     if (w !== s.bufW || h !== s.bufH) {
       s.bufW = w
@@ -397,6 +494,10 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
       style,
       ctx: null as unknown as CanvasRenderingContext2D,
       box: null,
+      given: null,
+      fromBottom: false,
+      hostH: 0,
+      room: 0,
       devW: 0,
       devH: 0,
       anchor: null,
@@ -412,6 +513,7 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
       pivot: '',
       left: '',
       top: '',
+      bottom: '',
       stale: false,
     }
     // All a view asks of its context is to empty its canvas (when it is taken away, or has nothing
@@ -485,6 +587,11 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
     // (Canvases of the page's thread that are no part of the page: each picture painted on one is handed to the worker whole.)
     canvas: () => new OffscreenCanvas(300, 150) as unknown as HTMLCanvasElement,
     begin: () => {
+      // (Graphisual fork) A frame drawn ahead is shown on the page's next frame (`switchSoon`): this one waits for it.
+      if (pending && switching) {
+        counts.waited++
+        return false
+      }
       if (pending) {
         // The worker has yet to draw the last frame: this one waits (it is worked out when that
         // one shows). A worker that does not answer is not waited for long.
@@ -507,6 +614,7 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
         settle()
       }
       inFrame = true
+      holds = []
       beginHold()
       return true
     },
@@ -515,17 +623,34 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
       inFrame = false
       const draws = ops.some((op) => op.o === 'draw')
       const held = endHold(draws)
+      // (Graphisual fork) A glass's size held (`holdGlassFrame`): every glass of this frame is drawn
+      // ahead, so that all of it shows with what the page shows of it.
+      const sizes = draws ? holds : []
+      holds = []
       if (!draws) return ops.length ? flush() : undefined
       counts.frames++
-      pending = { seq: ++seq, held, dones, at: performance.now() }
+      const surfaces: number[] = []
+      if (sizes.length)
+        for (const op of ops)
+          if (op.o === 'draw') {
+            op.hold = true
+            surfaces.push(op.surface)
+          }
+      pending = { seq: ++seq, held, dones, at: performance.now(), hold: sizes.length ? { sizes, surfaces } : null }
       send({ t: 'frame', seq, ops }, handed)
       ops = []
       handed = []
       dones = []
+      // Until it is drawn, the page shows what it showed (written now, outside the frame's hold: on the page at once).
+      for (const h of sizes) h.apply()
     },
     box: (v, m) => {
       const s = surfaces.get(v.canvas)
-      if (s) s.box = { left: m.left, top: m.top, width: m.width, height: m.height }
+      if (!s) return
+      s.given = { left: m.left, top: m.top, width: m.width, height: m.height }
+      // (Graphisual fork) Its host's height, measured with the box, where the host stands on its bottom edge (see `given`).
+      s.hostH = m.fromBottom ?? 0
+      s.room = m.room ?? 0
     },
     size: (v, devW, devH) => {
       const s = surfaces.get(v.canvas)
@@ -536,7 +661,7 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
     },
     draw: (v, packet, drawn) => {
       const s = surfaces.get(v.canvas)
-      if (!s || !s.box) return null
+      if (!s || !s.given) return null
       const wipe = place(s)
       // The uniforms' names and sizes go only when they change; their values as one block of numbers.
       const { names, sizes } = packet
@@ -623,7 +748,10 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
       able = true
       // (An answer comes between two showings of the page, never between a frame's script and its
       // showing: what goes on the page here is read by all of the next frame's script before it shows.)
-      if (pending?.seq === m.seq) settle()
+      if (pending?.seq === m.seq) {
+        if (pending.hold) switchSoon()
+        else settle()
+      }
     } else if (m.t === 'failed') {
       // (No WebGPU in this worker, or no adapter or device: Liquid cannot draw here.)
       if (debug) console.warn('[liquid-glass] WebGPU unavailable', m.why)
@@ -696,6 +824,11 @@ function start(): GlassLane & { end: () => void; shown: (done: () => void) => vo
       return { send: (message: ToLane, transfer?: Transferable[]) => void (ended || send(message, transfer)), leave: () => void guests.delete(guest) }
     },
     end,
+    hold: (canvas: HTMLCanvasElement, h: GlassSizeHold) => {
+      if (!inFrame || ended || !surfaces.has(canvas)) return false
+      holds.push(h)
+      return true
+    },
     shown: (done: () => void) => {
       if (ended) return done()
       const id = ++numbered

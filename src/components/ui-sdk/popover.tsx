@@ -41,7 +41,7 @@ function standOnBottomEdge(el: HTMLElement | null) {
     lastHeight = height;
     lastBottom = top + height;
   };
-  const observer = new ResizeObserver(() => {
+  const stand = () => {
     let top = parseFloat(el.style.top);
     const height = el.offsetHeight;
     // Still where it was before its height changed (ui-sdk has not re-placed it yet): keep the bottom edge put.
@@ -51,6 +51,13 @@ function standOnBottomEdge(el: HTMLElement | null) {
       el.style.top = `${top}px`;
     }
     remember(top, height);
+  };
+  const observer = new ResizeObserver(stand);
+  // Its content changed (a row came or went): it stands on its bottom edge from that moment, before
+  // anything reads the page for the next frame (the glass measures its surface at the start of the
+  // frame, ahead of the resize observer, and drew it a frame where it is not).
+  const content = new MutationObserver(() => {
+    if (lastHeight > 0 && el.getAttribute("data-side") === "top") stand();
   });
   // Only when it was really moved: its style is also written for other reasons (glass writes its
   // motion there on every frame, ui-sdk writes the same place again), and measuring its height
@@ -69,9 +76,11 @@ function standOnBottomEdge(el: HTMLElement | null) {
   });
   observer.observe(el);
   moved.observe(el, { attributeFilter: ["style"] });
+  content.observe(el, { childList: true, subtree: true });
   return () => {
     observer.disconnect();
     moved.disconnect();
+    content.disconnect();
   };
 }
 

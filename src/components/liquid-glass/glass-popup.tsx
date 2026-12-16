@@ -72,6 +72,8 @@
 import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 
 import { onAnchoredPixels } from './anchored-pixels'
+import { holdGlassFrame } from './lane/lane' // (Graphisual fork)
+import { watchSizeHold } from './lane/size-hold' // (Graphisual fork)
 import { drawAround, drawDom } from './dom-snapshot'
 import { readStyle, writeStyle } from './lane/hold'
 import { tallyUp } from './lane/tally'
@@ -152,6 +154,8 @@ const RIDE = ['--glass-ride-x', '--glass-ride-y', '--glass-zoom', '--glass-clip'
 const CARRIED = ['--glass-sway-y', '--glass-sway-sx', '--glass-sway-sy', '--glass-label', '--glass-label-blur', '--glass-lit']
 /** (Graphisual fork) How far (CSS px) the sway must have moved some point of a host's children before it is written again (see `carry`). */
 const SWAY_STEP = 0.05
+/** (Graphisual fork) How far (CSS px) a surface may grow while open (a row ticked in, a fuller tab) on the canvas it has (`room` in engine.ts). */
+const ROOM = 120
 /** (Graphisual fork) A host's children that do not sway with it (liquid.css): a popup or a card written inside it. */
 const UNSWAYED = ':is([data-glass-popup],[data-glass-card])'
 /** (Graphisual fork) A control whose surface is open. */
@@ -211,8 +215,13 @@ function fitIn(g: { hx: number; hy: number; r: number }, ox: number, oy: number,
 
 const CSS = `
 ${TEMPO_CSS}
-${[...RIDE, '--glass-list-lit', '--glass-in', '--glass-list-out', ...CARRIED].map((name) => `@property ${name}{syntax:'*';inherits:false}`).join('\n')}
+${[...RIDE, '--glass-list-lit', '--glass-in', '--glass-list-out', ...CARRIED, '--glass-cut'].map((name) => `@property ${name}{syntax:'*';inherits:false}`).join('\n')}
 [data-glass-popup]{isolation:isolate;overflow:visible!important;background:transparent}
+/* (Graphisual fork) A surface that changes size while open is cut to the size the page shows (lane/size-hold.ts). */
+[data-glass-popup]:not([data-glass-off]){clip-path:var(--glass-cut,none)}
+/* (Graphisual fork) And where its old glass, bigger, is cut to its new size until the new glass shows, the rim the cut took off is drawn on the cut edge (--glass-cut-rim: its sides). */
+[data-glass-popup]:not([data-glass-off])::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;border-color:rgb(0 0 0 / .1);border-style:var(--glass-cut-rim-on,none);border-width:var(--glass-cut-rim,0)}
+[data-glass-popup][data-glass-tone=dark]:not([data-glass-off])::after{border-color:rgb(255 255 255 / .25)}
 [data-glass-popup][data-glass-off]{background:rgb(255 255 255 / .86);border:1px solid rgb(0 0 0 / .1);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 :is(.dark,[data-theme=dark]) [data-glass-popup][data-glass-off]{background:rgb(23 23 23 / .86);border-color:rgb(255 255 255 / .14)}
 [data-glass-popup]:not([data-glass-off]) :is([role=listbox],[role=menu],[data-glass-list]){opacity:var(--glass-list-out,var(--glass-out,0))}
@@ -830,7 +839,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
           }
         : undefined
     // Borders, read here with the rest: after this, a frame only writes.
-    const edge = { hostLeft: host.clientLeft, hostTop: host.clientTop, left: content?.clientLeft ?? 0, top: content?.clientTop ?? 0 }
+    // (Graphisual fork) And the surface's height, for a surface standing on its bottom edge (`fromBottom` in engine.ts).
+    const edge = { hostLeft: host.clientLeft, hostTop: host.clientTop, left: content?.clientLeft ?? 0, top: content?.clientTop ?? 0, height: content?.getAttribute('data-side') === 'top' ? content.clientHeight : undefined }
     // Once the surface's canvas has drawn, it carries the whole body: the control's own canvas rests.
     const onPanel = !!morph && panelDrawn && (t >= 0.004 || isOpen())
     // Where the two canvases meet: the control's box, on whole device pixels. One draws inside
@@ -1758,6 +1768,10 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
           return null
         }
         const { a, c } = s
+        // (Graphisual fork) A surface that changed size while it rests: this frame of its glass is drawn
+        // ahead, and the page shows the surface as it was until it shows (lane/size-hold.ts).
+        const sized = sizeHold.measured(c.width, c.height)
+        if (sized && !holdGlassFrame(canvas, sized)) sizeHold.notHeld()
         const L = Math.floor(Math.min(a.left, c.left) - PAD)
         // A morphing surface is carried MORPH.drop px off its place on the way out: its canvas leaves room for that.
         const carried = morphs ? way * MORPH.drop : 0
@@ -1807,8 +1821,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         // While the two canvases draw one shape, this one takes the control's light of a press
         // (LIGHT) rather than none of its own: lit on one side of the seam only, the control's box showed as a lighter square.
         const lightOf = !s.parted && !s.morph && triggerView ? triggerView : undefined
-        if (s.grow) return { ...lensFor(box, s, page, dirty, s.card), ...single(s, box), reflection: s.parted ? undefined : mirrorOf(box, a.height), lightOf, left: L - c.left - s.edge.left, top: T - c.top - s.edge.top }
-        return { ...lensFor(box, s, page, dirty, s.parted ? 1 : s.morph ? s.card : 0), ...alone, lightOf, left: L - c.left - s.edge.left, top: T - c.top - s.edge.top }
+        if (s.grow) return { ...lensFor(box, s, page, dirty, s.card), ...single(s, box), reflection: s.parted ? undefined : mirrorOf(box, a.height), lightOf, left: L - c.left - s.edge.left, top: T - c.top - s.edge.top, fromBottom: s.edge.height, room: ROOM }
+        return { ...lensFor(box, s, page, dirty, s.parted ? 1 : s.morph ? s.card : 0), ...alone, lightOf, left: L - c.left - s.edge.left, top: T - c.top - s.edge.top, fromBottom: s.edge.height, room: ROOM }
       },
       drawn: () => {
         if (panelDrawn) return
@@ -1820,6 +1834,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       },
     }
     panelView = view
+    // (Graphisual fork) What lies on the glass waits for it when the surface changes size while open.
+    const sizeHold = watchSizeHold(el, listOf, () => isOpen() && Math.abs(open.x - 1) < 1e-3, dirty)
     // A choice in the list lights the surface where it lands, around the choice alone.
     const chosen = (item: Element | null | undefined): item is Element => !!item && !item.matches("[data-disabled], [aria-disabled='true']")
     const onPick = (ev: PointerEvent) => {
@@ -1839,7 +1855,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     el.addEventListener('keydown', onKey)
     // The list's reveal and its ride are written to this element's own style on every frame:
     // a change of nothing else there is no reason to read colours and sizes again.
-    const own = /--glass-(?:items|out|gap|fade|ride-x|ride-y|zoom|clip|soft)\s*:[^;]*;?\s*/g
+    // (Graphisual fork) And its cut while it changes size (`--glass-cut`, lane/size-hold.ts).
+    const own = /--glass-(?:items|out|gap|fade|ride-x|ride-y|zoom|clip|soft|cut|cut-rim|cut-rim-on)\s*:[^;]*;?\s*/g
     const mo = new MutationObserver((records) => {
       const now = (el.getAttribute('style') ?? '').replace(own, '')
       if (records.every((r) => r.attributeName === 'style')) {
@@ -1876,6 +1893,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       mo.disconnect()
       ro.disconnect()
       unpixel()
+      sizeHold.undo()
       io.disconnect()
       delete el.dataset.glassTone
       panelView = null

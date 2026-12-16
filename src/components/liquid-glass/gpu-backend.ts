@@ -61,10 +61,20 @@ type Source = ImageBitmap | OffscreenCanvas
 /** Why the glass cannot draw here (WebGPU missing, hidden from an address that is not secure, no adapter or device, its drawing not built), or gave up (lost twice, failing). */
 export type GpuReason = 'no-webgpu' | 'insecure' | 'no-adapter' | 'no-device' | 'shader' | 'lost' | 'error'
 
-export type GpuTarget = { ctx: Any; x: number; y: number }
+/**
+ * Where a frame is drawn: its canvas, at x, y. (Graphisual fork) `into`: a picture of the canvas's
+ * size kept off the screen (`held`), shown on the canvas later (`present`), in place of the canvas itself.
+ */
+export type GpuTarget = { ctx: Any; x: number; y: number; into?: Any }
 export type GpuBackend = {
   draw: (packet: Packet<Source>, target: GpuTarget) => void
   clear: (ctx: Any) => void
+  /**
+   * (Graphisual fork) A picture of a canvas's size kept off the screen, for a frame that is drawn
+   * now and shown later (lane/glass.worker.ts: `hold`), and showing it on its canvas (it is then let go of).
+   */
+  held: (w: number, h: number) => Any
+  present: (ctx: Any, tex: Any) => void
   surface: (canvas: OffscreenCanvas) => Any
   drop: (view: number) => void
   forget: (id: number) => void
@@ -235,7 +245,8 @@ async function build(device: Any, gpu: Any, onLost: (why: string) => void, onErr
     format,
     surface: (canvas) => {
       const ctx = canvas.getContext('webgpu') as Any
-      ctx?.configure({ device, format, alphaMode: 'premultiplied' })
+      // (Graphisual fork) It also takes a frame drawn ahead (`present`).
+      ctx?.configure({ device, format, alphaMode: 'premultiplied', usage: USAGE.RENDER_ATTACHMENT | USAGE.COPY_DST })
       return ctx
     },
     clear: (ctx) => {
@@ -313,7 +324,7 @@ async function build(device: Any, gpu: Any, onLost: (why: string) => void, onErr
       // The glass's corner on its canvas; the shader's y runs up from its bottom edge, as on its own WebGL canvas.
       set('uOrg', [target.x, target.y + devH, 1, -1])
       device.queue.writeBuffer(ubufs[1], 0, block)
-      const canvasTex = target.ctx.getCurrentTexture()
+      const canvasTex = target.into ?? target.ctx.getCurrentTexture()
       const W = canvasTex.width
       const H = canvasTex.height
       const pass = enc.beginRenderPass({ colorAttachments: [{ view: canvasTex.createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }] })
@@ -331,6 +342,13 @@ async function build(device: Any, gpu: Any, onLost: (why: string) => void, onErr
       pass.end()
       device.queue.submit([enc.finish()])
       stats.draws++
+    },
+    held: (w, h) => device.createTexture({ size: [w, h], format, usage: USAGE.RENDER_ATTACHMENT | USAGE.COPY_SRC }),
+    present: (ctx, tex) => {
+      const enc = device.createCommandEncoder()
+      enc.copyTextureToTexture({ texture: tex }, { texture: ctx.getCurrentTexture() }, [tex.width, tex.height])
+      device.queue.submit([enc.finish()])
+      tex.destroy()
     },
     drop: (view) => {
       const h = views.get(view)

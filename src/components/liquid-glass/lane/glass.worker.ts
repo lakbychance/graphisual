@@ -24,7 +24,9 @@ let spent: ImageBitmap[] = []
 
 /** The uniforms each glass last named, and their sizes: they seldom change, and are sent only when they do. */
 const named = new Map<number, { names: string[]; sizes: number[] }>()
-const gpuSurfaces = new Map<number, { canvas: OffscreenCanvas; ctx: unknown }>()
+/** (Graphisual fork) `held`: a frame drawn ahead, to go on the canvas on `present`; `shown`: the canvas has shown a frame. */
+const gpuSurfaces = new Map<number, { canvas: OffscreenCanvas; ctx: unknown; held?: HeldFrame; shown?: boolean }>()
+type HeldFrame = { width: number; height: number; destroy: () => void }
 function draw(op: Extract<Op, { o: 'draw' }>) {
   const s = gpuSurfaces.get(op.surface)
   if (!s?.ctx || !gpu) return
@@ -35,14 +37,29 @@ function draw(op: Extract<Op, { o: 'draw' }>) {
     op.packet.names = last.names
     op.packet.sizes = last.sizes
   }
-  if (s.canvas.width !== op.bufW || s.canvas.height !== op.bufH) {
-    s.canvas.width = op.bufW
-    s.canvas.height = op.bufH
+  // (Graphisual fork) A frame to be shown later (`hold`) is drawn off the screen, at the canvas's size
+  // to come: the canvas keeps its last frame, at its own size, until `present`. A canvas that has
+  // yet to show anything has no box on the page until then (the page gives it one with the frame's
+  // other writes): it is drawn now, so that the page knows its size by then (it learns a canvas's
+  // new size a moment after the canvas shows it).
+  let into: HeldFrame | undefined
+  if (op.hold && s.shown) {
+    const held = s.held
+    if (held && (held.width !== op.bufW || held.height !== op.bufH)) held.destroy()
+    into = s.held = held && held.width === op.bufW && held.height === op.bufH ? held : gpu.held(op.bufW, op.bufH)
+  } else {
+    s.held?.destroy()
+    s.held = undefined
+    s.shown = true
+    if (s.canvas.width !== op.bufW || s.canvas.height !== op.bufH) {
+      s.canvas.width = op.bufW
+      s.canvas.height = op.bufH
+    }
   }
   // Bitmaps go straight to the GPU (flipped and premultiplied as asked: WebGPU's upload does both), let go of once drawn.
   for (const b of [op.packet.shared?.source, op.packet.back, op.packet.front, op.packet.around]) if (b) spent.push(b)
   // (The whole glass is drawn: a WebGPU canvas keeps nothing of its last frame to draw a part over.)
-  gpu.draw({ ...op.packet, only: null }, { ctx: s.ctx, x: op.x, y: op.y })
+  gpu.draw({ ...op.packet, only: null }, { ctx: s.ctx, x: op.x, y: op.y, into })
   stats.draws++
   stats.uploads = gpu.stats.uploads
 }
@@ -173,6 +190,7 @@ function handle(m: ToLane) {
           named.delete(op.view)
         } else if (op.o === 'forget') gpu.forget(op.id)
         else if (op.o === 'release') {
+          gpuSurfaces.get(op.surface)?.held?.destroy()
           gpuSurfaces.delete(op.surface)
           stats.surfaces = gpuSurfaces.size
         } else if (op.o === 'board') gpu.board(op.board)
@@ -185,6 +203,25 @@ function handle(m: ToLane) {
     // (Answered from this same task, with the drawing: answered from a later one, the answer reached
     // the page after the picture had, and the page showed the glass a frame ahead of its words.)
     if (m.seq) post({ t: 'ack', seq: m.seq })
+  } else if (m.t === 'present') {
+    // (Graphisual fork) The frames drawn ahead (`hold`) go on their canvases now, all in this one task.
+    if (recovering || gaveUp) return
+    for (const id of m.surfaces) {
+      const s = gpuSurfaces.get(id)
+      const held = s?.held
+      if (!s?.ctx || !held) continue
+      s.held = undefined
+      s.shown = true
+      try {
+        if (s.canvas.width !== held.width || s.canvas.height !== held.height) {
+          s.canvas.width = held.width
+          s.canvas.height = held.height
+        }
+        gpu.present(s.ctx, held)
+      } catch (e) {
+        noteError(`present: ${(e as Error)?.message ?? e}`)
+      }
+    }
   } else if (m.t === 'controls') controlsInLane(m, post)
   else if (m.t === 'lose') gpu.lose()
   else if (m.t === 'shown') shown(m.id)

@@ -11,7 +11,8 @@ export type Op =
    * A frame of one glass: drawn, and copied onto its canvas at x, y (the canvas is bufW × bufH px; `wipe`: all of it is cleared first).
    * `named`: the packet names its uniforms (and gives their sizes); otherwise they are the ones this glass's last frame named.
    */
-  | { o: 'draw'; surface: number; bufW: number; bufH: number; x: number; y: number; wipe: boolean; named: boolean; packet: Packet<ImageBitmap> }
+  /** (Graphisual fork) `hold`: drawn off the screen, and shown on its canvas when the page says (`present`). */
+  | { o: 'draw'; surface: number; bufW: number; bufH: number; x: number; y: number; wipe: boolean; named: boolean; hold?: boolean; packet: Packet<ImageBitmap> }
   /** A canvas is emptied. */
   | { o: 'clear'; surface: number }
   /** A glass is gone (its textures), a shared picture is no longer used, a canvas has left the page. */
@@ -28,6 +29,8 @@ export type ToLane =
   /** `seq`: the frame's number, answered with `ack` once it is drawn; 0 = nothing to answer. */
   | { t: 'frame'; seq: number; ops: Op[] }
   | { t: 'stats'; id: number }
+  /** (Graphisual fork) The frames these canvases were last drawn ahead (`hold`) go on them, now. */
+  | { t: 'present'; surfaces: number[] }
   /** Answered with `shown` once what has been drawn so far has gone to the screen. */
   | { t: 'shown'; id: number }
   /** (For the tests, `?glassdebug`.) The worker's WebGPU device is taken from it, as the GPU may. */

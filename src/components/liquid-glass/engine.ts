@@ -118,6 +118,16 @@ export type GlassLens = {
   top: number
   width: number
   height: number
+  /**
+   * (Graphisual fork) The parent's height (padding box) as measured with this box, where the parent
+   * stands on its bottom edge (a popup that opened upward): its canvas is then pinned to that edge (lane.ts).
+   */
+  fromBottom?: number
+  /**
+   * (Graphisual fork) How far (CSS px) the parent may grow while it is open (a popup that changes size):
+   * its canvas leaves room for that, so that growing does not take a new one (lane.ts).
+   */
+  room?: number
   /** CSS px per design unit (the shading is designed for a 120-unit-tall lens). */
   unit: number
   /** Body centre and half size. */
@@ -1811,7 +1821,7 @@ export type GlassDrawer = {
   begin: () => boolean
   end: () => void
   /** The canvas's box on its host has changed (CSS px), or its size in device px (true if it has). */
-  box: (v: GlassView, m: { left: number; top: number; width: number; height: number }) => void
+  box: (v: GlassView, m: { left: number; top: number; width: number; height: number; fromBottom?: number; room?: number }) => void
   size: (v: GlassView, devW: number, devH: number) => boolean
   /** Draws a frame onto the view's canvas; `drawn` is called once it shows. Returns what of the view's own picture went to the GPU (null: all). */
   draw: (v: GlassView, packet: Packet<HTMLCanvasElement>, drawn: () => void) => Part | null
@@ -2682,7 +2692,7 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
       return
     }
     // The canvas's box is written only when it changes.
-    const box = `${m.left}|${m.top}|${m.width}|${m.height}`
+    const box = `${m.left}|${m.top}|${m.width}|${m.height}|${m.fromBottom}|${m.room}`
     if (box !== on.box) {
       on.box = box
       drawer.box(v, m)

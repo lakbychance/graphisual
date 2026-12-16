@@ -302,5 +302,31 @@ springs, light and cohesion constants are untouched):
     the tone it will have then. Read on the veil, a field and a lens on a dark page turned to
     light glass (a pale white pill) and stayed so. Changes an existing code path.
 
+- A popup that changes size while open (Generate's Weighted row, its tabs, the edge pop-up's
+  buttons; fix, 2026-12-16):
+  - `lane/size-hold.ts` (new): when a press or a key goes down in an open popup, where everything
+    in it lies is read; when the popup then changes size while at rest, the page shows it as it was
+    (what stayed put back by a transform, what came hidden, what went shown again out of the flow,
+    its canvas and shadow where they were) until its glass of the new size is drawn, then all of it
+    goes in one frame (put back by as much if the popup is then put a hair elsewhere, as its menu is put on
+    a whole pixel; moves are by whole device pixels, so what is held is drawn exactly as it was). Its surface is cut (`--glass-cut`, its `clip-path`) to the size the page
+    shows while a drawing of the other size may reach the screen a frame early or late (an old,
+    bigger glass cut to a new, smaller size gets its rim drawn on the cut edge, `--glass-cut-rim`,
+    the surface's `::after`). From the
+    change until the new glass shows, a press in the popup is meant for what the screen shows: if
+    the page has something else there, it goes nowhere, and a tap acts on the control the screen
+    showed.
+  - `lane/lane.ts` (`holdGlassFrame`): that frame of every glass is drawn ahead; once the worker
+    has drawn it, the page's next frame shows the change and the drawing goes on the canvases
+    (growing: from that frame's script; shrinking: on the page's next frame, so never before the
+    page's own). `lane/glass.worker.ts`, `gpu-backend.ts`: such a frame is
+    drawn into a picture off the screen (`hold`) and copied onto its canvas on `present`; a canvas
+    that has yet to show anything is drawn at once (it has no box on the page until then).
+  - A popup's canvas is pinned to its bottom edge when it opened upward (`fromBottom`), and leaves
+    120 CSS px of room to grow (`room`, about 1 MB while a popup is open), so that growing takes no
+    new canvas (the page learns a canvas's new size a frame after the worker shows it).
+    `src/components/ui-sdk/popover.tsx`: a popup that opened upward keeps its bottom edge from the
+    moment its content changes, before the glass measures it.
+
 Lint relaxes two style rules here only (`eslint.config.js`). Only `src/liquid/` imports this folder,
 as its own lazy chunk with its own stylesheet (the glass lab and the Liquid theme).
