@@ -102,3 +102,5 @@ Entry format (one line): `- <date> · <short title>: <status>. <question, answer
 - 2026-12-15 · Toggling Weighted/Directed in Generate's Custom tab must not flicker the zoom and edit bars behind the menu (owner bug report)
 - 2026-12-15 · Checkbox flicker happens on every Weighted/Directed tap on the owner's iPhone (answered); not reproducible in Chrome; suspected cause: every tap in a menu makes the toolbar and its neighbouring bars re-measure and re-take their picture; fixed after the riding-words change merges, together with "positions measured only on layout change" (assumed)
 - 2026-12-15 · Owner wants a clear message when the new graphics run most of Liquid's glass work (after slice B, the glass motion handover), with a link to try (answered)
+- 2026-12-16 · Menu flicker fix (Weighted): one last fix round after two failed inspections (untick timing with a slow worker, taps during the hold landing on the wrong control) (answered)
+- 2026-12-16 · Menu flicker fix: about 3 ms (normal) / 17 ms (4x slowed) more page work per tick is accepted (answered)
