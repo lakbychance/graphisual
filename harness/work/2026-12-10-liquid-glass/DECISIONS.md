@@ -104,3 +104,4 @@ Entry format (one line): `- <date> · <short title>: <status>. <question, answer
 - 2026-12-15 · Owner wants a clear message when the new graphics run most of Liquid's glass work (after slice B, the glass motion handover), with a link to try (answered)
 - 2026-12-16 · Menu flicker fix (Weighted): one last fix round after two failed inspections (untick timing with a slow worker, taps during the hold landing on the wrong control) (answered)
 - 2026-12-16 · Menu flicker fix: about 3 ms (normal) / 17 ms (4x slowed) more page work per tick is accepted (answered)
+- 2026-12-16 · Menu flicker fix ships after its 3rd inspection FAILed only on taps during the ~1/20 s hold: a tap on a row of choices (Layout, Templates/Custom) then picks that row's first choice; listed as a rare case for the pull request (answered)
