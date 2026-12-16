@@ -105,3 +105,4 @@ Entry format (one line): `- <date> · <short title>: <status>. <question, answer
 - 2026-12-16 · Menu flicker fix (Weighted): one last fix round after two failed inspections (untick timing with a slow worker, taps during the hold landing on the wrong control) (answered)
 - 2026-12-16 · Menu flicker fix: about 3 ms (normal) / 17 ms (4x slowed) more page work per tick is accepted (answered)
 - 2026-12-16 · Menu flicker fix ships after its 3rd inspection FAILed only on taps during the ~1/20 s hold: a tap on a row of choices (Layout, Templates/Custom) then picks that row's first choice; listed as a rare case for the pull request (answered)
+- 2026-12-16 · Glass motion handover: the positions step (slice C) is held unmerged since it is no faster; design the full rewrite (new graphics own all glass motion) with a cost and gain estimate before deciding to build it (answered)

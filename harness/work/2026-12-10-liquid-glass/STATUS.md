@@ -5,9 +5,9 @@ roll older log rows into the "Earlier" line.
 
 - **Goal:** An experimental "Liquid" theme with the real Liquid Glass feel (the glass kit's lens that bends what is behind it, swelling and spring motion), folded into our theming engine if possible, "while ensuring neither the app behaviour breaks nor the Liquid Glass fidelity".
 - **Size:** large. Started 2026-12-10 from origin/main @ 272af24 on branch `work/liquid-glass`.
-- **Current task:** Glass motion handed to the new graphics (slices C then B, built in a scratch copy, then a fresh inspection and a merge on top of the menu flicker fix, which overlaps it). Phase 2 checkpoint still open (field tint and menu row size unanswered).
+- **Current task:** Design study: could the new graphics own all of Liquid's glass motion (springs, dip, swell, lens slide, press, pull) with riding words kept in step, and what would it gain (upper bound measured) and cost. Slice C held unmerged in scratch proto-motion ac8a1ea. Phase 2 checkpoint still open (field tint and menu row size unanswered).
 - **Criteria:** in PLAN.md, under the task.
-- **Next step:** owner tries the menu flicker fix on the iPhone (preview link); inspect and merge the glass-motion work; then send the owner the promised message on what the new graphics now run; then Smoother drags (glass maths, lane packaging, board-data script); then Phones and landing pages; end of job: promote decisions to STANDING.md, full smoke, PR. Server to stop at the end: b7s2zkb3y (53494).
+- **Next step:** owner tries the flicker fix on the iPhone (preview https://graphisual-eoy33mle7-lakshya-thakurs-projects.vercel.app); study result to the owner as a build/park decision; then Smoother drags; then Phones and landing pages; end of job: promote decisions to STANDING.md, full smoke, PR. Server to stop at the end: b7s2zkb3y (53494). Work in scratch copies outside Documents while the Documents folder hangs.
 - **Pull request:** none yet.
 - **Decisions:** all in DECISIONS.md, the one list (pending entries there are the open owner
   questions); this card keeps no copy.
