@@ -95,20 +95,25 @@ function drawSvg(ctx: CanvasRenderingContext2D, el: SVGSVGElement, color: string
 const visible = (c: string) => !!c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c) && !/\/\s*0\)$/.test(c)
 
 /**
- * Paints the container into `back` (everything beneath the lens) and the labels into `front` in
- * the selected colour. `through` is the colour a label has beneath the clear lens.
- * (Graphisual fork) `drew` gets what was painted, in words: two paintings that say the same are the same picture.
+ * (Graphisual fork) What `paintOptions` paints, measured once in the container's own px (unscaled):
+ * the page's styles and boxes are read when the options change, not on every frame the lens shows.
  */
-function paintOptions(
-  back: CanvasRenderingContext2D,
-  front: CanvasRenderingContext2D,
-  root: HTMLElement,
-  selectedColor: string,
-  through: (own: string) => string,
-  redraw: () => void,
-  drew: (string | number | boolean)[],
-) {
+type OptionMark =
+  | { k: 'svg'; el: SVGSVGElement; color: string; x: number; y: number; w: number; h: number }
+  | { k: 'fill'; color: string; x: number; y: number; w: number; h: number; radius: string }
+  | { k: 'line'; color: string; bw: number; x: number; y: number; w: number; h: number; radius: string }
+  | { k: 'text'; text: string; font: [string, string, string, string]; spacing: string; color: string; x: number; y: number; w: number; h: number }
+type OptionMarks = { w: number; h: number; kx: number; ky: number; marks: OptionMark[] }
+
+/** (Graphisual fork) Measures what `paintOptions` paints (see `OptionMark`). */
+function measureOptions(root: HTMLElement): OptionMarks {
   const o = root.getBoundingClientRect()
+  const w = root.offsetWidth
+  const h = root.offsetHeight
+  // The container's scale on screen (its bar swelling under a press, stretched by a pull), each way.
+  const kx = w > 0 ? o.width / w : 1
+  const ky = h > 0 ? o.height / h : 1
+  const marks: OptionMark[] = []
   let lang: string | undefined
   try {
     lang = Intl.getCanonicalLocales(document.documentElement.lang)[0]
@@ -120,34 +125,18 @@ function paintOptions(
     const st = getComputedStyle(el)
     if (st.display === 'none' || st.visibility === 'hidden') return
     const r = el.getBoundingClientRect()
-    const x = r.left - o.left
-    const y = r.top - o.top
+    const x = (r.left - o.left) / kx
+    const y = (r.top - o.top) / ky
+    const rw = r.width / kx
+    const rh = r.height / ky
     if (el instanceof SVGSVGElement) {
-      if (r.width < 1 || r.height < 1) return
-      const under = through(st.color)
-      const a = drawSvg(back, el, under, x, y, r.width, r.height, redraw)
-      const b = drawSvg(front, el, selectedColor, x, y, r.width, r.height, redraw)
-      drew.push('svg', svgId(el), under, x, y, r.width, r.height, a, b)
+      marks.push({ k: 'svg', el, color: st.color, x, y, w: rw, h: rh })
       return
     }
-    if (st.display !== 'contents' && r.width > 1 && r.height > 1) {
-      const radius = Math.min(parseFloat(st.borderTopLeftRadius) || 0, r.width / 2, r.height / 2)
-      if (visible(st.backgroundColor)) {
-        back.beginPath()
-        back.roundRect(x, y, r.width, r.height, radius)
-        back.fillStyle = st.backgroundColor
-        back.fill()
-        drew.push('fill', st.backgroundColor, x, y, r.width, r.height, radius)
-      }
+    if (st.display !== 'contents') {
+      if (visible(st.backgroundColor)) marks.push({ k: 'fill', color: st.backgroundColor, x, y, w: rw, h: rh, radius: st.borderTopLeftRadius })
       const bw = parseFloat(st.borderTopWidth) || 0
-      if (bw > 0 && st.borderTopStyle !== 'none' && visible(st.borderTopColor)) {
-        back.beginPath()
-        back.roundRect(x + bw / 2, y + bw / 2, r.width - bw, r.height - bw, Math.max(0, radius - bw / 2))
-        back.lineWidth = bw
-        back.strokeStyle = st.borderTopColor
-        back.stroke()
-        drew.push('line', st.borderTopColor, bw, x, y, r.width, r.height, radius)
-      }
+      if (bw > 0 && st.borderTopStyle !== 'none' && visible(st.borderTopColor)) marks.push({ k: 'line', color: st.borderTopColor, bw, x, y, w: rw, h: rh, radius: st.borderTopLeftRadius })
     }
     for (const n of el.childNodes) {
       if (n instanceof Element) walk(n)
@@ -155,27 +144,94 @@ function paintOptions(
         const range = document.createRange()
         range.selectNodeContents(n)
         const m = range.getBoundingClientRect()
-        if (m.width < 1) continue
         // Labels are drawn as the page shows them (`uppercase` tabs).
         const raw = n.textContent.trim()
         const text = st.textTransform === 'uppercase' ? raw.toLocaleUpperCase(lang) : st.textTransform === 'lowercase' ? raw.toLocaleLowerCase(lang) : raw
-        drew.push('text', text, st.fontStyle, st.fontWeight, st.fontSize, st.fontFamily, st.letterSpacing, through(st.color), m.left - o.left, m.top - o.top, m.height)
-        for (const [ctx, color] of [
-          [back, through(st.color)],
-          [front, selectedColor],
-        ] as const) {
-          ctx.font = `${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`
-          ctx.letterSpacing = st.letterSpacing === 'normal' ? '0px' : st.letterSpacing
-          ctx.textAlign = 'left'
-          ctx.textBaseline = 'alphabetic'
-          const mt = ctx.measureText(text)
-          ctx.fillStyle = color
-          ctx.fillText(text, m.left - o.left, m.top - o.top + (m.height - mt.fontBoundingBoxAscent - mt.fontBoundingBoxDescent) / 2 + mt.fontBoundingBoxAscent)
-        }
+        marks.push({ k: 'text', text, font: [st.fontStyle, st.fontWeight, st.fontSize, st.fontFamily], spacing: st.letterSpacing, color: st.color, x: (m.left - o.left) / kx, y: (m.top - o.top) / ky, w: m.width / kx, h: m.height / ky })
       }
     }
   }
   walk(root)
+  return { w, h, kx, ky, marks }
+}
+
+/**
+ * (Graphisual fork) A place or size as `drew` says it: to a hundredth of a px, so that the same
+ * picture painted again from marks measured again (divided by the scale, then multiplied by it),
+ * or as the bar's swell comes to rest (its scale still changing by a ten-thousandth), says the
+ * same, and is not handed to the worker again: the kit's own readings of the page stayed the same
+ * there.
+ */
+const inWords = (n: number) => Math.round(n * 100) / 100
+
+/**
+ * Paints the container into `back` (everything beneath the lens) and the labels into `front` in
+ * the selected colour. `through` is the colour a label has beneath the clear lens.
+ * (Graphisual fork) `drew` gets what was painted, in words: two paintings that say the same are the same picture.
+ * From the marks measured once (`measureOptions`), as the kit painted them from the page with the
+ * container scaled on screen by `kx`, `ky`: boxes, icons and where each label sits as the screen has
+ * them, the labels' own type at the page's size (the canvas, inside the container, then shows it all
+ * scaled once more).
+ */
+function paintOptions(
+  back: CanvasRenderingContext2D,
+  front: CanvasRenderingContext2D,
+  options: OptionMarks,
+  kx: number,
+  ky: number,
+  selectedColor: string,
+  through: (own: string) => string,
+  redraw: () => void,
+  drew: (string | number | boolean)[],
+) {
+  for (const m of options.marks) {
+    const x = m.x * kx
+    const y = m.y * ky
+    if (m.k === 'svg') {
+      const w = m.w * kx
+      const h = m.h * ky
+      if (w < 1 || h < 1) continue
+      const under = through(m.color)
+      const a = drawSvg(back, m.el, under, x, y, w, h, redraw)
+      const b = drawSvg(front, m.el, selectedColor, x, y, w, h, redraw)
+      drew.push('svg', svgId(m.el), under, inWords(x), inWords(y), inWords(w), inWords(h), a, b)
+    } else if (m.k === 'fill' || m.k === 'line') {
+      const w = m.w * kx
+      const h = m.h * ky
+      if (w <= 1 || h <= 1) continue
+      const radius = Math.min(parseFloat(m.radius) || 0, w / 2, h / 2)
+      back.beginPath()
+      if (m.k === 'fill') {
+        back.roundRect(x, y, w, h, radius)
+        back.fillStyle = m.color
+        back.fill()
+        drew.push('fill', m.color, inWords(x), inWords(y), inWords(w), inWords(h), inWords(radius))
+      } else {
+        back.roundRect(x + m.bw / 2, y + m.bw / 2, w - m.bw, h - m.bw, Math.max(0, radius - m.bw / 2))
+        back.lineWidth = m.bw
+        back.strokeStyle = m.color
+        back.stroke()
+        drew.push('line', m.color, m.bw, inWords(x), inWords(y), inWords(w), inWords(h), inWords(radius))
+      }
+    } else {
+      if (m.w * kx < 1) continue
+      const h = m.h * ky
+      const [fontStyle, fontWeight, fontSize, fontFamily] = m.font
+      drew.push('text', m.text, fontStyle, fontWeight, fontSize, fontFamily, m.spacing, through(m.color), inWords(x), inWords(y), inWords(h))
+      for (const [ctx, color] of [
+        [back, through(m.color)],
+        [front, selectedColor],
+      ] as const) {
+        ctx.font = `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`
+        ctx.letterSpacing = m.spacing === 'normal' ? '0px' : m.spacing
+        ctx.textAlign = 'left'
+        ctx.textBaseline = 'alphabetic'
+        const mt = ctx.measureText(m.text)
+        ctx.fillStyle = color
+        ctx.fillText(m.text, x, y + (h - mt.fontBoundingBoxAscent - mt.fontBoundingBoxDescent) / 2 + mt.fontBoundingBoxAscent)
+      }
+    }
+  }
 }
 
 export type GlassLensProps = {
@@ -321,16 +377,37 @@ export function GlassLens({ value, orientation, disabled = false, options: optio
     let wasTraveling = false
     /** (Graphisual fork) What the lens last painted of its options, in words (`paintOptions`). */
     let painted = ''
+    /**
+     * (Graphisual fork) The options as last measured (`measureOptions`), the container's scale they
+     * were last painted at, and whether only that scale has changed since (painted again from the
+     * same marks: nothing of the page is read).
+     */
+    let marks: OptionMarks | null = null
+    let paintedKx = 1
+    let paintedKy = 1
+    let scaleOnly = false
+    /** The container's scale on screen on this frame, from the engine's measurement of it (no read). */
+    const scaleNow = (m: OptionMarks): [number, number] => {
+      const r = engine.lastRectOf(view)
+      return r && m.w > 0 && m.h > 0 ? [r.width / m.w, r.height / m.h] : [m.kx, m.ky]
+    }
     const start = () => {
       if (active || !target) return
       place(target)
       active = true
+      // (Graphisual fork) The options are measured and painted afresh as the lens shows (see `steady`).
+      marks = null
+      view.repaint = true
     }
 
     const view: GlassView = {
       canvas,
       ctx,
       dirty: false,
+      // (Graphisual fork) What the lens paints (the options) does not move with it: painted again
+      // when it starts, when the options change (`repaints`, below), on a frame it moves only if
+      // the container's scale on screen changed (`view.step`, below), and as its layers age.
+      steady: true,
       visible: false,
       step: (dt, still) => {
         if (!active || !target) return false
@@ -431,7 +508,11 @@ export function GlassLens({ value, orientation, disabled = false, options: optio
               // (Graphisual fork) The same painting as the last one this lens made: the pictures the
               // GPU has of it are kept (the engine takes `false` so, where it still has them).
               const drew: (string | number | boolean)[] = [padX, padTop, selectedColor]
-              paintOptions(back, front, root, selectedColor, through, () => {
+              // (Graphisual fork) Measured again unless only the container's scale has changed.
+              if (!marks || !scaleOnly) marks = measureOptions(root)
+              scaleOnly = false
+              ;[paintedKx, paintedKy] = scaleNow(marks)
+              paintOptions(back, front, marks, paintedKx, paintedKy, selectedColor, through, () => {
                 view.dirty = true
                 engine.wake()
               }, drew)
@@ -543,14 +624,27 @@ export function GlassLens({ value, orientation, disabled = false, options: optio
     // Press, drag, release. The pointer is not captured: a tap still clicks the option.
     let downX = 0
     let downY = 0
+    /** (Graphisual fork) Where the press landed in the window, and whether `downX`, `downY` are known yet (see `onDown`). */
+    let downAtX = 0
+    let downAtY = 0
+    let downKnown = false
     let moved = false
     const localX = (e: PointerEvent) => e.clientX - root.getBoundingClientRect().left
     const localY = (e: PointerEvent) => e.clientY - root.getBoundingClientRect().top
     // Glass appears under a press held on another option: it grows out of the press, already
     // clear, while the selected highlight fades. Nothing is chosen until the press is let go.
+    /** (Graphisual fork) Where the press landed, in the container, when the engine had not measured it (see `onDown`). */
+    const landed = () => {
+      if (downKnown) return
+      const r = root.getBoundingClientRect()
+      downX = downAtX - r.left
+      downY = downAtY - r.top
+      downKnown = true
+    }
     const appear = () => {
       holdTimer = 0
       if (!pressed || active || !target || !view.visible) return
+      landed()
       const all = options()
       if (!all.length) return
       const x = dragX ?? downX
@@ -581,6 +675,8 @@ export function GlassLens({ value, orientation, disabled = false, options: optio
       if (e.pointerId !== finger) return
       const x = localX(e)
       const y = localY(e)
+      // (Graphisual fork) Where the press landed in the container, if not yet known (see `onDown`).
+      landed()
       if (!moved && Math.abs(vertical ? y - downY : x - downX) < 4) return
       moved = true
       if (vertical) dragY = y
@@ -626,12 +722,23 @@ export function GlassLens({ value, orientation, disabled = false, options: optio
       clearTimeout(graceTimer)
       // A new press ends glass that was on its way out.
       if (leaving) stop()
-      syncOrientation()
+      // (Graphisual fork) Nothing of the page's layout is read in a press (it made the browser lay the
+      // page out before the press could go on): the orientation as last worked out (on every resize
+      // and change of the container's orientation), unless the container names it; where the press
+      // landed in the container, from where the engine last measured it (`lastRectOf`), else when it
+      // is needed (`landed`).
+      if (orientation || root.hasAttribute('aria-orientation') || root.hasAttribute('data-orientation')) syncOrientation()
       pressed = true
       finger = e.pointerId
       moved = false
-      downX = localX(e)
-      downY = localY(e)
+      downAtX = e.clientX
+      downAtY = e.clientY
+      const was = engine.lastRectOf(view)
+      downKnown = !!was
+      if (was) {
+        downX = e.clientX - was.left
+        downY = e.clientY - was.top
+      }
       // The glass opens where the press lands. On the selected option the lens opens in place,
       // at once. On another, a quick click sends the lens travelling as ever; held (HOLD) or
       // dragged, the press has glass appear under it.
@@ -656,6 +763,58 @@ export function GlassLens({ value, orientation, disabled = false, options: optio
     syncOrientation()
     const mo = new MutationObserver(() => syncOrientation())
     mo.observe(root, { attributes: true, attributeFilter: ['aria-orientation', 'data-orientation'] })
+    // (Graphisual fork) While the lens shows, what it paints is measured again when the options
+    // change on the page (`steady`): a label, its colour as the lens travels (`data-glass-traveling`,
+    // set as its frame shows), the selection, a tooltip; and as the pointer comes onto or leaves one
+    // (`:hover`, no transition while the lens moves). Not for the container's own style (the bar's
+    // sway is written there), the canvas's box, or a mark written again as it was (the lens's own,
+    // on every frame it travels, or changed and changed back before the lens looks: a roving
+    // `tabindex`). Measured and painted on its next frame that moves (`view.step`, below), or as its
+    // layers age: when the kit read the page again.
+    const changed = (r: MutationRecord) =>
+      r.target !== canvas &&
+      !(r.target === root && r.attributeName === 'style') &&
+      !(r.type === 'attributes' && r.target instanceof Element && r.target.getAttribute(r.attributeName!) === r.oldValue)
+    const repaints = new MutationObserver((records) => {
+      if (!active) return
+      // (An attribute is judged by its first record of the batch: the value it had before them all.)
+      const seen = new Map<Node, Set<string>>()
+      const first = (r: MutationRecord) => {
+        if (r.type !== 'attributes') return true
+        let names = seen.get(r.target)
+        if (!names) seen.set(r.target, (names = new Set()))
+        if (names.has(r.attributeName!)) return false
+        names.add(r.attributeName!)
+        return true
+      }
+      if (records.some((r) => first(r) && changed(r))) marks = null
+    })
+    repaints.observe(root, { attributes: true, attributeOldValue: true, childList: true, characterData: true, subtree: true })
+    const onHover = () => {
+      if (active) marks = null
+    }
+    root.addEventListener('pointerover', onHover)
+    root.addEventListener('pointerout', onHover)
+    // (Graphisual fork) On a frame the lens moves, the kit painted it again from the page: what it
+    // painted changed only if an option did (`repaints`, above: measured again) or the container's
+    // scale on screen did (its bar swelling under a press, a pull: painted again from the same
+    // marks, nothing of the page read). (Its layers are also painted again from the page as they
+    // age, as the kit's were: `REPAINT_EVERY`.)
+    const stepLens = view.step
+    view.step = (dt, still) => {
+      const moving = stepLens(dt, still)
+      if (moving && active && !view.dirty && !view.repaint) {
+        if (!marks) view.repaint = true
+        else {
+          const [kx, ky] = scaleNow(marks)
+          if (Math.abs(kx - paintedKx) > 1e-5 || Math.abs(ky - paintedKy) > 1e-5) {
+            view.repaint = true
+            scaleOnly = true
+          }
+        }
+      }
+      return moving
+    }
     const io = new IntersectionObserver(([entry]) => {
       view.visible = entry.isIntersecting
     })
@@ -673,6 +832,9 @@ export function GlassLens({ value, orientation, disabled = false, options: optio
       io.disconnect()
       ro.disconnect()
       mo.disconnect()
+      repaints.disconnect()
+      root.removeEventListener('pointerover', onHover)
+      root.removeEventListener('pointerout', onHover)
       root.removeEventListener('pointerdown', onDown)
       root.removeEventListener('keydown', onKey, { capture: true })
       root.removeEventListener('dragstart', onDragStart)

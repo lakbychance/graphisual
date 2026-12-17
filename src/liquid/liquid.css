@@ -105,6 +105,15 @@ html[data-glass-swap]::view-transition-new(root) {
   --latch-pressed-shadow: none;
   --led-display: none;
 }
+/* The plate's texture and marks (`.gs-panel::before`, `::after`) are none on a body of glass, so
+   their corners are not taken from the body (`inherit`): a pseudo-element that inherits from the
+   body makes the browser work out the styles of every child of the body again each time the body's
+   own style changes, and the glass writes the body's `scale` and `translate` on every frame of a
+   press or a pull. With their own corners only the body is restyled. They draw nothing either way. */
+.gs-panel[data-glass-body]::before,
+.gs-panel[data-glass-body]::after {
+  border-radius: 0;
+}
 
 /* The bar's settings are for the bar and its own keys only. Its menus, popovers and tooltips open
    inside it, so they would inherit them too (a menu clipped into a pill, its tabs without caps).

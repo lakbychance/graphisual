@@ -326,6 +326,14 @@ export type GlassView = {
    * itself has not, as on scroll: the layers are painted again, sizes and colours are not re-read.
    */
   repaint?: boolean
+  /**
+   * (Graphisual fork) What this view's painter paints lies in its canvas's own space and does not
+   * change as the glass moves (a lens painting the options it slides over): its layers are painted
+   * again when asked (`repaint`, `dirty`), when its canvas changes size and as they age
+   * (`REPAINT_EVERY`), not on every frame it moves. The view says `repaint` whenever what it paints
+   * may have changed.
+   */
+  steady?: boolean
   visible: boolean
   /** Advance springs; return true while anything still moves. */
   step: (dt: number, reducedMotion: boolean) => boolean
@@ -416,6 +424,12 @@ export type GlassEngine = {
    * would make the browser work out its styles and layout again, there and then, glass after glass.
    */
   rectOf: (view: GlassView) => DOMRect
+  /**
+   * (Graphisual fork) A glass's host on screen as the engine last measured it, at the start of the
+   * last frame it worked out (null: never measured). For a press, which must read no layout: where
+   * the host was when the glass was last drawn.
+   */
+  lastRectOf: (view: GlassView) => DOMRect | null
   /**
    * (Graphisual fork) The other glass whose canvas lies in `box` (CSS px of the viewport) and that
    * `view` has not melted into (`near`): what a picture of the page taken for it would hold of other
@@ -1891,6 +1905,7 @@ function laneEngine(): GlassEngine | null {
     lit: (v) => now().lit(v),
     resolveColor: (css) => now().resolveColor(css),
     rectOf: (v) => now().rectOf(v),
+    lastRectOf: (v) => now().lastRectOf(v),
     glassIn: (v, box) => now().glassIn(v, box),
     forget: (canvas) => now().forget(canvas),
     late: () => now().late(),
@@ -2217,7 +2232,9 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
     x: Spring
     y: Spring
     /** The pointer that holds it: where it pressed, where it is, and where the glass rested then. */
-    by: { id: number; x: number; y: number; nowX: number; nowY: number; cx: number; cy: number; lastX: number; lastY: number; size: number } | null
+    by: { id: number; x: number; y: number; nowX: number; nowY: number; cx: number; cy: number; lastX: number; lastY: number; size: number; rest: boolean } | null
+    /** (Graphisual fork) The host's own translate is to be read on the next frame's measurement (see `snap`). */
+    ownDue?: boolean
     /** How fast the glass's own place on the page moves while held (px/s, smoothed). */
     driftX: number
     driftY: number
@@ -2238,12 +2255,26 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
    */
   type Snap = { rect: DOMRect; w: number; h: number; at: Applied; canvas: DOMRect | null }
   const snaps = new Map<GlassView, Snap>()
+  /** (Graphisual fork) Each host's box as last measured (`lastRectOf`): kept between frames. */
+  const lastRects = new WeakMap<GlassView, DOMRect>()
   const snap = () => {
     for (const v of views) {
       const host = hostOf(v)
       if (!v.visible || !host) continue
       const canvas = v.canvas.isConnected && v.canvas.width && v.canvas.height ? v.canvas.getBoundingClientRect() : null
-      snaps.set(v, { rect: host.getBoundingClientRect(), w: host.offsetWidth, h: host.offsetHeight, at: pulls.get(v)?.applied ?? UNMOVED, canvas })
+      const p = pulls.get(v)
+      const rect = host.getBoundingClientRect()
+      snaps.set(v, { rect, w: host.offsetWidth, h: host.offsetHeight, at: p?.applied ?? UNMOVED, canvas })
+      lastRects.set(v, rect)
+      // (Graphisual fork) A press that has just taken hold of this glass: the host's own translate,
+      // read while the pull's is off it, here where the page has just been measured.
+      if (p?.ownDue) {
+        p.ownDue = false
+        if (!p.moved) {
+          const own = getComputedStyle(host).translate
+          p.own = !own || own === 'none' ? null : own.split(' ')
+        }
+      }
     }
   }
   const rectOf = (v: GlassView): DOMRect => {
@@ -2351,6 +2382,21 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
       const by = s.by
       if (by) {
         const at = restOf(host, s, v)
+        // (Graphisual fork) The pull's first frame: where the glass rests now is where the press found it (see the press, below).
+        if (!by.rest) {
+          by.rest = true
+          if (s.ownDue) {
+            // (Not measured on this frame: unseen glass.)
+            s.ownDue = false
+            if (!s.moved) {
+              const own = getComputedStyle(host).translate
+              s.own = !own || own === 'none' ? null : own.split(' ')
+            }
+          }
+          by.cx = by.lastX = at.x
+          by.cy = by.lastY = at.y
+          by.size = Math.max(w, h)
+        }
         // Small glass: how far the pointer has gone since the press. Larger: how far past the edge it is.
         const dx = small ? by.nowX - by.x - (at.x - by.cx) : by.nowX - clamp(by.nowX, at.x - w / 2, at.x + w / 2)
         const dy = small ? by.nowY - by.y - (at.y - by.cy) : by.nowY - clamp(by.nowY, at.y - h / 2, at.y + h / 2)
@@ -3206,8 +3252,10 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
         v.dirty = false
         v.repaint = false
         // Only the light moved: the layers are as they were, so they are not painted again.
-        if (melts) due.push({ v, refresh, repaint: moving || refresh || again })
-        else draw(v, refresh, moving || refresh || again)
+        // (Graphisual fork) Nor when a steady painter's glass moved (`GlassView.steady`).
+        const repaint = (moving && v.steady !== true) || refresh || again
+        if (melts) due.push({ v, refresh, repaint })
+        else draw(v, refresh, repaint)
       }
     }
     if (melting && (due.length || regroup)) {
@@ -3303,13 +3351,12 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
       }
       if (!held || !heldHost) return
       const p = pulledOf(held)
-      // The host's own translate is read while the pull's is off it.
-      if (!p.moved) {
-        const own = getComputedStyle(heldHost).translate
-        p.own = !own || own === 'none' ? null : own.split(' ')
-      }
-      const at = restOf(heldHost, p)
-      p.by = { id: e.pointerId, x: e.clientX, y: e.clientY, nowX: e.clientX, nowY: e.clientY, cx: at.x, cy: at.y, lastX: at.x, lastY: at.y, size: Math.max(heldHost.offsetWidth, heldHost.offsetHeight) }
+      // (Graphisual fork) Nothing of the page is read here (a read in a press made the browser work
+      // out the page's styles and layout before the press could go on): the host's own translate,
+      // where the glass rests and its size are read on the pull's first frame, from the frame's own
+      // measurement (`snap`, `rest` in `stepPull`), before anything of the pull is written.
+      p.ownDue = !p.moved
+      p.by = { id: e.pointerId, x: e.clientX, y: e.clientY, nowX: e.clientX, nowY: e.clientY, cx: 0, cy: 0, lastX: 0, lastY: 0, size: 0, rest: false }
       p.driftX = p.driftY = 0
       held.held = true
       wake()
@@ -3557,6 +3604,7 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
     },
     lit: (v) => (flashes.get(v)?.glow.x ?? 0) > 0.004 || (lights.get(v)?.glow.x ?? 0) > 0.004,
     rectOf,
+    lastRectOf: (v) => lastRects.get(v) ?? null,
     glassIn,
     late,
     forget: (canvas) => {

@@ -328,5 +328,48 @@ springs, light and cohesion constants are untouched):
     `src/components/ui-sdk/popover.tsx`: a popup that opened upward keeps its bottom edge from the
     moment its content changes, before the glass measures it.
 
+- Lighter presses (2026-12-16):
+  - `engine.ts`, `GlassView.steady` (new): a view whose painter paints what lies in its own
+    canvas's space, not the page behind its glass, has its layers painted when it says so
+    (`repaint`, `dirty`), when its canvas changes size and as they age (`REPAINT_EVERY`), not on
+    every frame it moves. Changes an existing code path (`frame`, `draw`).
+  - `glass-lens.tsx`: the lens is such a view. What it paints of the options is measured from the
+    page (`measureOptions`, in the container's own px) as the lens shows, and again on its next
+    frame that moves after an option changed on the page (a label, its colour, the selection, a
+    tooltip, its own marks such as `data-glass-traveling` once they are on the page: a mutation
+    observer, which leaves out the container's own style, the canvas, and a mark written again as
+    it was or changed back within one batch, such as a roving `tabindex`) or the pointer came onto
+    or left an option (`:hover`), and as its layers age: where the kit read the page again. From
+    those marks it paints the picture the kit painted (`paintOptions`): the kit read the options on
+    screen, so while the container is scaled (its bar swelling under a press, a pull) its boxes,
+    icons and where each label sits grow with the scale and the canvas, inside the container,
+    shows them scaled once more (the labels' type stays the page's size). On a frame the lens
+    moves with nothing changed but the container's scale on screen (from the engine's
+    measurement, `lastRectOf`), it is painted from the same marks, nothing of the page read; with
+    nothing changed at all, not at all. A painting that says the same as the last one, to a
+    hundredth of a px, is not handed to the worker again (as the swell comes to rest, the scale
+    still changes by a ten-thousandth). A press held on Auto or Step (Chrome, 10 presses each): a
+    phone paints 30 times where the kit painted 44, and hands the worker the same pictures, press
+    for press (47 to 61); a desktop, where the mouse over the option brings its tooltip (placed by
+    script on every frame, so measured again on every frame the lens moves, as the kit read it),
+    paints 37 or 38 times where the kit painted 43 or 44, and hands 64 to 68 pictures where it
+    handed 66 to 70.
+  - Nothing of the page's layout is read in a press: the pull (`engine.ts`) reads the host's own
+    translate, where the glass rests and its size on its first frame, from that frame's measurement
+    (`snap`), before anything of the pull is written; the lens (`glass-lens.tsx`) keeps the
+    orientation it last worked out (each resize and change of the container's orientation; read
+    again on the press only when the container names it) and takes where the press landed in the
+    container from where the engine last measured the container (`lastRectOf`, new: the box at the
+    start of the last frame it drew; every visible glass is measured on every frame, so it is where
+    the page last showed it), or, never measured, reads it when it is first needed (glass appearing
+    under a held press, the first move). A move still measures the pointer in the container, as
+    the kit did, so the bar swelling under a still finger counts as moving it. A read in the press made
+    the browser work out the styles and layout of the whole page before the press could go on.
+  - `src/liquid/liquid.css`: a body of glass gives its plate's texture and marks
+    (`.gs-panel::before`, `::after`, which draw nothing there) corners of their own instead of
+    `inherit`. A pseudo-element that inherits a value from the body made every child of the body
+    be restyled each time the glass wrote the body's `scale` or `translate` (every frame of a press
+    or a pull): 4 elements are restyled where 20 were.
+
 Lint relaxes two style rules here only (`eslint.config.js`). Only `src/liquid/` imports this folder,
 as its own lazy chunk with its own stylesheet (the glass lab and the Liquid theme).
