@@ -4,7 +4,7 @@ import {
   ToolbarGroup as UIToolbarGroup,
   ToolbarSeparator as UIToolbarSeparator,
 } from "@ui-sdk/react/toolbar";
-import { use, type ComponentProps, type ReactNode } from "react";
+import { use, type ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 import { buttonLook, type ButtonLook } from "./button";
 import { GlassContext } from "./glass";
@@ -55,13 +55,14 @@ export function Toolbar({ surface = "panel", className, children, ...props }: To
 /**
  * A strip of keys that is not a toolbar (no roving focus of its own): in glass mode one body of
  * glass, as a toolbar is (`data-glass-body`), its keys the body's and the popups they open growing
- * out of it. Without the glass it is nothing: its children stand as they are.
+ * out of it (other props go on its element: a role, a name). Without the glass it is nothing: its
+ * children stand as they are.
  */
-export function GlassStrip({ className, children }: { className?: string; children?: ReactNode }) {
+export function GlassStrip({ className, children, ...props }: ComponentProps<"div">) {
   const glass = use(GlassContext);
   if (!glass) return children;
   return (
-    <div data-glass-host="" data-glass-body="" className={cn("gs-toolbar gs-panel rounded-[var(--panel-radius)]", className)}>
+    <div {...props} data-glass-host="" data-glass-body="" className={cn("gs-toolbar gs-panel rounded-[var(--panel-radius)]", className)}>
       <glass.Body>{children}</glass.Body>
     </div>
   );

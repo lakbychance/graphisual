@@ -1,8 +1,9 @@
 import { Field as UIField, FieldDescription as UIFieldDescription, FieldLabel as UIFieldLabel } from "@ui-sdk/react/field";
 import { Input as UIInput } from "@ui-sdk/react/input";
 import { Textarea as UITextarea } from "@ui-sdk/react/textarea";
-import type { ComponentProps } from "react";
+import { use, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { GlassContext } from "./glass";
 import { useFrost } from "./surface";
 
 export function Field({ className, ...props }: ComponentProps<typeof UIField>) {
@@ -33,6 +34,17 @@ export function Input({ className, ...props }: ComponentProps<typeof UIInput>) {
       {field}
     </span>
   );
+}
+
+/**
+ * Around a text box whose value the app may refuse: in glass mode the box shakes as it turns
+ * invalid (and again on an `invalid` event while it stays so), as the kit's own does. Without the
+ * glass it is nothing: the box stands as it is. The message is the app's to show.
+ */
+export function CheckedField({ invalid, children }: { invalid: boolean; children: ReactNode }) {
+  const glass = use(GlassContext);
+  if (!glass) return children;
+  return <glass.CheckedField invalid={invalid}>{children}</glass.CheckedField>;
 }
 
 /** Textarea — the input's sunken well, many lines tall. */

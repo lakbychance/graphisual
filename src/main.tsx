@@ -8,9 +8,8 @@ import { setControlPhysicsEnabled } from "./components/ui-sdk/physics/controls";
 import { setPressSoundEnabled } from "./components/ui-sdk/press-sound";
 import { useSettingsStore } from "./store/settingsStore";
 import { warmUpTidy } from "./utils/graph/tidyRequest";
-import { openOnLiquid } from "./theme/liquidEntry";
 import { THEME } from "./theme/constants";
-import { liquidSupported, watchLiquidSupport } from "./theme/liquidSupport";
+import { openThemes } from "./theme/needs";
 
 installPressPhysics();
 // Controls and the graph move as simulated masses in each theme's own material
@@ -22,18 +21,10 @@ useSettingsStore.subscribe((state) => setPressSoundEnabled(state.soundEnabled));
 // Tidy's worker loads once the page is idle, so the first press of Tidy waits for nothing.
 warmUpTidy();
 
-// A page opened with the Liquid theme saved fetches its glass before the board renders, so the
-// theme is never seen without it (`theme/liquidEntry.ts`; only in builds that have the theme).
-// Liquid draws only with WebGPU: where it cannot (`theme/liquidSupport.ts`), a saved Liquid quietly
-// becomes the default theme.
-if (__LIQUID_THEME__) {
-  const toDefault = () => {
-    const settings = useSettingsStore.getState();
-    if (settings.theme === THEME.LIQUID) settings.setTheme(THEME.SYSTEM);
-  };
-  watchLiquidSupport(() => liquidSupported() === false && toDefault());
-  openOnLiquid(isBoard, useSettingsStore.getState().theme, toDefault);
-}
+// Themes with needs of their own hear that the page opens (`theme/needs.ts`): one saved may get its
+// part ready before the board renders, and one this device cannot show quietly gives way to the
+// default theme.
+openThemes(isBoard, () => useSettingsStore.getState().theme, () => useSettingsStore.getState().setTheme(THEME.SYSTEM));
 
 const rootElement = document.getElementById("root");
 

@@ -9,11 +9,8 @@ single source of truth for every colour, gradient, shadow, and dimension — use
 graph, the Canvas renderer, and the export pipeline alike.
 
 `:root` holds the **light** defaults (Paper: flat cotton stock, ink, emboss/deboss). `[data-theme="dark"]` is **Tungsten**
-(matte graphite instrument, soft light, no ornament) and `[data-theme="blueprint"]` is **Blueprint** (flat linework, hatching, registration marks) and
-`[data-theme="liquid"]` is **Liquid** (dark only, on the dev server and previews only for now: its
-toolbars are the Liquid Glass kit's glass, mounted by the app only in this theme, `src/liquid/`; the
-glass body reads the `--glass-*` tokens; offered only where its glass can draw, with WebGPU,
-`liquidSupport.ts`); each block overrides the defaults. Besides the palette, every theme describes its *material* through
+(matte graphite instrument, soft light, no ornament) and `[data-theme="blueprint"]` is **Blueprint** (flat linework, hatching, registration marks)
+(one more block belongs to a theme with optional needs, see below); each block overrides the defaults. Besides the palette, every theme describes its *material* through
 derived tokens that the ui-sdk component layer
 ([`components/ui-sdk/ui-sdk.css`](../components/ui-sdk/ui-sdk.css)) reads: the key (`--control-*`:
 face, seat, wall, travel, lean), the cap inside a well (`--selected-*`), wells, plates (`--panel-*`),
@@ -95,7 +92,31 @@ the device, a saved theme with needs shown once the visit knows it can be shown)
   per theme). It's then usable everywhere immediately: `bg-(--your-token)` in UI, `var(--your-token)` in
   SVG, `getCSSVar('--your-token')` in Canvas, and it's auto-included in export snapshots.
 - **Add a theme:** copy an existing `[data-theme="..."]` block in `tokens.css`, rename the selector, and
-  adjust values. Register the option in `constants.ts` / the settings store / `ThemeSelector.tsx`.
+  adjust values. Add its id to `THEME` in `constants.ts` and its entry (label, icon) to the theme list
+  in [`src/themes.ts`](../themes.ts), which the Settings menu shows. That is all a theme needs.
+
+## Optional needs
+
+A theme is a token list. A theme may also declare optional needs on its entry in the theme list,
+and the theme engine ([`needs.ts`](./needs.ts)) meets them for any theme that declares them:
+
+- `support`: a device check. Settings offers the theme once this visit's answer is yes (and always
+  while it is the current theme). A saved one shows when the theme's own check says it can be
+  shown now (a check may trust an earlier visit's yes until this visit has answered); otherwise it
+  shows the default theme, and gives way to it for good if the answer is no.
+- `part`: an extra part, a lazily loaded chunk. The board waits while it is on its way; the part is
+  rendered beside the board, may fill the controls' socket (ui-sdk's `GlassContext`) and may bring
+  its own notifications (`takeToasts` in `utils/toast.ts`).
+- `open`, `enter`, `leave`: how the page opens with the theme saved, how it goes on the page when
+  chosen (say, once its part is ready), and word that another theme was chosen.
+- `leftOut`: the theme is not in this build; a saved one opens as the theme named.
+
+Liquid (`[data-theme="liquid"]`, dark, on the dev server and previews only) is the one theme that
+uses them, all from its own folder (`src/liquid/theme.ts`): it can be shown only where its glass can
+draw, its part is its glass (which fills the socket with the Liquid Glass kit's parts and reads the
+`--glass-*` tokens), and it never shows without that glass. Production builds leave it out.
+
+Adding, reading or changing any other theme never requires knowing about Liquid or how it draws.
 
 ## Files
 
@@ -104,6 +125,7 @@ the device, a saved theme with needs shown once the visit knows it can be shown)
 | `tokens.css` | All CSS variables, per theme (the values) |
 | `theme-utilities.css` | Theme-driven utility classes/keyframes (focus ring, edge focus, canvas surface) |
 | `constants.ts` | `THEME` enum + `Theme` / `ResolvedTheme` types |
+| `needs.ts` | A theme's optional needs, and how the engine meets them |
 | `css-variables.ts` | `getCSSVar` (cached), semantic colour helpers, `getThemeSnapshot()` |
 | `hooks.ts` | `useApplyTheme`, `useResolvedTheme` |
 | `index.ts` | Public barrel — import theme things from `@/theme` |

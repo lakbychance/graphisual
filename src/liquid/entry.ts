@@ -6,23 +6,24 @@
  * - Opened with Liquid saved (`openOnLiquid`), the page stays behind a plain curtain (`WAIT`, which
  *   the page's head puts up before anything else runs: `liquidHead` in vite.config.ts) while the
  *   chunk comes, and the board is rendered only once it has, with its glass. The glass takes the
- *   curtain down when every glass in view has drawn (`src/liquid/ready.ts`).
+ *   curtain down when every glass in view has drawn (`ready.ts`).
  * - Chosen in Settings (`enterLiquid`), the theme changes only once the chunk is here, and the page
  *   keeps showing the theme it had until the glass has drawn: the browser holds that picture while
  *   the page changes underneath (a view transition, cut with no fade), or, where it cannot, the
  *   curtain covers the change.
  * A chunk that cannot be had (offline) never holds the page back: Liquid then shows with its CSS look.
  *
- * Liquid draws only with WebGPU (`theme/liquidSupport.ts`): a page opened with Liquid saved on a
- * device where that cannot be had shows the default theme instead, never a glimpse of Liquid.
+ * Liquid draws only with WebGPU (`support.ts`): a page opened with Liquid saved on a device where
+ * that cannot be had shows the default theme instead, never a glimpse of Liquid.
  *
- * Only in builds with `__LIQUID_THEME__`: every caller asks that first, so a production build keeps
- * none of this.
+ * The theme engine calls these as Liquid's needs (`theme.ts`, registered in `src/themes.ts` only in
+ * builds that have the theme, so a production build keeps none of this).
  */
-import { THEME, type Theme } from "./constants";
-import { checkLiquidSupport, liquidCould, liquidSupported, rememberedLiquidSupport, watchLiquidSupport } from "./liquidSupport";
+import { THEME } from "@/theme/constants";
+import type { ThemePartState } from "@/theme/needs";
+import { checkLiquidSupport, liquidCould, liquidSupported, rememberedLiquidSupport, watchLiquidSupport } from "./support";
 
-type LiquidChunk = typeof import("../liquid");
+type LiquidChunk = typeof import("./index");
 
 /** On <html> while the page waits behind the curtain for its glass (styled in the page's head). */
 export const WAIT = "data-glass-wait";
@@ -66,9 +67,9 @@ let waitEnds = 0;
 export const waitLeft = () => Math.max(0, waitEnds - performance.now());
 export const drawnLeft = () => Math.max(0, waitEnds + DRAWN_DEADLINE - DEADLINE - performance.now());
 
-/** The glass chunk: not asked for yet, on its way, here, or not to be had. */
-type Glass = { state: "idle" | "loading" | "failed"; chunk: null } | { state: "ready"; chunk: LiquidChunk };
-let glass: Glass = { state: "idle", chunk: null };
+/** The glass chunk: not asked for yet, on its way, here, or not to be had (`part`: the chunk, once here). */
+type Glass = { state: "idle" | "loading" | "failed"; part: null } | { state: "ready"; part: LiquidChunk };
+let glass: Glass = { state: "idle", part: null };
 let loading: Promise<LiquidChunk | null> | null = null;
 const listeners = new Set<() => void>();
 const set = (next: Glass) => {
@@ -76,12 +77,14 @@ const set = (next: Glass) => {
   for (const listener of listeners) listener();
 };
 
-/** The glass chunk as it stands (for `useSyncExternalStore`, with `watchLiquidGlass`). */
-export const liquidGlass = () => glass;
-export function watchLiquidGlass(listener: () => void) {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-}
+/** The glass chunk as it stands, for the theme engine (the board waits while it is on its way). */
+export const liquidPart = {
+  get: (): ThemePartState => glass,
+  watch(listener: () => void) {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  },
+};
 
 /**
  * The glass chunk brings a stylesheet of its own, which the page waits for with the chunk's code.
@@ -102,7 +105,7 @@ function paintWithoutPendingStyles() {
 /** Downloads the glass chunk (once; a failed download is tried again when next asked for). Null: it cannot be had. */
 export function loadLiquid(): Promise<LiquidChunk | null> {
   if (loading) return loading;
-  if (glass.state !== "ready") set({ state: "loading", chunk: null });
+  if (glass.state !== "ready") set({ state: "loading", part: null });
   // (Whoever waits for the chunk: its stylesheet never keeps the page from painting past the deadline.)
   let here = false;
   const styles = window.setTimeout(() => here || paintWithoutPendingStyles(), DEADLINE);
@@ -110,17 +113,18 @@ export function loadLiquid(): Promise<LiquidChunk | null> {
     here = true;
     clearTimeout(styles);
   };
-  // (Asked of the build itself, so that one without the theme never has the chunk.)
-  loading = (__LIQUID_THEME__ ? import("../liquid") : Promise.reject<LiquidChunk>()).then(
+  // (Asked of the build itself: a build without the theme must not even reach the chunk, or its
+  // worker would be emitted beside the app.)
+  loading = (__LIQUID_THEME__ ? import("./index") : Promise.reject<LiquidChunk>()).then(
     (chunk) => {
       came();
-      set({ state: "ready", chunk });
+      set({ state: "ready", part: chunk });
       return chunk;
     },
     () => {
       came();
       loading = null;
-      set({ state: "failed", chunk: null });
+      set({ state: "failed", part: null });
       // (The worker the page's head started for the glass has nothing to draw for.)
       const held = window as { __glassWorker?: Worker };
       held.__glassWorker?.terminate();
@@ -135,7 +139,7 @@ const root = () => document.documentElement;
 
 /**
  * The page opens: with Liquid saved (`saved`) and the board to show (`board`), the glass chunk is fetched and
- * its drawing lane started before the board renders (see `LiquidBoard` in App.tsx). Any other
+ * its drawing lane started before the board renders (the board waits for it: `liquidPart`). Any other
  * page shows at once: the curtain the head may have put up comes down, and whether Liquid can be
  * offered here is asked (`checkLiquidSupport`).
  *
@@ -145,9 +149,9 @@ const root = () => document.documentElement;
  * default theme at once. (The owner expects a saved Liquid never to meet a device without WebGPU,
  * as Liquid is offered only where it works: this is a safety net.)
  */
-export function openOnLiquid(board: boolean, saved: Theme, toDefault: () => void) {
+export function openOnLiquid(board: boolean, saved: boolean, toDefault: () => void) {
   if (!board) return void curtainDown();
-  if (saved !== THEME.LIQUID) {
+  if (!saved) {
     curtainDown();
     return void whenIdle(checkLiquidSupport);
   }
@@ -171,10 +175,10 @@ export function openOnLiquid(board: boolean, saved: Theme, toDefault: () => void
   });
   // The glass code has not come by the deadline (a download that hangs): the board is rendered
   // without it, in Liquid's CSS look, and takes its glass if the code still comes. (Once the code
-  // is here, the glass keeps the same deadline itself: `src/liquid/ready.ts`.)
+  // is here, the glass keeps the same deadline itself: `ready.ts`.)
   window.setTimeout(() => {
     if (glass.state !== "loading") return;
-    set({ state: "failed", chunk: null });
+    set({ state: "failed", part: null });
     curtainDown();
   }, DEADLINE);
 }

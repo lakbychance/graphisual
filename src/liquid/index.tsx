@@ -23,7 +23,7 @@
  * The glass lab keeps the kit's `default` tempo, the time each motion was made with.
  *
  * The theme is never seen without its glass: the page shows only once every glass in view has drawn
- * (`ready.ts`; `src/theme/liquidEntry.ts` loads this chunk before the theme goes on the page).
+ * (`ready.ts`; `entry.ts` loads this chunk before the theme goes on the page).
  */
 import "./liquid.css";
 import "./kit-utilities.css";
@@ -171,7 +171,9 @@ export function LiquidTheme() {
 }
 
 export { KIT };
+/** What the theme engine renders beside the board, and puts in the controls' socket, while the Liquid theme is on (`theme.ts`). */
+export { LiquidTheme as Part, KIT as socket };
 
 export { glassShown, warmGlass } from "./ready";
-// (For `theme/liquidEntry.ts`, which puts the theme on the page in one go and imports nothing but this chunk.)
+// (For `entry.ts`, which puts the theme on the page in one go and imports nothing but this chunk.)
 export { flushSync } from "react-dom";

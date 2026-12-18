@@ -468,9 +468,9 @@ export function installControlPhysics(root: HTMLElement): () => void {
     return body;
   };
   /**
-   * A popup that has no pose of its own to come from: one marked instant, or a surface of the
-   * Liquid Glass kit (its glass is the whole motion, and its starting pose is the resting one:
-   * `[data-glass-popup]` in liquid.css). Springing it would only restyle it on every frame.
+   * A popup that has no pose of its own to come from: one marked instant, or a surface of a glass
+   * kit (its glass is the whole motion, and its starting pose is the resting one:
+   * `[data-glass-popup]` in the kit's stylesheet). Springing it would only restyle it on every frame.
    */
   const still = (el: HTMLElement) => el.hasAttribute("data-instant") || el.hasAttribute("data-glass-popup");
   const openPopup = (el: HTMLElement) => {

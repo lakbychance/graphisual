@@ -9,19 +9,18 @@
  * flicked towards), or tap the grabber or the headline. The grabber is a button: Enter or Space opens or
  * closes it, the up and down arrows open and close it. Dragging the sheet never moves the graph, nor
  * the other way round: the graph listens only on itself. With reduced motion the sheet snaps at once.
- * In glass (the Liquid theme) the sheet is frosted glass that moves as that glass does: dragged past
+ * In glass the sheet is frosted glass that moves as that glass does: dragged past
  * either height it stretches a little way and no further, and let go it settles on the glass's spring.
  *
  * Open, or at peek with the step's list of edges open, the sheet tells the run fit how far up it reaches
  * (`useSheetRoom`), so the graph makes room for it as it opens and takes it back as it closes.
  */
-import { use, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import * as m from "motion/react-m";
 import { useIsPresent, useReducedMotion } from "motion/react";
 import { useSheetRoom, useWindowSize } from "../../hooks/useRunFit";
 import type { Run } from "../../utils/visualization/runView";
-import { useFrost } from "@/components/ui-sdk";
-import { GlassContext } from "@/components/ui-sdk/glass";
+import { useFrost, useSheetMotion } from "@/components/ui-sdk";
 import { Notebook } from "./Notebook";
 
 /** How much of the window the open sheet takes along the bottom of an upright phone. */
@@ -94,7 +93,7 @@ export function NotebookSheet({ run, index, onScrub }: NotebookSheetProps) {
   // In glass the sheet is frosted glass, and its panel steps aside.
   const [frost, frostGlass] = useFrost();
   // Glass moves the sheet on its own spring (null: the stylesheet's glide, as in every other theme).
-  const motion = use(GlassContext)?.sheet ?? null;
+  const motion = useSheetMotion();
   // That spring: where the sheet is on its way between its heights (it may pass them) and how fast, where it is going, and what stops it.
   const spring = useRef({ x: 0, v: 0, to: -1, stop: null as (() => void) | null });
   useEffect(() => () => spring.current.stop?.(), []);

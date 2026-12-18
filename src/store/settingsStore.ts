@@ -9,7 +9,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { THEME, type Theme } from "@/theme/constants";
-import { enterLiquid, themeChanged } from "@/theme/liquidEntry";
+import { enterTheme, savedThemeIn } from "@/theme/needs";
+// (The theme list, with any needs its themes declare, is given before a saved theme is read.)
+import "@/themes";
 import { STORE_NAME } from "../constants/store";
 
 export type RenderMode = 'svg' | 'canvas';
@@ -18,13 +20,14 @@ const RENDER_MODES: readonly string[] = ['svg', 'canvas'] satisfies RenderMode[]
 
 /**
  * The settings as stored, made safe to load. A view that no longer exists (the 3D view, D75) or any
- * other unknown value opens the standard view rather than nothing. The Liquid theme saved on a
- * build that has none (production, see `__LIQUID_THEME__`) opens as Tungsten, its dark neighbour.
+ * other unknown value opens the standard view rather than nothing. A theme saved on a build that
+ * leaves it out opens as the theme its entry names (`leftOut`, see `theme/needs.ts`).
  */
 function readStoredSettings<T>(stored: T): T {
   if (!stored || typeof stored !== 'object') return stored;
   const { renderMode, theme } = stored as { renderMode?: unknown; theme?: unknown };
-  const safe = !__LIQUID_THEME__ && theme === THEME.LIQUID ? { ...stored, theme: THEME.DARK } : stored;
+  const kept = typeof theme === 'string' ? savedThemeIn(theme as Theme) : theme;
+  const safe = kept !== theme ? { ...stored, theme: kept } : stored;
   if (renderMode === undefined || (typeof renderMode === 'string' && RENDER_MODES.includes(renderMode))) return safe;
   return { ...safe, renderMode: 'svg' };
 }
@@ -68,12 +71,8 @@ export const useSettingsStore = create<SettingsStore>()(
 
       // Actions
       setTheme: (theme) => {
-        // Liquid goes on the page only once its glass is here (`theme/liquidEntry.ts`).
-        if (__LIQUID_THEME__) {
-          if (theme === THEME.LIQUID) return enterLiquid(() => set({ theme }));
-          themeChanged();
-        }
-        set({ theme });
+        // A theme may put itself on the page when it is ready (`enter`, see `theme/needs.ts`).
+        enterTheme(theme, () => set({ theme }));
       },
       setRenderMode: (renderMode) => {
         set({ renderMode });

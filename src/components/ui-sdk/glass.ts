@@ -1,11 +1,12 @@
 import { createContext, type ComponentType, type ReactNode } from "react";
 
 /**
- * The glass path of the ui-sdk wrappers. Off by default (null): every control renders exactly as
- * its theme draws it. `<LiquidGlass>` (`src/liquid/`, its own lazily loaded chunk with the Liquid
- * Glass kit) switches it on: each wrapper then takes the kit's glass for its kind, and its own
- * plate, caps and press physics step aside through tokens (`src/liquid/liquid.css`). Nothing of the
- * kit is in this file: only the shapes the chunk hands over.
+ * The glass path of the ui-sdk wrappers: the controls' socket. Off by default (null): every control
+ * renders exactly as its theme draws it. A theme's part (a lazily loaded chunk, see
+ * `theme/needs.ts`) may fill it with a glass kit: each wrapper then takes the kit's glass for its
+ * kind, and its own plate, caps and press physics step aside through tokens (in the kit's own
+ * stylesheet). Nothing of any kit is in this file: only the shapes a kit hands over. Screens reach
+ * it through the ui-sdk controls and hooks (`useGlassOn`, `useSheetMotion`, `GlassStrip`, `CheckedField`).
  */
 export interface GlassKit {
   /**
@@ -108,7 +109,7 @@ export interface GlassSurfaceProps {
   "data-glass-skip"?: "";
   "data-glass-host"?: "";
   "data-glass-card"?: "";
-  /** The surface lies edge on edge with its button, growing away from it: no gap, and `liquid.css` lays it there. */
+  /** The surface lies edge on edge with its button, growing away from it: no gap, and the kit's stylesheet lays it there. */
   "data-glass-over"?: "edge";
   sideOffset?: number;
 }

@@ -27,15 +27,14 @@
  *
  * The rework lab's notebook variant is this component too.
  */
-import { use, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { useShallow } from "zustand/shallow";
 import { toast } from "@/utils/toast";
 import { Check, Flag, Link, RotateCcw, type LucideIcon } from "lucide-react";
 import {
   Button, GlassStrip, Input, Panel, Popover, PopoverContent, PopoverTitle, SegmentedControl, SegmentedControlItem, Slider, Tabs, TabsList, TabsPanel, TabsTab,
-  Tooltip, TooltipContent, TooltipTrigger,
+  Tooltip, TooltipContent, TooltipTrigger, useGlassOn,
 } from "@/components/ui-sdk";
-import { GlassContext } from "@/components/ui-sdk/glass";
 import { cn } from "@/lib/utils";
 import { algorithmRegistry } from "../../algorithms";
 import {
@@ -379,9 +378,9 @@ function Moments({ moments, index, last, onScrub }: {
 }) {
   const row = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, start: 0, span: 0 });
-  // In Liquid the slider is the glass kit's, its track the element its canvas lies in: a new track
-  // when the theme comes or goes, measured again.
-  const glass = use(GlassContext);
+  // In glass the slider is the glass kit's, its track the element its canvas lies in: a new track
+  // when the glass comes or goes, measured again.
+  const glass = useGlassOn();
   useLayoutEffect(() => {
     const el = row.current;
     const track = el?.parentElement?.querySelector(".gs-slider-track") ?? el?.parentElement?.querySelector("[data-glass-control] canvas")?.parentElement;

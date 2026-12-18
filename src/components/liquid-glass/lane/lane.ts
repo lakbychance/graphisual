@@ -17,7 +17,7 @@
 //   any of it shows.
 //
 // Liquid draws only this way. Where a worker cannot draw (no OffscreenCanvas, no WebGPU) there is no
-// lane, and no glass: Liquid is not offered there (theme/liquidSupport.ts, which the lane tells what
+// lane, and no glass: Liquid is not offered there (src/liquid/support.ts, which the lane tells what
 // its worker found). A worker that can no longer draw mid-visit is not replaced by any other
 // drawing (the owner's choice): the glass takes the kit's plain look (`lost`).
 import type { GlassDrawer, GlassView } from '../engine'
@@ -26,7 +26,7 @@ import { applyHeld, beginHold, dropHolds, endHold, holdAround, holdOn, writeStyl
 import type { FromLane, Op, ToLane } from './protocol'
 import type { BoardData } from '../board-gpu'
 import { startTally, tallyUp } from './tally'
-import { setLiquidSupported } from '@/theme/liquidSupport'
+import { setLiquidSupported } from '@/liquid/support'
 
 /** A glass's canvas, handed to the worker. */
 type Surface = {

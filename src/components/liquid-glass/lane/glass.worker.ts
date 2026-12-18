@@ -2,7 +2,7 @@
 // page's thread. The page's engine works every frame out, motion and all, and sends it here as
 // packets of numbers and pictures; this draws each onto its glass's canvas (handed over by the page)
 // and says when the frame is drawn. Liquid draws only this way: where WebGPU cannot be had here, the
-// worker says so (`failed`) and the page shows Liquid's plain look (see theme/liquidSupport.ts).
+// worker says so (`failed`) and the page shows Liquid's plain look (see src/liquid/support.ts).
 import { controlsInLane, controlsOnDevice } from '../controls/glass/lane-worker'
 import type { FromLane, Op, ToLane } from './protocol'
 import { createGpuBackend, type GpuBackend, type GpuMade, type GpuReason } from '../gpu-backend'

@@ -6,10 +6,10 @@
  * frame shows that look, the page is kept from view from the commit that puts the glass on it
  * (`showWhenReady`, called by `<LiquidTheme>` as it mounts) until no host in view is without its
  * glass: behind the curtain when the page opens with Liquid saved, behind the picture of the theme
- * it had when Liquid is chosen in Settings (`src/theme/liquidEntry.ts` keeps both; it asks
+ * it had when Liquid is chosen in Settings (`entry.ts` keeps both; it asks
  * `glassShown` when to let go).
  *
- * The wait has an end (`DEADLINE` in `theme/liquidEntry.ts`): glass that cannot draw (its WebGPU lost) or is not
+ * The wait has an end (`DEADLINE` in `entry.ts`): glass that cannot draw (its WebGPU lost) or is not
  * there in time never keeps the page back. It then shows with the kit's CSS look, and the glass
  * arrives on it when it can. Glass that has shown it can draw (some
  * of it has, by that deadline) is waited for a while longer (`DRAWN_DEADLINE`): a very slow phone
@@ -17,7 +17,7 @@
  */
 import { getGlassEngine, setGlassUnseen } from "@/components/liquid-glass/engine";
 import { glassLaneAble, glassOnScreen } from "@/components/liquid-glass/lane/lane";
-import { DEADLINE_GRACE, curtainDown, drawnLeft, waitLeft } from "@/theme/liquidEntry";
+import { DEADLINE_GRACE, curtainDown, drawnLeft, waitLeft } from "./entry";
 
 /** A glass that is drawn at rest: a host of the kit's glass. (A lens group's lens is drawn only while it moves.) */
 const HOSTS = "[data-glass-host]:not([data-glass-lens-group])";
@@ -49,7 +49,7 @@ export const warmGlass = () => void getGlassEngine();
 /**
  * The glass has just come to the page (call it in the commit that brings it): the curtain comes down,
  * and `glassShown` is done, once every glass in view has drawn and is on the screen, or the
- * deadline has passed (`DEADLINE` in `theme/liquidEntry.ts`). Returns what ends the wait (the glass
+ * deadline has passed (`DEADLINE` in `entry.ts`). Returns what ends the wait (the glass
  * is leaving). A wait ended and started again in one go is one wait (React's StrictMode sets every
  * effect up twice on the dev server: the curtain must not come down in between).
  */

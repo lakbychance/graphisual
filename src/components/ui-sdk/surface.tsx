@@ -1,19 +1,32 @@
 import { use, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { GlassContext, type GlassFrostKind } from "./glass";
+import { GlassContext, type GlassFrostKind, type GlassSheetMotion } from "./glass";
 
 /**
  * Frosted glass for a surface that holds content, while the glass is on (`GlassContext`): the
  * kit's card glass (`card`: a panel, a sheet, a label, a pill) or its field glass (`field`: a text
  * box, a number box). Returns `[host, glass]`: spread `host` on the element that is the surface
  * (positioned, not scrolling, with the corners the glass takes) and render `glass` as its first
- * child. The surface's own plate steps aside through tokens (`data-glass-frost`, in
- * `src/liquid/liquid.css`). Without the glass: no attributes and nothing to render.
+ * child. The surface's own plate steps aside through tokens (`data-glass-frost`, in the glass's
+ * own stylesheet). Without the glass: no attributes and nothing to render.
  */
 export function useFrost(kind: GlassFrostKind = "card"): [host: { "data-glass-host"?: ""; "data-glass-frost"?: GlassFrostKind }, glass: ReactNode] {
   const glass = use(GlassContext);
   if (!glass) return [{}, null];
   return [{ "data-glass-host": "", "data-glass-frost": kind }, <glass.Frost kind={kind} />];
+}
+
+/** Whether the glass is on (`GlassContext`): for what lays itself out differently in it. */
+export function useGlassOn(): boolean {
+  return use(GlassContext) !== null;
+}
+
+/**
+ * How a sheet of glass moves between its two ends while the glass is on (`GlassKit.sheet`), or null:
+ * the sheet keeps its theme's own motion.
+ */
+export function useSheetMotion(): GlassSheetMotion | null {
+  return use(GlassContext)?.sheet ?? null;
 }
 
 /** Panel — raised surface with the skin's texture overlay (grain, scanlines, hatch…). */

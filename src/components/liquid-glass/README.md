@@ -114,7 +114,7 @@ springs, light and cohesion constants are untouched):
   page (its springs, swell, lens, pull, light, and every uniform). Liquid draws only this way (the
   owner's decision, 2026-12-14): the kit's WebGL drawing, on the page or in the worker, is gone, and
   where a worker cannot have WebGPU there is no glass (Liquid is then not offered:
-  `src/theme/liquidSupport.ts`).
+  `src/liquid/support.ts`).
   - `gpu-backend.ts` (new): the glass's drawing on WebGPU. One device draws every glass straight
     into its own handed-over canvas (a WebGPU canvas), with the pictures shared on the GPU; the
     kit's shader is the same maths (`gpu-shader.ts`, made from `FRAGMENT` with naga). `VERTEX` and
@@ -165,7 +165,7 @@ springs, light and cohesion constants are untouched):
     with a stand-in for their `style` and `dataset`, and a host hands out its list and droplets
     with one too. Nothing page-wide is wrapped, and no style is worked out for it).
   - The worker tells the page whether it has WebGPU (`ready`, `failed`), and `lane.ts` passes it
-    on to `src/theme/liquidSupport.ts`. A device lost mid-visit is replaced once inside the worker
+    on to `src/liquid/support.ts`. A device lost mid-visit is replaced once inside the worker
     (`reset`: every glass sends all of itself again, `laneEngine` in `engine.ts`); lost again, or
     failing, WebGPU gives up (`gpu-failed`) and nothing else takes its place (the owner's decision:
     not handled): the lane ends and every glass takes its CSS look (the kit's own `lost`). When the

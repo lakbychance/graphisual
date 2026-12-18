@@ -5,7 +5,8 @@ import path from "path";
 import { reactScanPlugin, pwaPlugin, bundleAnalyzerPlugin, prerenderPlugin, analyticsPlugin, liquidHeadPlugin } from "./plugins/vite-plugins";
 import { AUTHOR_NAME, SITE_NAME, TWITTER_HANDLE } from "./src/utils/constants";
 import { STORE_NAME } from "./src/constants/store";
-import { LIQUID_GPU_KEY, THEME } from "./src/theme/constants";
+import { THEME } from "./src/theme/constants";
+import { LIQUID_GPU_KEY } from "./src/liquid/constants";
 
 /**
  * The labs are design surfaces: the rework lab (`/rework-lab`, `src/lab/`) for reviewing the run UI,

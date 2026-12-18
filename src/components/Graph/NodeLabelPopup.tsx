@@ -1,6 +1,5 @@
-import { use, useEffect, useRef, useState } from "react";
-import { Input, Popover, PopoverContent } from "@/components/ui-sdk";
-import { GlassContext } from "@/components/ui-sdk/glass";
+import { useEffect, useRef, useState } from "react";
+import { CheckedField, Input, Popover, PopoverContent, useGlassOn } from "@/components/ui-sdk";
 
 interface NodeLabelPopupProps {
   anchorPosition: { x: number; y: number };
@@ -23,7 +22,7 @@ export const NodeLabelPopup = ({ anchorPosition, nodeId, currentLabel, onConfirm
   const [taken, setTaken] = useState<string | null>(null);
   // In glass the field also shakes, as the kit's own does (`CheckedField`). The message is the same
   // note in the pop-up in every theme, there while the name is taken.
-  const glass = use(GlassContext);
+  const glass = useGlassOn();
 
   const handleClose = () => setIsOpen(false);
 
@@ -71,11 +70,7 @@ export const NodeLabelPopup = ({ anchorPosition, nodeId, currentLabel, onConfirm
           if (e.key === "Escape") { e.stopPropagation(); handleClose(); }
         }}
       >
-        {glass ? (
-          <glass.CheckedField invalid={taken !== null}>{field}</glass.CheckedField>
-        ) : (
-          field
-        )}
+        <CheckedField invalid={taken !== null}>{field}</CheckedField>
         {taken !== null && (
           <p id="node-label-taken" role="status" className="gs-description mt-1.5 text-center whitespace-nowrap">
             {taken} is already taken

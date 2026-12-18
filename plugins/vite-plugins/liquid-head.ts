@@ -1,12 +1,12 @@
 import type { Plugin } from "vite";
 
 /**
- * The Liquid theme shows all at once (see `src/theme/liquidEntry.ts`): this puts a small script
+ * The Liquid theme shows all at once (see `src/liquid/entry.ts`): this puts a small script
  * and one style rule at the top of the app page, for builds that have the theme (dev server and
  * previews; see `labs` in vite.config.ts). A production build's page has neither.
  *
  * When the page opens with Liquid saved, before anything else is fetched:
- * - Liquid draws only with WebGPU (`src/theme/liquidSupport.ts`): on a page that cannot have it (not
+ * - Liquid draws only with WebGPU (`src/liquid/support.ts`): on a page that cannot have it (not
  *   secure, no WebGPU, no workers or canvases for them), or a device known not to draw it (the answer
  *   kept under `gpuName`), the script does nothing more, and the app shows the default theme;
  * - the curtain goes on <html> (`data-glass-wait`), and with it the theme (`data-theme`) on a device

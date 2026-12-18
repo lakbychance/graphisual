@@ -1,8 +1,8 @@
 /**
  * The app's notifications. Every caller says them here, in the words and with the options it
- * always had; where they show depends on the theme. The Liquid theme's glass brings its own
- * stack of frosted notifications and takes them over while it is on the page (`takeToasts`, from
- * `src/liquid/toasts.tsx`); every other theme shows them as before.
+ * always had; where they show depends on the theme. A theme's part may bring its own stack of
+ * notifications and take them over while it is on the page (`takeToasts`, see `theme/needs.ts`);
+ * otherwise they show as they always have.
  */
 import { toast as plain } from "sonner";
 

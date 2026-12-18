@@ -13,7 +13,7 @@
  * first paint, as before; one known not to draw it, or without WebGPU at all, opens in the default
  * theme without a glimpse of Liquid; one not known yet waits behind the default theme's background.
  *
- * Only in builds with `__LIQUID_THEME__`: every caller asks that first.
+ * The theme engine asks it as Liquid's device check (`theme.ts`), only in builds that have the theme.
  */
 import { LIQUID_GPU_KEY } from "./constants";
 
@@ -31,6 +31,7 @@ export function watchLiquidSupport(listener: () => void) {
 /** What the glass's worker or the check found; kept on the device for the next visit's first paint. */
 export function setLiquidSupported(ok: boolean) {
   if (known !== null) return;
+  rememberedLiquidSupport();
   known = ok;
   try {
     localStorage.setItem(LIQUID_GPU_KEY, ok ? "1" : "0");
@@ -40,16 +41,18 @@ export function setLiquidSupported(ok: boolean) {
   for (const listener of [...listeners]) listener();
 }
 
-/** What this device answered on an earlier visit (null: never asked). Read once. */
-const remembered: boolean | null = (() => {
+/** What this device answered on an earlier visit (null: never asked). Read once, before this visit's answer is kept. */
+let remembered: boolean | null | undefined;
+export function rememberedLiquidSupport(): boolean | null {
+  if (remembered !== undefined) return remembered;
   try {
     const saved = typeof localStorage === "undefined" ? null : localStorage.getItem(LIQUID_GPU_KEY);
-    return saved === "1" ? true : saved === "0" ? false : null;
+    remembered = saved === "1" ? true : saved === "0" ? false : null;
   } catch {
-    return null;
+    remembered = null;
   }
-})();
-export const rememberedLiquidSupport = () => remembered;
+  return remembered;
+}
 
 /**
  * What can be asked at once: a secure page with WebGPU, workers, and canvases that can be handed to
@@ -64,9 +67,9 @@ export function liquidCould(): boolean {
 /**
  * Whether the app shows a saved Liquid now: known to draw on this visit, or (not known yet) known to
  * on an earlier one. A page whose answer has yet to come shows the default theme meanwhile (behind
- * the curtain, see `theme/liquidEntry.ts`).
+ * the curtain, see `entry.ts`).
  */
-export const liquidShowable = () => known === true || (known === null && remembered === true && liquidCould());
+export const liquidShowable = () => known === true || (known === null && rememberedLiquidSupport() === true && liquidCould());
 
 /**
  * The check (in a worker, as the glass draws): WebGPU there, an adapter (asked again a moment later

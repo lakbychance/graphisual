@@ -49,8 +49,8 @@ export type CanvasFrame = Pick<
   | "isEdgeFocused" | "runMarks" | "currentAlgorithm" | "isVisualizing"
 > & { width: number; height: number; drafting: boolean; colours: number; steady: boolean };
 /**
- * Each canvas's last frame (kept, not used, here): the Liquid theme draws the board under its glass
- * from it, as this canvas shows it (`src/liquid/board-data.ts`).
+ * Each canvas's last frame (kept, not used, here): for whatever draws the board as this canvas shows
+ * it, frame for frame, elsewhere on the page.
  */
 export const canvasDrawn = new WeakMap<HTMLCanvasElement, CanvasFrame>();
 

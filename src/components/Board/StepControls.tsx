@@ -1,7 +1,6 @@
-import { use, type ComponentProps, type ReactNode } from "react";
+import { type ComponentProps, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, SkipBack, SkipForward } from "lucide-react";
-import { Button, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui-sdk";
-import { GlassContext } from "@/components/ui-sdk/glass";
+import { Button, GlassStrip, Tooltip, TooltipContent, TooltipTrigger, useGlassOn } from "@/components/ui-sdk";
 
 interface StepControlsProps {
   stepIndex: number;
@@ -38,13 +37,13 @@ function StepKey({ label, children, ...props }: { label: string; children: React
  * arrow keys, Home and End are the global transport shortcuts
  * (useGraphActions), so they must not also move focus between these keys.
  *
- * In glass mode (`GlassContext`) the group is one body of glass, as a toolbar is (bare or not).
+ * In glass mode the group is one body of glass (`GlassStrip`), as a toolbar is (bare or not).
  */
 export const StepControls = ({
   stepIndex, totalSteps, isPlaying, canStepBackward, canStepForward,
   onJumpToStart, onStepBackward, onStepForward, onJumpToEnd, onTogglePlay, onStop, bare = false,
 }: StepControlsProps) => {
-  const glass = use(GlassContext);
+  const glass = useGlassOn();
   const keys = (
     <>
       <StepKey label="Jump to start" disabled={!canStepBackward} onClick={onJumpToStart}><SkipBack aria-hidden="true" /></StepKey>
@@ -66,16 +65,14 @@ export const StepControls = ({
   );
   if (glass) {
     return (
-      <div
+      <GlassStrip
         role="group"
         aria-label="Step controls"
         data-surface={bare ? undefined : "panel"}
-        data-glass-host=""
-        data-glass-body=""
-        className={`gs-toolbar gs-panel rounded-[var(--panel-radius)] ${bare ? "gap-1" : "justify-around gap-1 md:gap-2"}`}
+        className={bare ? "gap-1" : "justify-around gap-1 md:gap-2"}
       >
-        <glass.Body>{keys}</glass.Body>
-      </div>
+        {keys}
+      </GlassStrip>
     );
   }
   return (

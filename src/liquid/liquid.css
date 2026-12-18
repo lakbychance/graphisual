@@ -15,7 +15,7 @@
  * Every colour, alpha and blur of the body is a `--glass-*` token (`src/theme/tokens.css`).
  */
 /* Liquid chosen in Settings: the browser lays a picture of the theme the page had over the page
-   (the old side of a view transition, `src/theme/liquidEntry.ts`) and keeps it there, still and
+   (the old side of a view transition, `src/liquid/entry.ts`) and keeps it there, still and
    whole, while the page changes underneath and its glass draws; the transition is then ended, and
    the page shows as it is, at once: a change of theme is a cut, as between any two themes. */
 @keyframes glass-swap-hold {

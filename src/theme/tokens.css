@@ -3,8 +3,8 @@
  * and dimension used across the app (UI, SVG graph, Canvas, export).
  *
  * `:root` holds the light theme (Paper). `[data-theme="dark"]` is Tungsten,
- * `[data-theme="blueprint"]` is Blueprint and `[data-theme="liquid"]` is Liquid
- * (dark only; its toolbars are the Liquid Glass kit's glass, see src/liquid/);
+ * `[data-theme="blueprint"]` is Blueprint (one more block belongs to a theme with
+ * optional needs, see README.md);
  * `data-theme` on <html> (set by useApplyTheme) selects one. Each block is also exposed as a `[data-skin]`
  * scope so the theme playground can render several themes on one page.
  *
@@ -250,9 +250,9 @@
   --phys-arrive-response: 0.2;
   --phys-arrive-damping: 1;
 
-  /* glass: a body of the Liquid Glass kit's clear glass (a toolbar in the Liquid theme; read only on
-     `[data-glass-body]`, in src/liquid/liquid.css, so no other theme ever shows them). Until the glass
-     has drawn, and for good without WebGL2, the body is frosted: a white veil, a rim and a backdrop
+  /* glass: a body of a glass kit's clear glass (a toolbar; read only on `[data-glass-body]`, in the
+     kit's own stylesheet, so no theme without the kit ever shows them). Until the glass has drawn,
+     and for good where it cannot draw, the body is frosted: a white veil, a rim and a backdrop
      blur (the kit's own fallback for clear glass on a dark page). Its keys keep only a faint fill
      when on or chosen, and fade when disabled. */
   --glass-veil: rgb(255 255 255 / 0.1);
@@ -277,7 +277,7 @@
   --glass-surface-radius: 24px;
   --glass-popover-radius: 26px;
   /* Frosted glass that holds content (the Notebook, the edge list, a tooltip, the hint; the kit's
-     card): the kit card's own corners, and its look until the glass has drawn (and without WebGL2). */
+     card): the kit card's own corners, and its look until the glass has drawn (and where it cannot draw). */
   --glass-card-radius: 28px;
   --glass-card-veil: rgb(40 40 40 / 0.62);
   --glass-card-rim: rgb(255 255 255 / 0.45);
