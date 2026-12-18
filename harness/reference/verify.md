@@ -3,8 +3,9 @@
 Read on demand: when running or changing a check. Run everything from inside a job worktree, as
 `cd <worktree> && …` or with absolute worktree paths.
 
-- `gate.sh`: the guard's self-check (`guard-check.sh`, only when `harness/` or `.claude/` differs
-  from `origin/main`: a broken guard would lock every session out), own dependencies, lint, unit
+- `gate.sh`: the self-checks of the guard (`guard-check.sh`) and of `servers.mjs`
+  (`servers-check.sh`), only when `harness/` or `.claude/` differs from `origin/main` (a broken
+  guard would lock every session out), own dependencies, lint, unit
   tests, typecheck + production build. Refuses to run on `main`. `own-deps.mjs` fails if the
   worktree has no `node_modules` of its own or the code imports a package missing from it: a job
   nested in the owner's copy could otherwise pick it up from the owner's `node_modules` and pass
@@ -36,6 +37,17 @@ Read on demand: when running or changing a check. Run everything from inside a j
   `<OS temp folder>/graphisual-harness/<worktree-name>/shots/<label>/` (printed at start and end).
 - `test-report.mjs`: every test added or removed since the branch left `origin/main` (or `main`
   when there is no `origin/main`), for the inspector to judge against `TESTING.md`.
+- `servers.mjs <list|stop|check> [--all] [folder …]`: servers (anything listening on a TCP port)
+  and test browsers (headless or automation-flagged) run from the given folders (default: this
+  worktree). `list` shows each with pid, port, age and folder, marking the job's dev server (the
+  port file); `stop` stops their process trees (TERM, then KILL after 3 s) and waits, keeping the
+  dev server unless `--all`; `check` exits 1 if anything but the dev server is left. A process
+  belongs to a folder by its working directory, or by descending from a process that does; never
+  by port or name alone. Never stopped: the owner's copy's processes, other jobs', Claude Code
+  sessions, anything in a terminal window. Folders must be a job worktree or an agent's own scratch
+  subfolder in the OS temp folder: `/`, home, the OS temp folder itself, a session's shared
+  scratchpad and Claude's temp folders above it, and the owner's copy are refused (exit 2), stopping
+  nothing; without `ps` and `lsof` it says so (exit 3). Self-check: `servers-check.sh`.
 - `preview-url.sh`: the Vercel preview for the worktree's pushed commit; with none, "none" and the
   job's dev-server links (this computer, and another device on the same network).
 
@@ -50,4 +62,6 @@ test repos in the temp folder, `site-check.mjs` builds and caches there, and the
 Build output and `node_modules` are the app's own. Keep scratch and logs out of the repo too.
 
 Habits: keep each probe under 10 minutes, one page at a time; never wait with a `pgrep -f` loop
-(when a background command finishes, read its output).
+(when a background command finishes, read its output); stop what you start when its check ends
+(`servers.mjs stop <your own scratch subfolder>`, never the scratchpad itself), never by name or
+port.

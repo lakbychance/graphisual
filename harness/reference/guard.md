@@ -9,7 +9,10 @@ requests; `reset --hard`, `clean -f`, branch delete/rename, worktree removal (al
 whole worktree) and `git stash`, except that a finished job (`reference/git.md`, "Finished jobs")
 may be removed with `git worktree remove` and `git branch -d|-D work/<slug>` (clean, merged, and
 its dev server stopped). It refuses a commit message or pull request title/body (inline, heredoc or
-message/body file) holding a Claude Code session link; files being committed aren't checked. Job worktrees nested in the owner's copy (`.claude/worktrees/<slug>`) are
+message/body file) holding a Claude Code session link; files being committed aren't checked. It
+refuses stopping processes by name or port (`pkill`, `killall`, `kill` of what `pgrep`, `pidof`,
+`fuser` or `lsof -t` find) and `kill -1` / `kill 0`: `kill <pid>` of what you started, or
+`harness/verify/servers.mjs stop <folder>`, is the way. Job worktrees nested in the owner's copy (`.claude/worktrees/<slug>`) are
 judged by their own branch. It treats **any checkout on `main`, and the session's main checkout
 (first in `git worktree list`) on whatever branch or none, as the owner's own copy**: no edits,
 commits, installs or branch switches there, and no obvious file-changing shell commands aimed at it
