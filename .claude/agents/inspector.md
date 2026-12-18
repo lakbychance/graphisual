@@ -27,6 +27,10 @@ Bash is for running the verify scripts and read-only git commands only.
   full smoke run (many minutes) is the one allowed long check: run it in the background and
   read it when it finishes, or as two halves (`smoke.mjs --shard 1/2`, then `--shard 2/2`). Start
   every shell command with `cd <worktree> &&`, or use absolute worktree paths.
+- Stop what you start (servers, previews, browsers, probes) as soon as the check that needed it
+  ends: by its pid, or `node <worktree>/harness/verify/servers.mjs stop <your scratch subfolder>`
+  (your own subfolder, never the scratchpad itself). Never stop anything by name or port, or
+  anything you didn't start; the job's dev server stays up.
 
 ## Check, in this order
 
@@ -68,6 +72,8 @@ Bash is for running the verify scripts and read-only git commands only.
   must be concrete and fixable: what, where, why it matters, what would satisfy it.
 - **Decisions for the owner:** each with the question, both options as a learner would see them,
   your recommendation and an everyday analogy.
+- **Servers:** "none left running", from `node <worktree>/harness/verify/servers.mjs check <your
+  scratch subfolder> <worktree>` run just before the verdict; otherwise what is left and why.
 
 Long evidence (logs, measurements, screenshot lists) goes into a file in your scratch folder; give
 its path instead of pasting it.

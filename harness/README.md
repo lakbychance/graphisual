@@ -63,7 +63,8 @@ safety guard doesn't load), and sign in to GitHub (`gh auth login`; Claude tells
   identical to main's; build rounds run only the flows for the parts touched), `site-check.mjs`
   (is the built website identical to main's?), `areas.mjs` (which flows each part of the app
   needs), `shots.mjs` (screenshots in 3 themes × desktop and phone), `test-report.mjs` (tests added
-  or removed) and `preview-url.sh` (the Vercel preview). Usage: `harness/reference/verify.md`.
+  or removed), `servers.mjs` (lists and stops the servers and test browsers a check left running)
+  and `preview-url.sh` (the Vercel preview). Usage: `harness/reference/verify.md`.
 - **`harness/reference/`**: detail the skill reads only when needed: asking you questions and
   checkpoints (`asking.md`), git and pull requests (`git.md`), the checks (`verify.md`), previews and
   lab routes (`visual-review.md`), the guard (`guard.md`).

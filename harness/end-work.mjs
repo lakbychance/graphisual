@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Tidies finished jobs: removes a job's worktree (.claude/worktrees/<slug>) and its local branch
-// work/<slug>, only when the worktree is clean, its dev server is stopped and the job is merged into
-// origin/main. Then it brings the owner's copy up to date, but only by a fast-forward of a clean
-// copy on main that is behind origin/main, never over ignored local files, and reinstalls
-// its packages if the lockfile changed. The guard allows the same commands typed by hand in
+// work/<slug>, only when the worktree is clean and the job is merged into origin/main; first it stops
+// every server and test browser still running from that worktree (verify/servers.mjs, --all), and
+// keeps the job if its dev server still answers. Then it brings the owner's copy up to date, but
+// only by a fast-forward of a clean copy on main that is behind origin/main, never over ignored
+// local files, and reinstalls its packages if the lockfile changed. The guard allows the same commands typed by hand in
 // exactly those cases, using the checks below.
 // Usage: node harness/end-work.mjs [slug]   (no slug: every finished job; new-work.sh runs this)
 import { execFileSync } from "node:child_process";
@@ -43,8 +44,11 @@ export function notMerged(repo, branch) {
   return `${branch} is not merged into origin/main, and gh shows no pull request merged at its last commit`;
 }
 
-/** Why the worktree at `dir` must stay, or null when it is a clean job worktree whose branch is merged. */
-export function unfinishedWorktree(dir, all = worktrees(dir)) {
+/**
+ * Why the worktree at `dir` must stay, or null when it is a clean job worktree whose branch is merged
+ * and whose dev server is not answering (`server: false` skips that last check).
+ */
+export function unfinishedWorktree(dir, all = worktrees(dir), { server = true } = {}) {
   const abs = existsSync(dir) ? realpathSync(dir) : path.resolve(dir);
   const wt = all.slice(1).find((w) => w.path === abs);
   if (!wt || path.dirname(abs) !== jobsDir(all) || wt.branch !== `work/${path.basename(abs)}`) {
@@ -53,7 +57,7 @@ export function unfinishedWorktree(dir, all = worktrees(dir)) {
   if (tryRun("git", ["status", "--porcelain"], abs) !== "") return `${abs} has uncommitted or untracked files`;
   let port = null;
   try { port = readFileSync(path.join(run("git", ["rev-parse", "--absolute-git-dir"], abs), "harness-port"), "utf8").trim(); } catch {}
-  if (port && tryRun("curl", ["-s", "-o", "/dev/null", "--max-time", "1", `http://localhost:${port}/`]) !== null) {
+  if (server && port && tryRun("curl", ["-s", "-o", "/dev/null", "--max-time", "1", `http://localhost:${port}/`]) !== null) {
     return `${abs} still has its dev server answering on port ${port}; stop it first`;
   }
   return notMerged(abs, wt.branch);
@@ -126,14 +130,20 @@ export function syncOwner(dir) {
   }
 }
 
-function main(slug) {
+async function main(slug) {
   const here = path.dirname(fileURLToPath(import.meta.url));
   tryRun("git", ["fetch", "-q", "origin", "main"], here);
   const all = worktrees(here);
   const jobs = all.slice(1).filter((w) => path.dirname(w.path) === jobsDir(all) && (!slug || path.basename(w.path) === slug));
   if (slug && !jobs.length) { console.log(`end-work: no job worktree named ${slug}`); return 1; }
   for (const { path: wt, branch } of jobs) {
-    const why = unfinishedWorktree(wt, all);
+    let why = unfinishedWorktree(wt, all, { server: false });
+    if (!why) {
+      // A finished job: whatever still runs from its worktree (dev server, checks' leftovers) goes first.
+      const { stopServers } = await import("./verify/servers.mjs");
+      stopServers([wt], { all: true, prefix: `end-work: ${path.basename(wt)}:`, quiet: true });
+      why = unfinishedWorktree(wt, all);
+    }
     if (why) { if (slug) console.log(`end-work: kept: ${why}`); continue; }
     try {
       run("git", ["worktree", "remove", wt], all[0].path);
@@ -147,4 +157,4 @@ function main(slug) {
   return 0;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(main(process.argv[2]));
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(await main(process.argv[2]));

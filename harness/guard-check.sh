@@ -216,6 +216,23 @@ row allow Bash job   'gh pr create --base main --head work/selftest --title t --
 row block Bash job   $'gh pr edit 12 --body-file - <<\'EOF\'\nBody\nhttps://claude.ai/code/session_EXAMPLE\nEOF'
 row allow Bash job   "grep -rn 'claude.ai/code/session' CLAUDE.md && git commit -m 'Rule: no session links'"
 
+# --- Processes are stopped by the pid you started (or servers.mjs), never by name or port.
+row allow Bash job   'kill 12345'
+row allow Bash job   'kill -TERM 12345 12346 2>/dev/null; sleep 1'
+row allow Bash job   'node harness/verify/servers.mjs stop /tmp/scratch/me'
+row allow Bash job   'lsof -nP -iTCP -sTCP:LISTEN; lsof -ti:5173; pgrep -l node'
+row allow Bash job   'kill -l'
+row block Bash job   'pkill -f vite'
+row block Bash job   'killall node'
+row block Bash job   'kill -9 -1'
+row block Bash job   'kill -- -1'
+row block Bash job   'kill 0'
+row block Bash job   'kill $(lsof -ti:5173)'
+row block Bash job   'lsof -ti tcp:5173 | xargs kill -9'
+row block Bash job   'kill $(pgrep -f vite)'
+row block Bash job   'pgrep -f "Google Chrome" | xargs kill'
+row block Bash job   'bash -c "pkill node"'
+
 # --- Job worktrees nested in the owner's copy (.claude/worktrees/<slug>) are judged by their own
 # branch; a finished job (clean, merged) may be removed by hand, nothing else.
 row allow Bash owner 'echo hi > .claude/worktrees/selftest/notes.txt'

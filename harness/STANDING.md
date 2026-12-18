@@ -70,6 +70,7 @@ copy, session or passing situation: those go in the job's `STATUS.md`. Backgroun
 - Keeps about 95% of left/right and up/down pair orders (2026-12-05: pairs drawn 3 node widths or more apart the other way never count as a swap) and never moves a node across the middle; phone rims may be ¾ radius apart.
 
 ## Harness
+- (2026-12-18) Whatever a check starts (servers, previews, test browsers) is closed as soon as that check ends; while a job is open only its one dev server stays up, and tidying the job closes it. The harness never stops anything it didn't start.
 - `BACKLOG.md` holds no items; it is a template, and an item starts only when the owner asks.
 - Harness docs say nothing about how the owner reviews; plain language plus an everyday analogy stays.
 - Lean context: this digest, job-local decisions, resume cards, capped reports, fresh agents after two fix rounds, inspection budget.
