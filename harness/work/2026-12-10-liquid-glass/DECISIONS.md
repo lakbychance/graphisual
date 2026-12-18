@@ -125,3 +125,4 @@ Entry format (one line): `- <date> · <short title>: <status>. <question, answer
 - 2026-12-18 · Glass tint stays as it is, darker than the iOS default (answered).
 - 2026-12-18 · System font in Liquid also covers the graph's labels, both renderers and the board under the glass, so one typeface is on screen; exports keep matching the screen (assumed: the owner left it to us; replaces the 'interface text only' assumption above).
 - 2026-12-18 · After the first-open menu study: build the idle-redraws fix (glass keeps redrawing ~2 s after a menu opens, and an open menu asks for ~30 frames a second while still), after the iOS changes; the Custom tab's first-showing hitch is not fixed for now (answered).
+- 2026-12-18 · Liquid gets its own sound set that signifies the theme (answered): three candidates (glass taps, water drops, a blend) switchable on preview links only; the owner picks by ear, the other two are removed (pending: which one).
