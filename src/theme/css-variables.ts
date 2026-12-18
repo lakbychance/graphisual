@@ -21,14 +21,29 @@ export function getCSSVar(name: string): string {
 
 /**
  * Clear the CSS variable cache. Should be called when theme changes.
+ * Whoever drew with what was read (the Performance renderer's canvas) hears of it (`watchCSSVars`).
  */
 export function invalidateCSSVarCache(): void {
+  // Nothing read since the last clear: nothing drawn holds old colours.
+  if (cache.size === 0) return;
   cache.clear();
   generation++;
+  for (const listener of listeners) listener();
 }
 let generation = 0;
+const listeners = new Set<() => void>();
 /** How many times the cache was cleared: what was read before the last clear may be another theme's. */
 export const cssVarGeneration = () => generation;
+/**
+ * Hear each clear (for `useSyncExternalStore`, with `cssVarGeneration`). The page's colours change
+ * (`data-theme`) just before: a renderer keyed on this draws again in them within the same frame,
+ * whatever changed them (a theme picked, the device's light or dark under "system", a saved theme
+ * with needs shown once this visit knows it can be), where one keyed on the saved theme missed the last two.
+ */
+export function watchCSSVars(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
 
 // ============================================================================
 // Typed Color State Accessors

@@ -8,6 +8,7 @@ import {
   useEffect,
   useCallback,
   useImperativeHandle,
+  useSyncExternalStore,
   type Ref,
 } from "react";
 import { createPortal } from "react-dom";
@@ -27,7 +28,7 @@ import { useCanvasRenderLoop } from "../../hooks/useCanvasRenderLoop";
 import { useRunMarks } from "../Graph/RunMarks";
 import { useNodeLabelEdit } from "../../hooks/useNodeLabelEdit";
 import { EdgePopup } from "../Graph/EdgePopup";
-import { useSettingsStore } from "../../store/settingsStore";
+import { cssVarGeneration, watchCSSVars } from "@/theme/css-variables";
 import { useIsDesktop } from "../../hooks/useMediaQuery";
 
 // Renderers
@@ -63,8 +64,10 @@ export function CanvasGraph({ ref }: { ref?: Ref<CanvasGraphHandle> }) {
   const panTarget = useGraphStore((state) => state.viewport.pan);
   const { zoom, pan } = useSpringViewport({ zoomTarget, panTarget });
 
-  // Theme subscription for re-rendering on theme change
-  const theme = useSettingsStore((state) => state.theme);
+  // The colours the canvas reads: they change with the theme on the page, not the one saved
+  // ("system" follows the device; a saved theme with needs shows the default theme until this visit
+  // knows it can be shown), so the canvas draws again each time they are read afresh.
+  const theme = useSyncExternalStore(watchCSSVars, cssVarGeneration);
 
   useEffect(() => {
     invalidateCrosshatchCache();

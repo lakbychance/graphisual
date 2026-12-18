@@ -80,6 +80,10 @@ user picks theme
   → CSS cascade activates the matching token block; Canvas re-reads fresh values
 ```
 
+The Performance renderer's canvas draws again on each clear of that cache (`watchCSSVars`), not on
+the saved theme: the theme on the page can change with nothing saved changing ("system" following
+the device, a saved theme with needs shown once the visit knows it can be shown).
+
 - [`hooks.ts`](./hooks.ts) — `useApplyTheme()` (call once, in `App.tsx`) and `useResolvedTheme()`
   (for consumers that need the resolved value). `useResolvedTheme` uses `useSyncExternalStore`, so
   switching the OS appearance while on **System** updates the app live.
