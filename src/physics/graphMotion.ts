@@ -585,6 +585,11 @@ export function useMotionFrame(): number {
   return useSyncExternalStore(subscribe, () => frame);
 }
 
+/** Called on every simulated frame, after the store has the frame's positions and the bows are published. */
+export function subscribeMotion(listener: () => void): () => void {
+  return subscribe(listener);
+}
+
 /** The dashes of the line being drawn: a dash and the gap after it. */
 export const DRAFT_DASH = [8, 4] as const;
 

@@ -209,14 +209,13 @@ export function leaveGlassLane() {
   dropHolds()
 }
 
-/** The worker has WebGPU ready: what changes on the board goes to it as data (`sendBoard`). */
+/** The worker has WebGPU ready: what changes on the board goes to it as data (`markBoard`). */
 let gpuLane = false
 /** How long the worker took to get WebGPU ready on this load (ms; for the tests and the evidence). */
 let gpuReadyMs: number | null = null
 export const glassGpuReadyMs = () => gpuReadyMs
 /** How long the last ended worker took to let go of its GPU (ms; null: it was ended without, after the wait). For the tests. */
 let lastDisposeMs: number | null = null
-let boardSink: ((op: Op) => void) | null = null
 const gpuWatchers = new Set<(on: boolean) => void>()
 export const glassGpuLane = () => gpuLane
 export const onGlassGpuLane = (watch: (on: boolean) => void) => {
@@ -228,11 +227,16 @@ const setGpuLane = (on: boolean) => {
   gpuLane = on
   for (const watch of gpuWatchers) watch(on)
 }
-/** The graph's data for the board the WebGPU lane draws under pictures taken without it; it reaches the worker before the next frame. */
-export function sendBoard(board: BoardData) {
-  boardGen++
-  boardSink?.({ o: 'board', board })
+/**
+ * (Graphisual fork) The board the WebGPU lane draws under pictures taken without the graph has
+ * changed: `build` makes its data once, as the glass's next frame begins, and the data goes to the
+ * worker with that frame. However often the board changes between two frames of the glass (a drag
+ * changes the graph several times a frame), it is built and sent once, as it is when the glass draws.
+ */
+export function markBoard(build: () => BoardData | null) {
+  boardBuild = build
 }
+let boardBuild: (() => BoardData | null) | null = null
 /**
  * How many times the board has been sent to the lane: glass that reads a picture with the graph left
  * out is drawn again when this changes (the board under it has), not on every frame it moves.
@@ -328,11 +332,12 @@ function start(): Lane {
     if (!ops.length) queueMicrotask(flush)
     ops.push(op)
   }
-  boardSink = loose
   const flush = () => {
     if (inFrame || !ops.length || ended) return
-    send({ t: 'frame', seq: 0, ops })
+    // (A frame that draws nothing sends what it asked, the board's data included, handed over with it.)
+    send({ t: 'frame', seq: 0, ops }, handed)
     ops = []
+    handed = []
   }
   /**
    * (Graphisual fork) The frames drawn ahead on these canvases go on them: now (`late` false), or on
@@ -616,6 +621,26 @@ function start(): Lane {
       inFrame = true
       holds = []
       beginHold()
+      // (Graphisual fork) The board, as it is now, built once for this frame (`markBoard`): its numbers and a new atlas are handed over, not copied.
+      if (boardBuild) {
+        const build = boardBuild
+        boardBuild = null
+        let board: BoardData | null = null
+        try {
+          board = build()
+        } catch (error) {
+          // (A board that could not be made is not sent, and the frame goes on: the error is reported after it.)
+          queueMicrotask(() => {
+            throw error
+          })
+        }
+        if (board) {
+          boardGen++
+          ops.push({ o: 'board', board })
+          handed.push(board.prims.buffer as ArrayBuffer)
+          if (board.atlas) handed.push(board.atlas)
+        }
+      }
       return true
     },
     end: () => {
@@ -790,7 +815,6 @@ function start(): Lane {
   const end = () => {
     if (ended) return
     ended = true
-    boardSink = null
     setGpuLane(false)
     settle(answered)
     for (const done of showing.values()) done()

@@ -10,7 +10,8 @@
  * the board still and the pointer away, the glass draws nothing.
  *
  * The Performance renderer is a canvas already: the snapshot copies its pixels as they are, so only
- * the SVG graph is painted here.
+ * the SVG graph is painted here. Under the bars, while the WebGPU lane draws the board from the
+ * graph's data (`board-data.ts`), either renderer's graph is left out of the pictures instead.
  */
 import type { ElementPainter } from "@/components/liquid-glass/dom-snapshot";
 import { drawGrid } from "@/components/GraphCanvas/renderers/gridRenderer";
@@ -26,13 +27,14 @@ import { getControlPoint } from "@/utils/geometry/calc";
 import { resolveNodeRunMark, resolveNodeVisState } from "@/utils/visualization/nodeVisState";
 import { runMarksAt, type Run, type RunMarks } from "@/utils/visualization/runView";
 import { holeHere, setMarksShown } from "./board-data";
+import { watchAround } from "./observe-around";
 
 /** The graph's element in either renderer (its accessible name). */
 const GRAPH = '[aria-label="Graph canvas"]';
 
 /** A run's marks for the step on screen, as the SVG renderer has them (`useRunMarks`), kept while the step stays. */
 let marked: { run: Run; index: number; turn: boolean; asked: number | null; marks: RunMarks | null } | null = null;
-// (Prototype: the board from data draws no run marks, so pictures keep the graph while they show.)
+// (The board from data draws no run marks, so pictures keep the graph while they show.)
 setMarksShown(() => marksOnScreen() !== null);
 function marksOnScreen(): RunMarks | null {
   const s = useGraphStore.getState();
@@ -78,6 +80,18 @@ function edgeReaches(edge: GraphEdge, bow: EdgeBow | null, area: Area) {
  * Returns false for any other element (the snapshot paints it).
  */
 export const paintBoard: ElementPainter = (element, ctx, { origin, region, opacity }) => {
+  // The canvas renderer's graph is left out too while the lane draws it from data (the same hole as below); otherwise the snapshot copies its pixels.
+  if (element instanceof HTMLCanvasElement && element.matches(GRAPH)) {
+    if (!holeHere()) return false;
+    const rect = element.getBoundingClientRect();
+    const r = region ?? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+    const x0 = Math.max(rect.left, r.left);
+    const y0 = Math.max(rect.top, r.top);
+    const x1 = Math.min(rect.right, r.right);
+    const y1 = Math.min(rect.bottom, r.bottom);
+    if (x1 > x0 && y1 > y0) ctx.clearRect(x0 - origin.left, y0 - origin.top, x1 - x0, y1 - y0);
+    return true;
+  }
   if (!(element instanceof SVGSVGElement) || !element.matches(GRAPH)) return false;
   const vb = element.viewBox.baseVal;
   const rect = element.getBoundingClientRect();
@@ -93,7 +107,7 @@ export const paintBoard: ElementPainter = (element, ctx, { origin, region, opaci
   const x1 = Math.min(rect.right, r.right);
   const y1 = Math.min(rect.bottom, r.bottom);
   if (x1 <= x0 || y1 <= y0) return true;
-  // (Prototype, WebGPU lane) The graph is left out of the band, and what the page painted under it: the lane draws the board there from data.
+  // (WebGPU lane) The graph is left out of the band, and what the page painted under it: the lane draws the board there from data.
   if (holeHere()) {
     ctx.clearRect(x0 - origin.left, y0 - origin.top, x1 - x0, y1 - y0);
     return true;
@@ -155,23 +169,33 @@ export const paintBoard: ElementPainter = (element, ctx, { origin, region, opaci
  * Calls `changed` whenever the board on screen changes: anything in the graph's part of the page
  * (an SVG attribute, a node added, the view box following the zoom and pan springs, a canvas
  * redrawn). Changes elsewhere (the bars themselves, which the glass writes to) are left out.
+ * `where`: the elements that changed, the graph's own apart (`inGraph`).
+ *
+ * While the lane draws the graph from data (`holed`), the graph's insides are not watched (its
+ * store and its motion say when it changes), only its element's own attributes (`watchAround`);
+ * `rewire` follows `holed` when it changes.
  */
-export function watchBoard(changed: (where: Set<Element>) => void): () => void {
+export function watchBoard(changed: (where: Set<Element>, inGraph: Set<Element>) => void, holed: () => boolean): { rewire: () => void; stop: () => void } {
   const main = document.querySelector("main");
-  if (!main) return () => {};
-  const observer = new MutationObserver((records) => {
-    const board = document.querySelector(GRAPH)?.closest("main > *");
-    // (`inert` shows nothing: a popup that opens makes the board inert, and lets it go as it closes.)
-    if (!board) return;
-    // (The elements that changed, for the pictures of the page: see `repicture`.)
-    const where = new Set<Element>();
-    for (const record of records) {
-      if (!board.contains(record.target) || (record.type === "attributes" && record.attributeName === "inert")) continue;
-      const element = record.target instanceof Element ? record.target : record.target.parentElement;
-      if (element) where.add(element);
-    }
-    if (where.size) changed(where);
-  });
-  observer.observe(main, { subtree: true, childList: true, attributes: true, characterData: true });
-  return () => observer.disconnect();
+  if (!main) return { rewire: () => {}, stop: () => {} };
+  return watchAround(
+    main,
+    () => (holed() ? document.querySelector(GRAPH) : null),
+    (records) => {
+      const graph = document.querySelector(GRAPH);
+      const board = graph?.closest("main > *");
+      // (`inert` shows nothing: a popup that opens makes the board inert, and lets it go as it closes.)
+      if (!board) return;
+      // (The elements that changed, for the pictures of the page: see `repicture`.)
+      const where = new Set<Element>();
+      const inGraph = new Set<Element>();
+      for (const record of records) {
+        if (!board.contains(record.target) || (record.type === "attributes" && record.attributeName === "inert")) continue;
+        const element = record.target instanceof Element ? record.target : record.target.parentElement;
+        if (element) (graph!.contains(element) ? inGraph : where).add(element);
+      }
+      if (where.size || inGraph.size) changed(where, inGraph);
+    },
+    true,
+  );
 }

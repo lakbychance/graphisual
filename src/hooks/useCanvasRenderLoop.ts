@@ -2,6 +2,7 @@ import { useEffect, type RefObject } from "react";
 import type { GraphEdge, GraphNode, NodeRunState } from "../components/Graph/types";
 import type { HoveredEdge, PreviewEdge, SelectionBox } from "../components/GraphCanvas/types";
 import { type EdgeColorState, type NodeColorState, getCSSVar } from "@/theme";
+import { cssVarGeneration } from "@/theme/css-variables";
 import { applyViewportTransform, resetTransform } from "../components/GraphCanvas/ViewportTransform";
 import { drawGrid } from "../components/GraphCanvas/renderers/gridRenderer";
 import { drawNode, drawConnectors } from "../components/GraphCanvas/renderers/nodeRenderer";
@@ -37,7 +38,23 @@ interface UseCanvasRenderLoopProps {
   theme: unknown;
 }
 
-function isEdgeHovered(
+/**
+ * What the canvas last drew: the board it shows, with the view (zoom and pan as drawn) it was drawn
+ * at; `steady` while that zoom is the one the frame before was drawn at too.
+ */
+export type CanvasFrame = Pick<
+  UseCanvasRenderLoopProps,
+  | "zoom" | "pan" | "nodes" | "edges" | "stackingOrder" | "selectedNodeIds" | "hoveredNodeId" | "hoveredBodyNodeId" | "hoveredEdge"
+  | "edgeDragSource" | "edgeDragTarget" | "selectionBox" | "getNodeColorState" | "getNodeRunMark" | "getEdgeColorState"
+  | "isEdgeFocused" | "runMarks" | "currentAlgorithm" | "isVisualizing"
+> & { width: number; height: number; drafting: boolean; colours: number; steady: boolean };
+/**
+ * Each canvas's last frame (kept, not used, here): the Liquid theme draws the board under its glass
+ * from it, as this canvas shows it (`src/liquid/board-data.ts`).
+ */
+export const canvasDrawn = new WeakMap<HTMLCanvasElement, CanvasFrame>();
+
+export function isEdgeHovered(
   nodeId: number,
   edge: { to: number; type: string },
   hoveredEdge: HoveredEdge | null
@@ -166,6 +183,11 @@ export function useCanvasRenderLoop({
     }
 
     resetTransform(ctx);
+    canvasDrawn.set(canvas, {
+      zoom, pan, width, height, nodes, edges, stackingOrder, selectedNodeIds, hoveredNodeId, hoveredBodyNodeId, hoveredEdge,
+      edgeDragSource, edgeDragTarget, selectionBox, getNodeColorState, getNodeRunMark, getEdgeColorState, isEdgeFocused, runMarks,
+      currentAlgorithm, isVisualizing, drafting: !!draft, colours: cssVarGeneration(), steady: (canvasDrawn.get(canvas)?.zoom ?? zoom) === zoom,
+    });
   }, [
     canvasSize,
     zoom,

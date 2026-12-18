@@ -28,7 +28,8 @@
  * glass it melts into. Glass that is near enough to show in another's picture melts into it.
  */
 import { drawDom } from "@/components/liquid-glass/dom-snapshot";
-import { beginBand, endBand, GRAPH, holeMode } from "./board-data";
+import { beginBand, endBand, graphElement, holeMode } from "./board-data";
+import { watchAround } from "./observe-around";
 import type { SharedPicture } from "@/components/liquid-glass/engine";
 import { backdropChanged, forgetPicture, type PagePicture } from "@/components/liquid-glass/glass-layer";
 import { tallyUp } from "@/components/liquid-glass/lane/tally";
@@ -76,7 +77,7 @@ type Band = {
   stale: boolean;
   /** It was last pictured for that (`stale`): glass with other glass in its picture copies it on the same frame (`SharedPicture.live`). */
   live: boolean;
-  /** (Prototype, WebGPU lane) The graph was left out of it: the lane draws the board from data under it. */
+  /** (WebGPU lane) The graph was left out of it: the lane draws the board from data under it. */
   hole: boolean;
   /** Something that lies in it changed since it was pictured, or moves by itself: pictured again once AGE old. */
   touched: boolean;
@@ -370,20 +371,25 @@ function changed() {
  * Keeps the bands current: anything on the page that changes outside the glass (its own writes to
  * itself are left out; see AGE), a theme, the window's size and any scroll. The glass is not woken
  * for it: the board wakes it (`watchBoard`), and other glass reads the new picture whenever it next draws.
+ *
+ * (WebGPU lane) The graph is in no band while the lane draws it from data: its insides are not
+ * watched then (`watchAround`), and `rewirePage` follows when that starts or stops.
  */
+let wired: { rewire: () => void } | null = null;
+export const rewirePage = () => wired?.rewire();
 export function watchPage(): () => void {
-  const observer = new MutationObserver((records) => {
+  const watch = watchAround(document.documentElement, () => (holeMode() ? graphElement() : null), (records) => {
     if (bands.every((band) => band.stale)) return;
     // A node put on the page and taken off again before it was ever drawn (the glass measures a
     // colour on a span it adds to the body) changes nothing.
     const passing = new Set<Node>();
     for (const record of records) for (const node of record.addedNodes) if (!node.isConnected) passing.add(node);
-    // (Prototype, WebGPU lane) The graph is in no band (the lane draws it from data): its changes are not measured here.
-    const graph = holeMode() ? document.querySelector(GRAPH) : null;
+    // (The graph's own changes, until the watch leaves its insides out.)
+    const graph = holeMode() ? graphElement() : null;
     for (const record of records) {
+      if (graph && graph.contains(record.target)) continue;
       const target = record.target instanceof Element ? record.target : record.target.parentElement;
       if (target?.closest(LEFT_OUT)) continue;
-      if (graph && target && graph.contains(target)) continue;
       if (record.type === "childList" && [...record.addedNodes, ...record.removedNodes].every((node) => passing.has(node))) continue;
       // (`inert` shows nothing: a popup that opens makes the rest of the page inert, and lets it go as it closes.)
       if (record.type === "attributes" && record.attributeName === "inert") continue;
@@ -408,7 +414,7 @@ export function watchPage(): () => void {
       }
     }
   });
-  observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
+  wired = watch;
   rootLooked = rootLook();
   measureWindow();
   const resized = () => {
@@ -424,7 +430,8 @@ export function watchPage(): () => void {
   addEventListener("resize", resized, { passive: true });
   addEventListener("scroll", scrolled, { passive: true, capture: true });
   return () => {
-    observer.disconnect();
+    watch.stop();
+    if (wired === watch) wired = null;
     removeEventListener("resize", resized);
     removeEventListener("scroll", scrolled, { capture: true });
     for (const band of bands) {

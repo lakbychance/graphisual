@@ -119,7 +119,36 @@ springs, light and cohesion constants are untouched):
     into its own handed-over canvas (a WebGPU canvas), with the pictures shared on the GPU; the
     kit's shader is the same maths (`gpu-shader.ts`, made from `FRAGMENT` with naga). `VERTEX` and
     `FRAGMENT` stay in `engine.ts` as that source, unshipped. `board-gpu.ts` draws the board under
-    pictures taken with the graph left out, from the graph's data (`src/liquid/board-data.ts`).
+    pictures taken with the graph left out, from the graph's data (`src/liquid/board-data.ts`),
+    for either renderer: the SVG graph from the graph's store, the Performance renderer's canvas
+    from what it last drew (its zoom and pan as drawn, its hover; `canvasDrawn` in
+    `useCanvasRenderLoop.ts`), so a canvas drag pictures nothing of the page. While a run shows
+    its marks, or the canvas the line being drawn or a box being dragged out, a frame drawn
+    before the theme's colours were read again (`cssVarGeneration`), or a zoom (from its first
+    frame until the canvas draws again at the zoom it settled at: each of a zoom's frames would
+    paint every node and label again at a new size), the pictures keep the graph instead. The
+    board is marked as changed (`markBoard` in `lane/lane.ts`) whenever what it draws changes
+    (the graph, its selected nodes and edge, a run's states and its input; not a run's mode or
+    step), the graph's motion or its own element does, and is built once, as the
+    glass's next frame begins, and handed to the worker with that frame (its numbers and a new
+    atlas transferred, not copied): a drag changes the graph several times a frame, and the board
+    was built and posted for each change (663 times in a 15-node drag of about 320 frames). The
+    page's watchers (`src/liquid/observe-around.ts`) leave the graph's insides out while the lane
+    draws it, so its many changes a frame are never handed to them.
+    Measured (2026-12-18, production builds, Chrome, phone 390×844, 4× CPU slowdown, a node
+    dragged under the bottom bar, page busy time per frame, medians of 7 interleaved rounds
+    against the commit before, run twice, whose two runs differed by 3.2% at most): the SVG
+    graph 9-17% less with 15 nodes (three series: 16.9%, 11.6%; two independent ones: about
+    8% and 9.4%) and 16-18% less with 60 (frames over 33 ms cut by more than half); the
+    Performance renderer 18-19% less with 15 and 10-12% less with 60, and the page pictured
+    0 times in the drag where it was 182-198 (after a zoom, the bars are pictured once, with
+    the graph left out, when the next drag starts). Zoomed in on a busy graph, node edges
+    seen through the glass on the Performance renderer come out a hair softer than the
+    canvas draws them (up to about 1% of glass pixels past 8 levels; accepted by the owner,
+    2026-12-18). Three zooms in and out on the
+    Performance renderer: 1.3% more with 15 nodes and 2.0% more with 60, the commit before
+    against itself -1.7% and -0.2%, with no board sent; six Auto/Step presses: 2.5% less, no
+    board sent. Menus, pan, Tidy and a run's steps (the earlier series): as before, within the noise.
   - `engine.ts`: changes an existing code path. `draw` ends by handing a packet (`packet.ts`: the
     uniforms as numbers, the scissor, which pictures are new) to a drawer (`GlassDrawer`) instead
     of calling the GPU itself: the lane's, which sends it to the worker. A frame begins only when

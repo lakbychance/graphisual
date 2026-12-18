@@ -24,7 +24,11 @@ export function getCSSVar(name: string): string {
  */
 export function invalidateCSSVarCache(): void {
   cache.clear();
+  generation++;
 }
+let generation = 0;
+/** How many times the cache was cleared: what was read before the last clear may be another theme's. */
+export const cssVarGeneration = () => generation;
 
 // ============================================================================
 // Typed Color State Accessors

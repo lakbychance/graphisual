@@ -32,13 +32,14 @@ import { setElementPainter } from "@/components/liquid-glass/dom-snapshot";
 import { disposeGlassEngine, setGlassTempo } from "@/components/liquid-glass/engine";
 import { backdropChanged, setPagePicture } from "@/components/liquid-glass/glass-layer";
 import { GlassContext } from "@/components/ui-sdk/glass";
+import { subscribeMotion } from "@/physics/graphMotion";
+import { useGraphStore } from "@/store/graphStore";
 import { paintBoard, watchBoard } from "./board-backdrop";
 import { KIT } from "./kit";
-import { pagePicture, repicture, watchPage } from "./page-picture";
+import { pagePicture, repicture, rewirePage, watchPage } from "./page-picture";
 import { showWhenReady } from "./ready";
-import { boardData, GRAPH, holeMode } from "./board-data";
-import { onGlassGpuLane, sendBoard } from "@/components/liquid-glass/lane/lane";
-import { freshAtlas } from "./board-data";
+import { boardData, freshAtlas, graphMoved, holeMode } from "./board-data";
+import { markBoard, onGlassGpuLane } from "@/components/liquid-glass/lane/lane";
 import { LiquidToasts } from "./toasts";
 
 /**
@@ -66,43 +67,66 @@ function useGlassOnPage() {
     const unwatchPage = watchPage();
     setPagePicture(pagePicture);
     // (`true`: the board moves frame after frame, and the glass shows each change on the frame the page does; see `backdropChanged`.)
-    // Once the lane has WebGPU ready, what changes in the graph goes to it as data and the page is not pictured again.
+    // Once the lane has WebGPU ready, what changes in the graph goes to it as data (made once a
+    // frame of the glass, as it begins: `markBoard`), and the page is not pictured again for it.
     let holed = holeMode();
-    const toLane = () => {
-      const data = boardData();
-      if (data) sendBoard(data);
+    const toLane = () => markBoard(boardData);
+    /** The lane starts or stops drawing the graph (WebGPU ready or gone, a run's marks shown or gone): every picture is taken again. */
+    const switched = () => {
+      board.rewire();
+      rewirePage();
+      if (holed) toLane();
+      repicture();
+      backdropChanged(true);
     };
+    const switches = () => {
+      const now = holeMode();
+      if (now === holed) return false;
+      holed = now;
+      switched();
+      return true;
+    };
+    /** The graph changed (`fromStore`: its store or its motion; otherwise its own element): only the board the lane draws has. */
+    const moved = (fromStore: boolean) => {
+      if (switches() || !holed || !graphMoved(fromStore)) return;
+      toLane();
+      backdropChanged(true);
+    };
+    const board = watchBoard((where, inGraph) => {
+      if (switches()) return;
+      if (holed) {
+        // The graph's own changes are its store's and its motion's (heard below), and its element's.
+        if (where.size) {
+          toLane();
+          repicture(where);
+          backdropChanged(true);
+        } else if (inGraph.size) moved(false);
+        return;
+      }
+      repicture(where.size ? (inGraph.size ? [...where, ...inGraph] : where) : inGraph);
+      backdropChanged(true);
+    }, () => holed);
     const stopGpu = onGlassGpuLane((on) => {
       // (A new WebGPU worker has none of the board's sprites yet: they are painted and sent again.)
       if (on) freshAtlas();
       holed = holeMode();
-      if (holed) toLane();
-      repicture();
-      backdropChanged(true);
+      switched();
     });
-    const stop = watchBoard((where) => {
-      const now = holeMode();
-      if (now !== holed) {
-        holed = now;
-        if (now) toLane();
-        repicture();
-        backdropChanged(true);
-        return;
-      }
-      if (now) {
-        const graph = document.querySelector(GRAPH);
-        const rest = [...where].filter((element) => !graph?.contains(element));
-        toLane();
-        if (rest.length) repicture(rest);
-        backdropChanged(true);
-        return;
-      }
-      repicture(where);
-      backdropChanged(true);
+    // (Only what the board draws: the graph, its selected nodes and edge, a run's states and its input.
+    // Any other change to a run, such as its mode or its step, may only show or hide its marks, and
+    // a new zoom stops the lane drawing the canvas renderer's graph for a while: `holeMode`.)
+    const stopStore = useGraphStore.subscribe((now, was) => {
+      const a = now.selection, b = was.selection, v = now.visualization, w = was.visualization;
+      if (now.data !== was.data || a.nodeIds !== b.nodeIds || a.focusedEdge !== b.focusedEdge || v.trace !== w.trace || v.input !== w.input) moved(true);
+      else if (v !== w || now.viewport.zoom !== was.viewport.zoom) switches();
     });
+    const stopMotion = subscribeMotion(() => moved(true));
+    if (holed) toLane();
     return () => {
+      stopMotion();
+      stopStore();
       stopGpu();
-      stop();
+      board.stop();
       setPagePicture(null);
       unwatchPage();
       setElementPainter(null);
