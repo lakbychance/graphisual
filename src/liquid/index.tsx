@@ -42,6 +42,7 @@ import { boardData, freshAtlas, graphMoved, holeMode } from "./board-data";
 import { markBoard, onGlassGpuLane } from "@/components/liquid-glass/lane/lane";
 import { LiquidToasts } from "./toasts";
 import { watchTapSlop } from "./tap-slop";
+import { voiceGlassPresses } from "./sounds";
 
 /**
  * The app's cascade layers, in the app stylesheet's order. The kit's CSS (`GLASS_CSS`) puts a rule in
@@ -163,6 +164,7 @@ export function LiquidTheme() {
   }, []);
   // A finger's tap beside a control on glass reaches it (44 px areas, as iOS has them).
   useEffect(() => watchTapSlop(), []);
+  useEffect(voiceGlassPresses, []);
   return (
     <>
       <style href="liquid-glass-layers" precedence="default">

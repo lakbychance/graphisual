@@ -2034,7 +2034,7 @@
   --popup-marks-delay: 0ms;
   --node-hatch-opacity: 0;           /* plain nodes */
   --chip-note-opacity: 1;            /* full white on the blue chip, so it reads */
-  --sound-kit: tungsten;             /* Tungsten's soft, damped click: Sound means the same in every theme */
+  --sound-kit: blend;                /* its own kit (src/liquid/sounds.ts): drops for presses and menus, glass ticks for latches */
 
   /* physics: soft and quick, never ringing; a drawn edge is a pen line. Read by components/ui-sdk/physics; response is a spring's
      period in seconds, damping 1 = no overshoot, bounce = speed kept off a hard stop. */

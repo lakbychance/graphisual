@@ -20,6 +20,8 @@
  * finger, is dropped. (What a press shows on glass, its swell, is not played for a tap beside it.)
  */
 
+import { voiceTap } from "./sounds";
+
 /** The side, in CSS px, a control's touch area has at least. */
 const AREA = 44;
 /** How far a finger may move, CSS px, and for how long it may stay down, ms, and still tap. */
@@ -120,6 +122,7 @@ export function watchTapSlop(): () => void {
       : [...document.querySelectorAll<HTMLElement>(CONTROL)].filter((el) => !el.closest(MENU));
     const control = controlBeside(controls, tap.x, tap.y);
     if (!control) return;
+    voiceTap(control);
     control.click();
     dropUntil = e.timeStamp + TAP.ms;
   };

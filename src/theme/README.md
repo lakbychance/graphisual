@@ -36,7 +36,7 @@ Other tokens every theme should answer, because the component layer reads them o
 disabled look; left `initial` a control just fades), `--focus-*` (one thin ring everywhere),
 `--legend-*` (the face used for what is written on a control), `--accent-text` / `--danger-text`
 (accent colours dark or light enough to be read as text), and the hover / held tokens for the switch,
-checkbox, slider thumb and menu rows. Controls are voiced by [`components/ui-sdk/press-sound.ts`](../components/ui-sdk/press-sound.ts): synthesised with Web Audio, one kit per theme, chosen by the `--sound-kit` token (`none` by default) and muted by the `soundEnabled` setting. Popups open differently per theme through the `--popup-*` tokens (travel, scale, fade, wipe, a starting shadow, late marks). Graph nodes read `--node-hatch-opacity` (0 = plain) in both renderers; how a node shows its algorithm state by shape is not themed, it lives in `NODE_STATE_MARK` in `constants/ui.ts`. Never give a derived token the value `inherit`: on a custom
+checkbox, slider thumb and menu rows. Controls are voiced by [`components/ui-sdk/press-sound.ts`](../components/ui-sdk/press-sound.ts): synthesised with Web Audio, one kit per theme, chosen by the `--sound-kit` token (`none` by default; `paper`, `tungsten`, `blueprint`) and muted by the `soundEnabled` setting. A theme's part may add kits of its own (`addSoundKit`), named after their sound (see the theme needs below). Popups open differently per theme through the `--popup-*` tokens (travel, scale, fade, wipe, a starting shadow, late marks). Graph nodes read `--node-hatch-opacity` (0 = plain) in both renderers; how a node shows its algorithm state by shape is not themed, it lives in `NODE_STATE_MARK` in `constants/ui.ts`. Never give a derived token the value `inherit`: on a custom
 property that inherits the parent theme's value and leaks it into a nested skin. Use `initial` plus a
 `var(--token, fallback)` in the component layer instead.
 
@@ -121,7 +121,9 @@ and the theme engine ([`needs.ts`](./needs.ts)) meets them for any theme that de
 Liquid (`[data-theme="liquid"]`, dark, on the dev server and previews only) is the one theme that
 uses them, all from its own folder (`src/liquid/theme.ts`): it can be shown only where its glass can
 draw, its part is its glass (which fills the socket with the Liquid Glass kit's parts and reads the
-`--glass-*` tokens), and it never shows without that glass. Production builds leave it out.
+`--glass-*` tokens), and it never shows without that glass. Its part also brings its own sound kit,
+`blend` (`src/liquid/sounds.ts`: soft gliding drops for presses and menus, glass ticks for switches,
+checkboxes, sliders and tabs), computed once and played from buffers. Production builds leave it out.
 Its iOS look (owner, 2026-12-18): its block sets `--font-sans` to the device's system font and
 `--font-graph` to the same; under `prefers-contrast: more` and `prefers-reduced-transparency:
 reduce` its text and the veils painted before the glass draws get stronger (the glass itself

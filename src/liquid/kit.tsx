@@ -4,7 +4,7 @@
  * it: the wrappers keep the app's behaviour, keyboard and accessible names, and put this glass in.
  */
 import { Field } from "@ui-sdk/react/field";
-import { use, useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { getGlassEngine, pace, PULL, QUICK_PACE, rubberBand, stepSpring } from "@/components/liquid-glass/engine";
 import { GlassCardGlass } from "@/components/liquid-glass/glass-card";
@@ -20,6 +20,7 @@ import {
 } from "@/components/liquid-glass/glass-popup";
 import { RangeSlider as KitSlider } from "@/components/liquid-glass/controls/RangeSlider";
 import { Switch as KitSwitch } from "@/components/liquid-glass/controls/Switch";
+import { voiceSlide, voiceTurn } from "./sounds";
 import {
   GlassBodyContext,
   GlassPlaceContext,
@@ -257,18 +258,32 @@ function Lens({ value, disabled, options }: { value: string | number | null; dis
  * (`data-glass-palette`) rather than by a `data-theme` of their own, which would bring another
  * theme's tokens in. They have no label of their own: the app's labels name them.
  */
-function Dark({ children }: { children: ReactNode }) {
+function Dark({ children, ref }: { children: ReactNode; ref?: Ref<HTMLSpanElement> }) {
   return (
-    <span data-glass-palette="dark" style={{ display: "contents" }}>
+    <span ref={ref} data-glass-palette="dark" style={{ display: "contents" }}>
       {children}
     </span>
   );
 }
 
+// The kit's canvas controls are voiced here, in Liquid's sound (`sounds.ts`): our press physics
+// voices only the controls it draws itself.
 function SwitchGlass({ checked, onChange, disabled, name, control }: GlassSwitchProps) {
+  const here = useRef<HTMLSpanElement>(null);
   return (
-    <Dark>
-      <KitSwitch checked={checked} onChange={onChange} disabled={disabled} name={name} controlProps={control} label="" size="sm" />
+    <Dark ref={here}>
+      <KitSwitch
+        checked={checked}
+        onChange={(on, cause) => {
+          if (here.current) voiceTurn(here.current, on);
+          onChange(on, cause);
+        }}
+        disabled={disabled}
+        name={name}
+        controlProps={control}
+        label=""
+        size="sm"
+      />
     </Dark>
   );
 }
@@ -282,11 +297,15 @@ function CheckboxGlass({ checked, onChange, disabled, name, control }: GlassChec
 }
 
 function SliderGlass({ value, onChange, min, max, step, disabled, name, thumbLabel }: GlassSliderProps) {
+  const here = useRef<HTMLSpanElement>(null);
   return (
-    <Dark>
+    <Dark ref={here}>
       <KitSlider
         value={value}
-        onChange={onChange}
+        onChange={(next, cause) => {
+          if (here.current && next !== value) voiceSlide(here.current);
+          onChange(next, cause);
+        }}
         min={min}
         max={max}
         step={step}
