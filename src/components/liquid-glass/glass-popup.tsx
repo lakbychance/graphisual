@@ -172,6 +172,38 @@ const HOVER_GROW = 0.08
 const MAX_GROW_PX = 6
 /** Once the popup is back inside it, the control swells as if hovered for this long (seconds), then lets go. */
 const SETTLE = 0.16
+/**
+ * (Graphisual fork) A spring of the swell with less left of its swing than this moves the glass (in
+ * device pixels: a tenth of one) is at rest (see `rests`). The kit's own rest (in `stepSpring`)
+ * came half a second later on a hover's bounce, every frame of it drawn and none of it seen.
+ */
+const REST_PX = 0.1
+/**
+ * (Graphisual fork) The same for the neck's jolt (device pixels: a quarter of one). As a menu opens
+ * out of the bar, the jolt squeezes the control by up to about a pixel and eases it back over
+ * seconds; its last 0.6 s or so moved it by less than a quarter of a pixel, every frame drawn. Owner
+ * decision (2026-12-19): it stops once what is left is under a quarter of a pixel.
+ */
+const JOLT_REST_PX = 0.25
+/**
+ * (Graphisual fork) Puts a spring at its target once all that is left of its swing moves the glass
+ * by less than `limit` device px (REST_PX unless given; `px`: CSS px one unit of the spring moves
+ * it; `slack`: units the spring may be off by as drawn, such as a rounding). The swing left is
+ * bounded from where the spring is and how fast it goes.
+ */
+const rests = (s: Spring, target: number, { omega, zeta }: { omega: number; zeta: number }, px: () => number, limit = REST_PX, slack = 0) => {
+  const d = s.x - target
+  // (Its way from here: e^(-zeta omega t) times d cos + (b / wd) sin, with b = v + zeta omega d, and
+  // |sin(wd t) / wd| at most 1 / wd and at most t.)
+  const z = Math.min(zeta, 1)
+  const wd = omega * Math.sqrt(1 - z * z)
+  const reach = Math.min(wd > 0 ? 1 / wd : Infinity, 1 / (z * omega * Math.E))
+  const left = Math.abs(d) + slack + Math.abs(s.v + z * omega * d) * reach
+  if (left * px() * (window.devicePixelRatio || 1) >= limit) return false
+  s.x = target
+  s.v = 0
+  return true
+}
 /** A morphing control lights up as it takes its surface back: this much of a press, at its middle. */
 const SETTLE_GLOW = 0.7
 /** What a morphing popup's light does to the content on it: how much it brightens it (× the light there), and the soft white bloom it leaves around it (px, alpha). */
@@ -631,10 +663,17 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const down = (pressed || triggerView?.held === true) && shut
     const target = down ? Math.min(PRESS_SCALE, maxScale()) : hov ? Math.min(HOVER_SCALE, maxScale()) : 1
     // (Graphisual fork) The swell at the page's tempo (QUICK_PACE.swell).
-    const a = stepSpring(swPress, down ? 1 : 0, paced(SPRINGS.press, QUICK_PACE.swell), dt)
-    const b = stepSpring(swX, hov, paced(SPRINGS.hoverX, QUICK_PACE.swell), dt)
-    const c = stepSpring(swY, hov, paced(SPRINGS.hoverY, QUICK_PACE.swell), dt)
-    const d = stepSpring(swScale, target, paced(SPRINGS.press, QUICK_PACE.swell), dt)
+    const press = paced(SPRINGS.press, QUICK_PACE.swell)
+    const hoverX = paced(SPRINGS.hoverX, QUICK_PACE.swell)
+    const hoverY = paced(SPRINGS.hoverY, QUICK_PACE.swell)
+    // (Graphisual fork) How far one unit of each moves the glass's edge (CSS px; see `measure`), for `rests`.
+    const el = host
+    const half = () => Math.max(el.offsetWidth, el.offsetHeight) / 2
+    const grow = () => el.offsetHeight * HOVER_GROW
+    const a = stepSpring(swPress, down ? 1 : 0, press, dt) && !rests(swPress, down ? 1 : 0, press, () => (Math.min(PRESS_SCALE, maxScale()) - 1) * half())
+    const b = stepSpring(swX, hov, hoverX, dt) && !rests(swX, hov, hoverX, grow)
+    const c = stepSpring(swY, hov, hoverY, dt) && !rests(swY, hov, hoverY, grow)
+    const d = stepSpring(swScale, target, press, dt) && !rests(swScale, target, press, half)
     // The engine writes the host's scale: this, times the stretch of a pull.
     if (triggerView) triggerView.grow = swScale.x
     const e = stepGlow(dt)
@@ -871,6 +910,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
   const swayed = new WeakMap<HTMLElement, { value: string; now: boolean }>()
   /** (Graphisual fork) The sway last written on them, and as what. */
   let swayAt = { y: 0, sx: 1, sy: 1 }
+  /** (Graphisual fork) How far (CSS px) the sway last written on the host's children holds some point of them off rest. */
+  const swayLeft = () => (host ? Math.max((Math.abs(swayAt.sx - 1) * host.offsetWidth) / 2, Math.abs(swayAt.y) + (Math.abs(swayAt.sy - 1) * host.offsetHeight) / 2) : 0)
   let swayText = ''
   /** (Graphisual fork) The sway as last worked out, to the digit (see `carry`). */
   let swaySeen = '0.00px 1.0000 1.0000'
@@ -1414,13 +1455,20 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       // tail of some 3 seconds of frames for a squash of a third of a pixel at most.
       if (!wasJoined && joined && !goal && open.x > 0.004) recoil.v += kick * 0.5
       wasJoined = joined
-      let m3 = stepSpring(recoil, 0, { omega: TUNE.recoilSpeed / Math.sqrt(weight), zeta: Math.min(TUNE.recoilDamping, 0.999) }, dt)
+      const recoiling = { omega: TUNE.recoilSpeed / Math.sqrt(weight), zeta: Math.min(TUNE.recoilDamping, 0.999) }
+      let m3 = stepSpring(recoil, 0, recoiling, dt)
       // The jolt dies out slowly: for its last seconds it moves the glass by less than a
       // fiftieth of a pixel. That is rest, and the loop may stop.
       if (m3 && Math.abs(recoil.x) < 0.006 && Math.abs(recoil.v) < 0.02) {
         recoil.x = recoil.v = 0
         m3 = false
       }
+      // (Graphisual fork) Or once what is left of it moves nothing by JOLT_REST_PX: one unit squashes
+      // the control by 3.2 px across and 2 px down (its corners the most), throws it by its jolt and
+      // the panel by its own (see `measure`); it is drawn to the nearest 1/128 of a unit. The keys'
+      // sway is written in steps (SWAY_STEP), so it waits too until what was last written on them
+      // is that close to rest: glass and keys land together, each by less than JOLT_REST_PX.
+      if (m3 && swayLeft() * (window.devicePixelRatio || 1) < JOLT_REST_PX && rests(recoil, 0, recoiling, () => Math.hypot(3.2, 2 + Math.abs(TUNE.triggerJolt)) + Math.abs(TUNE.panelJolt), JOLT_REST_PX, 1 / 256)) m3 = false
       const m4 = stepItems(goal, dt, false)
       // Only once nothing of the panel shows outside the trigger.
       if (!goal && open.x < 0.004) release()

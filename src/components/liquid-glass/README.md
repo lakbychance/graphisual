@@ -373,6 +373,31 @@ springs, light and cohesion constants are untouched):
     `src/components/ui-sdk/popover.tsx`: a popup that opened upward keeps its bottom edge from the
     moment its content changes, before the glass measures it.
 
+- When a popup's glass stops drawing (2026-12-18; the jolt 2026-12-19): `glass-popup.tsx` (`rests`,
+  `REST_PX`, `JOLT_REST_PX`, `swayLeft`). The glass draws on every frame while a spring of it moves,
+  and stops when every spring is at rest: the kit's own rest (`stepSpring`) is when a spring is
+  within a two-thousandth of a unit of its target. The control's swell (hover, press, and the swell
+  that greets the surface back) bounces on such springs, and its last half second moved the glass
+  by less than a hundredth of a pixel, every frame of it drawn. Each swell spring is now at rest as
+  soon as all that is left of its swing (bounded from where it is and how fast it goes) would move
+  the glass by less than a tenth of a screen pixel; it is then put at its target, as the kit's own
+  rest does, and the frame after it (the rims' pictures of their surroundings, taken once all is
+  still) comes that much sooner.
+  The neck's jolt (`recoil`, menus that stretch out of the bar) squeezes the bar and its keys by up
+  to about a pixel and eases them back over seconds. Owner decision (2026-12-19): it stops once
+  what is left is under a quarter of a screen pixel, for the glass (its corners, which move the
+  most) and for the keys alike: the keys' sway is written in steps (SWAY_STEP), so the jolt also
+  waits until what was last written on them is that close to rest (`swayLeft`). Glass and keys then
+  land together on exactly the resting positions they had before, by a last hop of under a quarter
+  of a screen pixel. Nothing else is changed: the motion is the same until then, and the glass at
+  rest is the same.
+  Measured (production builds, Chrome with WebGPU, last glass drawing after the press that opens or
+  shuts, desktop 1440×900 / phone 390×844 at 4× CPU slowdown): shutting Generate, Algorithm, Export
+  or Settings 1.05–1.14 s / 1.32–1.38 s before, 0.65–0.75 s / 0.98–0.99 s now; opening Settings
+  with the pointer left on its key 0.96 s before, 0.64 s now; opening Generate, Algorithm or Export
+  2.41 s / 2.46–2.48 s before, 1.86–1.89 s / 2.1–2.25 s now (last hop: the bar's ends 0.20 / 0.15
+  screen pixel, labels about 0.11). Menus at rest are pixel for pixel as before.
+
 - Lighter presses (2026-12-16):
   - `engine.ts`, `GlassView.steady` (new): a view whose painter paints what lies in its own
     canvas's space, not the page behind its glass, has its layers painted when it says so
