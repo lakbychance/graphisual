@@ -139,3 +139,4 @@ Entry format (one line): `- <date> · <short title>: <status>. <question, answer
 - 2026-12-19 · On touch tablets in Liquid a tap just under a Notebook timeline mark jumps to that mark, like a tap on the mark (answered: keep it).
 - 2026-12-19 · The Blend sound's loudness on the owner's iPhone is about right (answered): no change.
 - 2026-12-20 · iPhone fault fixes: accept the cost and ship (answered). Each toolbar menu close on a phone does one extra small redraw (about 5 ms on a phone slowed four times, 6-10% of the close, not visible), so the bars never keep a faded image of the menu.
+- 2026-12-20 · Press glow trial (pending): the glow costs nothing measurable if it stays where the finger landed, and adds drawing (60 frames instead of 37) while a finger slides along the toolbar if it follows the finger. Stay put (recommended, fits 'dropped if it brings lag'), follow, or drop the glow.
