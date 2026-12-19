@@ -43,6 +43,12 @@ const GLASS = "[data-glass-popup],[data-glass-body],[data-glass-host],[data-glas
 const OWN =
   'button,a[href],input,select,textarea,label,summary,[contenteditable],[role="button"],[role="tab"],[role="switch"],[role="checkbox"],[role="radio"],[role="slider"],[role="option"],[role^="menuitem"],[tabindex]:not([tabindex="-1"])';
 const OFF = ':disabled,[aria-disabled="true"],[data-disabled]';
+/**
+ * A slider (its bar, knob or touch strip). A tap it took is its own: nothing is clicked for it, and
+ * the click the browser sends after it, which its tap correction may have moved onto a key or
+ * switch nearby, is dropped, so one tap never does two things.
+ */
+const SLIDER = "div[data-glass-control]";
 
 /** An open menu: off its glass, a tap closes it, so its rows are not looked for there. */
 const MENU = "[data-glass-popup]";
@@ -100,13 +106,18 @@ function controlBeside(controls: Iterable<HTMLElement>, x: number, y: number): H
 
 /** Listens for taps beside controls on glass while the theme is on; returns the undo. */
 export function watchTapSlop(): () => void {
-  let down: { id: number; x: number; y: number; at: number; glass: Element | null } | null = null;
+  let down: { id: number; x: number; y: number; at: number; glass: Element | null; slider?: boolean } | null = null;
   /** Until when the tap's own click is dropped, once its control has been clicked. */
   let dropUntil = 0;
   const onDown = (e: PointerEvent) => {
     down = null;
+    dropUntil = 0;
     if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
     if (!e.isPrimary || !(e.target instanceof Element)) return;
+    if (e.target.closest(SLIDER)) {
+      down = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, glass: null, slider: true };
+      return;
+    }
     // (A notification is focusable as a whole: glass that takes focus is still glass beside its keys.)
     const own = e.target.closest(OWN);
     if (own && !own.matches(GLASS)) return;
@@ -115,14 +126,19 @@ export function watchTapSlop(): () => void {
   const onUp = (e: PointerEvent) => {
     const tap = down;
     down = null;
-    if (!tap || e.pointerId !== tap.id || e.timeStamp - tap.at > TAP.ms) return;
+    if (!tap || e.pointerId !== tap.id) return;
+    if (tap.slider) {
+      dropUntil = e.timeStamp + TAP.ms;
+      return;
+    }
+    if (e.timeStamp - tap.at > TAP.ms) return;
     if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > TAP.travel || (tap.glass && !tap.glass.isConnected)) return;
     const controls = tap.glass
       ? tap.glass.querySelectorAll<HTMLElement>(CONTROL)
       : [...document.querySelectorAll<HTMLElement>(CONTROL)].filter((el) => !el.closest(MENU));
     const control = controlBeside(controls, tap.x, tap.y);
     if (!control) return;
-    voiceTap(control);
+    voiceTap(control, e.timeStamp - tap.at);
     control.click();
     dropUntil = e.timeStamp + TAP.ms;
   };

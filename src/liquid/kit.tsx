@@ -298,6 +298,14 @@ function CheckboxGlass({ checked, onChange, disabled, name, control }: GlassChec
 
 function SliderGlass({ value, onChange, min, max, step, disabled, name, thumbLabel }: GlassSliderProps) {
   const here = useRef<HTMLSpanElement>(null);
+  // The words just before a slider (the app's row: its label and number, a run's marks) are marked
+  // for `liquid.css`, which lifts them over the slider's touch strip on a touch screen.
+  useLayoutEffect(() => {
+    const row = here.current?.closest("[data-glass-control]")?.previousElementSibling;
+    if (!row) return;
+    row.setAttribute("data-glass-slider-label", "");
+    return () => row.removeAttribute("data-glass-slider-label");
+  }, []);
   return (
     <Dark ref={here}>
       <KitSlider

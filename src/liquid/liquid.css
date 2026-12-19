@@ -664,6 +664,25 @@ html[data-glass-swap]::view-transition-new(root) {
     top: min(0px, (100% - 44px) * 0.75);
     bottom: min(0px, (100% - 44px) * 0.25);
   }
+  /* What stands beside a slider (its label and number, a run's marks: the row the slider marks,
+     `kit.tsx`) is lifted over that area, but only its words and keys take a tap there: a tap on a
+     label does nothing (the owner's decision, 2026-12-19), and the area still takes a press between
+     and around them. */
+  [data-glass-slider-label] {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+  }
+  [data-glass-slider-label] > * {
+    pointer-events: auto;
+  }
+  /* Chrome moves a finger's tap onto what it thinks takes taps nearby, and the bar is one (its
+     grabbing look when pressed). A look of their own when pressed (this rule, which changes nothing
+     seen) makes the words beside it one too, so a tap on them stays on them. Only the element just
+     before a slider is looked at: a bare `:active` would touch every element on the page. */
+  :active + div[data-glass-control] {
+    --glass-slider-label-held: 1;
+  }
 }
 @media (pointer: coarse) and (not (max-height: 500px)) {
   [data-glass-popup] .gs-menu-item {

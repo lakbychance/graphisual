@@ -116,7 +116,7 @@ const buffers = new WeakMap<BaseAudioContext, Map<Sound, AudioBuffer>>();
 let ringing: { src: AudioBufferSourceNode; gain: GainNode; ends: number }[] = [];
 const MAX_RINGING = 4;
 
-function play(ac: AudioContext, out: AudioNode, s: Sound, strength: number) {
+function play(ac: AudioContext, out: AudioNode, s: Sound, strength: number, delay = 0) {
   let own = buffers.get(ac);
   if (!own) buffers.set(ac, (own = new Map()));
   let buffer = own.get(s);
@@ -143,8 +143,8 @@ function play(ac: AudioContext, out: AudioNode, s: Sound, strength: number) {
   const gain = ac.createGain();
   gain.gain.value = hard;
   src.connect(gain).connect(out);
-  src.start(now);
-  ringing.push({ src, gain, ends: now + buffer.duration / rate });
+  src.start(now + delay);
+  ringing.push({ src, gain, ends: now + delay + buffer.duration / rate });
 }
 
 const MENU_ROWS = '.gs-menu-item, [role^="menuitem"]';
@@ -195,16 +195,31 @@ function voiceOf(event: SoundEvent, el: Element): Voice | null {
 addSoundKit("blend", (ac, out, event, element, strength) => {
   const voice = voiceOf(event, element);
   if (voice) play(ac, out, BLEND[voice], strength);
+  const tap = passedOn;
+  if (tap?.el === element && event === "down") {
+    passedOn = null;
+    if (voice === "press" && performance.now() - tap.at < 500) play(ac, out, BLEND.release, strength, tap.delay);
+  }
 });
 
 /**
- * A finger's tap beside a control, passed on to it (`tap-slop.ts`), is voiced once, as a tap on it
- * would be, just before the control is clicked: a key's press (a menu's button opening or closing),
- * a tab's or a menu row's latch. A switch is voiced by its own change (`voiceTurn`).
+ * A plain key's tap passed on to it (`voiceTap`): its release, due `delay` seconds after its press,
+ * as the finger's own tap had them; noted when (`performance.now()`), as the press may sound a
+ * moment late (the audio engine waking).
  */
-export function voiceTap(control: Element) {
+let passedOn: { el: Element; delay: number; at: number } | null = null;
+
+/**
+ * A finger's tap beside a control, passed on to it (`tap-slop.ts`), is voiced as a tap on it would
+ * be, just before the control is clicked: a key's press and, as long after it as the finger was
+ * down (`held`, ms), its release (a menu's button: its opening or closing alone); a tab's or a menu
+ * row's latch. A switch is voiced by its own change (`voiceTurn`).
+ */
+export function voiceTap(control: Element, held = 0) {
   if (control.matches('[role="switch"]')) return;
-  playPressSound(control, control.matches(KEYS) ? "down" : "latch");
+  if (!control.matches(KEYS)) return playPressSound(control, "latch");
+  passedOn = { el: control, delay: Math.max(0, held) / 1000, at: performance.now() };
+  playPressSound(control, "down");
 }
 
 /** A glass switch or checkbox was turned (`on`: its new state), voiced as a latch going that way. */

@@ -226,7 +226,11 @@ springs, light and cohesion constants are untouched):
   element itself (its accessible name, `id`, the app's handlers), spread after the kit's own.
 - `controls/RangeSlider.tsx`: `thumbLabel`, the accessible name of the thumb's input when the
   field has no label of its own; `disabled` (no drag, no keys, faded by the kit's own 40% as its
-  disabled switch and checkbox are).
+  disabled switch and checkbox are). On a touch screen its bar takes a press in 44 px of height
+  (`src/liquid/liquid.css`), but not over the words beside it (the row just before it, which
+  `src/liquid/kit.tsx` marks: its label and number, a run's marks): they keep their own taps, and a
+  tap on a label does nothing (owner, 2026-12-19), Chrome's moving of a finger's tap onto the bar
+  nearby included. A tap the bar takes is its own: `src/liquid/tap-slop.ts` passes it to nothing.
 - `controls/shared.ts` and the three controls: `onChange` also hears what caused the change
   (`ChangeCause`): UI SDK's change details when its control made it, else the kit's gesture
   (`press`, `track-press`, `drag`) and its DOM event.
