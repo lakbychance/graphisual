@@ -78,7 +78,7 @@ import { drawAround, drawDom } from './dom-snapshot'
 import { readStyle, writeStyle } from './lane/hold'
 import { tallyUp } from './lane/tally'
 import { GLOW, GLOW_ON, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, QUICK_PACE, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, inView, undrawn, glassSurface, lerp, mixRgb, paced, pressIn, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
-import { GlassStyles, pageReader, watchBackdrop, whenSettled, type GlassOptics } from './glass-layer'
+import { GlassStyles, hostChanged, pageReader, watchBackdrop, whenSettled, type GlassOptics } from './glass-layer'
 
 const DESIGN_HEIGHT = 120
 /** The control is GlassButton's glass: its tint, no frost, its light and shadow. */
@@ -1254,6 +1254,12 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     if (!canvas || !el || !ctx || !engine) return () => {}
     const e = engine
     host = el
+    // (Graphisual fork) The canvas may have been another popup's (a toolbar's glass, given from one
+    // key's popup to another's): what this popup last wrote on it says nothing of what it holds now,
+    // so its first frame writes all of it again. Skipped as already written, a scale another popup
+    // left there (written while the toolbar swelled under the pointer) stayed after the menu closed,
+    // and the toolbar's glass stood smaller than its keys until the pointer came back.
+    written.delete(canvas)
     el.dataset.glassAnchor = ''
     if (tempo) el.dataset.glassTempo = tempo
     const page = newPage()
@@ -1552,6 +1558,10 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         if (ready || triggerView !== view) return
         ready = true
         el.dataset.glassReady = ''
+        // (Graphisual fork) The plain look under it goes: glass that drew this control in its copy
+        // copies again, and a rim that mirrored that look pictures its surroundings again.
+        hostChanged(el)
+        getGlassEngine()?.drawnFirst(el)
       },
       lost: () => {
         ready = false
@@ -1785,6 +1795,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const el = canvas?.parentElement
     const ctx = glassSurface(canvas) // (Graphisual fork) Its 2D context, or its stand-in in the glass's lane (engine.ts).
     if (!canvas || !el || !ctx) return () => {}
+    // (Graphisual fork) When the surface came (`hostChanged` as it leaves).
+    const cameAt = performance.now()
     const e = getGlassEngine()
     if (!e) {
       el.dataset.glassOff = ''
@@ -1950,6 +1962,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       panelDrawn = false
       content = null
       holdEl = null
+      // (Graphisual fork) Glass beside its control that drew the surface in its copy of the page draws again without it.
+      if (host) hostChanged(host, cameAt)
       dirty()
     }
   }

@@ -265,6 +265,22 @@ export function watchBackdrop(watcher: () => void) {
     backdropWatchers.delete(watcher)
   }
 }
+/** (Graphisual fork) Clear glass told when another glass's host looks different (`hostChanged`). */
+const hostWatchers = new Set<(host: Element, since: number) => void>()
+/**
+ * (Graphisual fork) A glass's host looks different with nothing of its glass drawn differently: a
+ * surface written inside it (a menu out of a toolbar) has left the page, or its glass is shown for
+ * the first time (the plain look under it goes). Clear glass whose copy of the page drew that host
+ * copies it again once the glass in its copy has come to rest (`pageReader`'s `lost`). `since`:
+ * the host looked otherwise only from then on (when the surface came): a copy made before is as
+ * the host is now, and is kept. The host
+ * stood where it stood and drew nothing new, so the copy was kept: a bar beside the toolbar showed
+ * the menu as it was in its glass, or the plain look's rim of a glass that came late, until
+ * something else made it copy again.
+ */
+export function hostChanged(host: Element, since = -Infinity) {
+  for (const watcher of [...hostWatchers]) watcher(host, since)
+}
 /**
  * (Graphisual fork) What lies behind the glass has changed: every clear glass pictures the page again.
  * `moving`: it changes frame after frame (a node dragged under a bar): the glass shows each change on
@@ -420,13 +436,62 @@ export function pageReader(
    * shadow, the same whatever it shows (as for `mix:apart` in `read`). A key on a panel copied
    * its picture again on every frame that a bar across the page drew a new light.
    */
-  const same = (others: GlassIn[], body: DOMRect | null) =>
+  /** (Graphisual fork) The other glass in the box this glass reads (`part`: the part of it it bends). */
+  const othersIn = (box: PageBox, part: PageBox | null | undefined) => {
+    const reads = view()
+    const all = reads ? engine.glassIn(reads, box) : []
+    const inPart = (o: GlassIn) => !part || (o.left + o.width > box.left + part.left && o.left < box.left + part.left + part.width && o.top + o.height > box.top + part.top && o.top < box.top + part.top + part.height)
+    return { all, others: all.filter((o) => !how.leaveOut?.(o.host) && inPart(o)) }
+  }
+  /** The other glass is as the copy has it: in the same places, and drawn no differently. */
+  const asHeld = (others: GlassIn[]) =>
     others.length === held.length &&
     others.every((o) => {
       const was = held.find((h) => h.host === o.host)
-      if (!was || Math.abs(o.left - was.left) >= 0.25 || Math.abs(o.top - was.top) >= 0.25 || Math.abs(o.width - was.width) >= 0.25 || Math.abs(o.height - was.height) >= 0.25) return false
-      return o.changed === was.changed || (!!body && !!o.shows && apart(o.shows, body) >= WITH_GLASS_APART)
+      return !!was && o.changed === was.changed && Math.abs(o.left - was.left) < 0.25 && Math.abs(o.top - was.top) < 0.25 && Math.abs(o.width - was.width) < 0.25 && Math.abs(o.height - was.height) < 0.25
     })
+  /** Looks again once all glass is still (`look`). */
+  const settle = () => engine.still(look)
+  const look = () => {
+    if (!looked || (!stale && asHeld(othersIn(looked.box, looked.part).others))) return
+    recheck = true
+    how.later()
+  }
+  const same = (others: GlassIn[], body: DOMRect | null) => {
+    drift = false
+    return (
+      others.length === held.length &&
+      others.every((o) => {
+        const was = held.find((h) => h.host === o.host)
+        if (!was || Math.abs(o.left - was.left) >= 0.25 || Math.abs(o.top - was.top) >= 0.25 || Math.abs(o.width - was.width) >= 0.25 || Math.abs(o.height - was.height) >= 0.25) return false
+        if (o.changed === was.changed) return true
+        if (!body || !o.shows || apart(o.shows, body) < WITH_GLASS_APART) return false
+        drift = true
+        return true
+      })
+    )
+  }
+  /**
+   * (Graphisual fork) The look again. A copy may hold other glass that was on its way: one made with
+   * other glass in it, one kept by `same` although that glass was drawn again (it stands apart, but
+   * what the copy drew of it, a toolbar's keys swaying as a menu closes into it, may have moved), one
+   * kept as made less than `WITH_GLASS_EVERY` ago, one read past a moving board (`mix:apart`), or one
+   * of a host that has since changed (`lost`). Then, once all glass is still (the engine's first
+   * frame with nothing on its way, `GlassEngine.still`; after a moving board, once it has been still
+   * for `WITH_GLASS_EVERY` too, `settling`), the glass draws once more (`recheck`) and copies again
+   * if the other glass was drawn again or moved since the copy (or the board moved, or the host
+   * changed); else nothing at all. Looked at while that glass moves, the copy was made again on
+   * every look, and a phone's menu cost several copies and pictures more as it closed. Kept as it was, a bar beside a
+   * toolbar showed the toolbar's keys where they stood mid-motion, a dark band along its lower edge,
+   * and the Notebook's step bar a piece of the Copy link pop-up as it went back in.
+   */
+  let settling = 0
+  let recheck = false
+  /** The copy is known to be out of date (a host in it changed, or it was read past a moving board). */
+  let stale = false
+  /** Where the glass last read (for the look without a frame), and what the other glass there was then. */
+  let looked: { box: PageBox; part: PageBox | null } | null = null
+  let drift = false
   /**
    * The copy holds what the glass reads now (`reads`: the part of its box it can read, or all of
    * the box). A box that has moved a little reads the copy it has from another place: nothing is
@@ -502,15 +567,15 @@ export function pageReader(
       // (`part`: what of the box the glass bends and blurs the picture in, from the box's corner, as the engine gives it.)
       if (!pagePicture) return null
       // The other glass in the glass's box.
-      const leaveOut = how.leaveOut
       const reads = view()
-      const all = reads ? engine.glassIn(reads, box) : []
+      // (Glass that lies in the box but not in the part of it this glass can read is none to it: drawn on the copy or not, it shows the same.)
+      const { all, others } = othersIn(box, part)
       // (Riding on glass that moves, it reads the copy it has: the page is not asked for a picture.)
       const riding = from && ride(all, part ? { left: box.left + part.left, top: box.top + part.top, width: part.width, height: part.height } : box, box, from.scale)
       if (riding) return riding
-      // (Glass that lies in the box but not in the part of it this glass can read is none to it: drawn on the copy or not, it shows the same.)
-      const inPart = (o: GlassIn) => !part || (o.left + o.width > box.left + part.left && o.left < box.left + part.left + part.width && o.top + o.height > box.top + part.top && o.top < box.top + part.top + part.height)
-      const others = all.filter((o) => !leaveOut?.(o.host) && inPart(o))
+      looked = { box, part: part ?? null }
+      const checking = recheck
+      recheck = false
       const body = reads ? engine.rectOf(reads) : null
       const base = pagePicture(box, dpr, how.group) ?? null
       if (!base) return null
@@ -528,20 +593,32 @@ export function pageReader(
       // the board is still again.
       if (base.live && reads && others.every((o) => !!o.shows && apart(o.shows, engine.rectOf(reads)) >= WITH_GLASS_APART)) {
         tallyUp('mix:apart')
+        // (Graphisual fork) And it looks again once the board is still: nothing else draws it then.
+        stale = true
+        clearTimeout(settling)
+        settling = window.setTimeout(settle, WITH_GLASS_EVERY)
         return base
       }
       const now = performance.now()
       const reading = part ? { left: box.left + part.left, top: box.top + part.top, width: part.width, height: part.height } : box
       if (scrolled) again = true
       scrolled = false
-      const kept =
+      drift = false
+      let alike = true
+      let kept =
         !again &&
         !!mixed &&
         !!from &&
         from.canvas === base.canvas &&
         from.version === base.version &&
         inArea(reading) &&
-        (same(others, body) || now - at < WITH_GLASS_EVERY)
+        ((alike = same(others, body)) || now - at < WITH_GLASS_EVERY)
+      // (At that later look: the copy is made again if the other glass was drawn again since it was made.)
+      if (kept && checking && (stale || !asHeld(others))) {
+        kept = false
+        again = true
+      }
+      if (kept && (drift || !alike)) settle()
       if (!kept) {
         // Only the shared picture is a new one (the page changed under the glass, and was pictured
         // again on this frame): the copy is made on the next frame, not on top of that picturing.
@@ -566,6 +643,10 @@ export function pageReader(
         if (others0) copiedAt = now
         tallyUp(again ? 'mix:again' : !mixed || !from ? 'mix:new' : from.canvas !== base.canvas || from.version !== base.version ? 'mix:base' : !inArea(reading) ? 'mix:left' : others.some((o) => held.some((h) => h.host === o.host && h.changed !== o.changed)) ? 'mix:others:drawn' : 'mix:others:moved')
         again = false
+        stale = false
+        // (Graphisual fork) And a copy made now, while the other glass in it may be on its way (not
+        // one made at a look, once it stood still).
+        if (others.length && !checking) settle()
         if (!others.length) {
           // (No other glass in it any more: the shared picture as it is.)
           held = []
@@ -581,6 +662,12 @@ export function pageReader(
       mixed.used = ++mixUse
       return { canvas: mixed.canvas, version, scale: base.scale, x: box.left - x0, y: box.top - y0, left: x0, top: y0, hole: base.hole }
     },
+    /** (Graphisual fork) A host of other glass that the copy drew looks different (`hostChanged`): the copy is made again once that glass stands still. */
+    lost: (host: Element, since: number) => {
+      if (at < since || !held.some((h) => h.host === host)) return
+      stale = true
+      settle()
+    },
     /** The glass is gone for good: its copy is let go of. */
     /** (Graphisual fork) A box has scrolled inside other glass that lies in the copy: the next copy is made whatever it holds (after a ride, if it rides). */
     scrolled: () => {
@@ -588,6 +675,8 @@ export function pageReader(
     },
     dispose: () => {
       clearTimeout(rest)
+      clearTimeout(settling)
+      looked = null
       if (mixed) letGo(mixed)
     },
   }
@@ -1570,6 +1659,10 @@ export function GlassLayer({
         if (ready || gone) return
         ready = true
         host.dataset.glassReady = ''
+        // (Graphisual fork) The plain look under it goes: glass that drew this host in its copy
+        // copies again, and a rim that mirrored that look pictures its surroundings again.
+        hostChanged(host)
+        engine.drawnFirst(host)
       },
       lost: () => {
         delete host.dataset.glassReady
@@ -1605,6 +1698,9 @@ export function GlassLayer({
       engine.wake()
     }
     if (clear) backdropWatchers.add(onBackdrop)
+    // (Graphisual fork) Other glass that this glass's copy drew looks different (see `hostChanged`).
+    const onHostChanged = (other: Element, since: number) => reader.lost(other, since)
+    hostWatchers.add(onHostChanged)
     // The nod: a hover's swell alone, for PULSE seconds. A droplet melting in swells once it is
     // in: pushed while it is still out, its end would stick out past the body's.
     nodRef.current = () => {
@@ -1706,6 +1802,7 @@ export function GlassLayer({
       reader.dispose()
       clearTimeout(page.timer)
       backdropWatchers.delete(onBackdrop)
+      hostWatchers.delete(onHostChanged)
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       io.disconnect()
       ro.disconnect()

@@ -105,7 +105,13 @@ springs, light and cohesion constants are untouched):
   - A worker that never answers its first frame is given up after `MUTE` (600 ms, counted from
     when it has WebGPU ready; `lane/lane.ts`): the glass keeps its CSS look, and no host is marked
     `data-glass-ready` for a frame nobody drew. `noGlassLane` ends the lane, and a worker started
-    early, where there is no glass.
+    early, where there is no glass. (2026-12-19) The wait is now `HUSH` (10 s from the lane's
+    start, in place of `MUTE`), whatever the worker says meanwhile: a worker's script that came late
+    (a change to Liquid), a first answer more than about half a second late, or a page busy for that
+    long as the worker got ready, each lost the glass for the rest of the visit although it would
+    have drawn. Only a refused or lost GPU, or no answer by then, gives the glass up; and a lane
+    given up is not remembered past the visit to Liquid (`leaveGlassLane`): Liquid chosen again
+    starts a new lane and worker.
   - `glass-lens.tsx`: a selection that changes without a slide (the lens unseen, or by key) has
     its colour read again once it has arrived, as after a slide (`recolour`). Read on its way, the
     lens kept the unselected colour, and repainted its labels on every later switch.
@@ -308,6 +314,39 @@ springs, light and cohesion constants are untouched):
   its soft shadow; the same reasoning as `mix:apart`). Keys on a panel copied on every frame that
   a bar across the page drew a new light. Measured (2026-12-13, WebKit desktop, Auto/Step x10
   with the edge list open): 0 copies where the whole-app pass made 63 to 71 (base 35).
+- Leftovers after a menu closes (fixes, 2026-12-19):
+  - `glass-layer.tsx` (`pageReader`): the glass looks again once all glass is still (`recheck`,
+    at the end of the engine's first frame with nothing on its way: `GlassEngine.still`, new in
+    `engine.ts`) whenever its copy may hold other glass that was still on its way: a copy made with
+    other glass in it, one kept by that rule although the other glass was drawn again (it stands
+    apart, but what the copy drew of it, a toolbar's keys swaying as a menu closes into it, may
+    have moved), one kept as made less than `WITH_GLASS_EVERY` ago, and a read past a moving board
+    (`mix:apart`; then once the board has been still for `WITH_GLASS_EVERY` too). At that look the
+    copy is made again only if the other glass was drawn again or moved since; else nothing more
+    happens (no frame). And `hostChanged` (called by `glass-popup.tsx` when a surface leaves the
+    page, and by both when a glass is first drawn, its plain look going): clear glass whose copy
+    drew that host copies again at that look (`lost`). Before, the zoom and edit bars above a
+    phone's toolbar kept a dark band of the menu or the toolbar's keys mid-motion along their lower
+    edge, the Notebook's step bar a piece of the Copy link pop-up, and, after a glass that came
+    late, the plain look's rim of the toolbar, until something else drew them. (A look every
+    `WITH_GLASS_EVERY` while the other glass moved, tried first, copied again on every look: a
+    phone's menu cost a dozen copies more as it closed.)
+  - `engine.ts` (`drawnFirst`, called with `hostChanged` when a glass first draws): a rim whose
+    picture of its surroundings was taken while glass near it still wore its CSS look, with the page
+    in view (a glass that came after the curtain lifted), takes that picture again. The rims of the
+    zoom and edit bars kept the light of the toolbar's plain look along their lower edge until
+    something else made them picture their surroundings.
+    Not fixed: two glasses near each other each draw the other in their copy, and a frame that
+    only reads a new picture tells no one (so that they do not copy each other for ever); after a
+    phone is turned, or Liquid comes back, the seam between the zoom bar and the toolbar can rest
+    a few levels off what a full redraw draws (a faint band, at most 14 levels; the same before).
+  - `engine.ts` (`Pulled.on`): the host a pull's translate and scale were written on, to take
+    them back from when the glass goes: its canvas has left the host by then, and a swell not yet
+    at rest stayed on the control in every theme (the Settings key a hair larger) until pressed.
+  - `glass-popup.tsx` (`setTrigger`): a popup that takes a canvas another popup wrote on (a
+    toolbar's glass, handed from one key's popup to another's) writes all of its own on it again:
+    a scale the other left there (the toolbar swollen under the pointer) was kept, and the toolbar's
+    glass stood about 1.7% smaller than its keys until the pointer came back.
 - **No glow (the owner's decision, 2026-12-13; not the kit's look).** `engine.ts`: `LIGHT.on` is
   `false` (the kit: `true`), so no glass is lit under a press, the canvas controls' included
   (`controls/glass/runtime.ts` reads the same switch); `GLOW_ON` (new, `false`) turns off the

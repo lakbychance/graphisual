@@ -94,13 +94,15 @@ const NONE: string[] = []
 const NONE_SIZES: number[] = []
 /** How long a frame waits for the worker to draw the one before it, ms. */
 const LATE = 250
-/** How long the first frame waits for a worker that has yet to answer any, ms: then the page draws (`lost`). */
-const MUTE = 600
 /**
- * While the worker gets WebGPU ready (its shaders compile the first time), a first frame waits for
- * as long as it takes, counted from when it says it can draw (`MUTE` from then): no other drawing
- * would take its place.
+ * (Graphisual fork) How long the glass waits, ms from the lane's start, for the worker's first answer
+ * to a frame, before it takes it to draw nothing (`lost`): its plain look for the rest of the stay.
+ * The kit's was 600 ms (`MUTE`) from when the worker had WebGPU ready, which a worker's script that
+ * came late (a change to Liquid), an answer that came late, or a page busy at that moment (a long
+ * task as the worker got ready) all passed: the glass was given up although it would have drawn.
+ * Meanwhile the page shows the plain look (`ready.ts` lifts its curtain on its own deadlines).
  */
+const HUSH = 10000
 
 /**
  * (Graphisual fork) A glass that changes size while it rests (a menu that grows a row as a box is
@@ -207,7 +209,14 @@ export function leaveGlassLane() {
   for (const leave of [...leavers]) leave()
   leavers.clear()
   dropHolds()
+  // (Graphisual fork) A lane given up on this visit (`lost`) is not remembered past it: the next
+  // time the glass is asked for (Liquid chosen again), a new lane and worker try from the start.
+  // Before, Liquid stayed plain for the rest of the visit, however it was left and chosen again.
+  if (gaveUp && lane === null) lane = undefined
+  gaveUp = false
 }
+/** (Graphisual fork) The lane was given up on this visit (`lost`), not found missing (no WebGPU at all). */
+let gaveUp = false
 
 /** The worker has WebGPU ready: what changes on the board goes to it as data (`markBoard`). */
 let gpuLane = false
@@ -273,9 +282,10 @@ function start(): Lane {
   /** The drawer last handed out: only its `dispose` ends the lane (an engine replaced after a reset lets go of its own). */
   let current: GlassDrawer | null = null
   let ended = false
-  /** The worker is getting WebGPU ready (`preparing`), and when it said it can draw (`ready`). */
-  let preparing = false
+  /** When the worker said it can draw (`ready`). */
   let readyAt = 0
+  /** (Graphisual fork) When the lane began (`HUSH`). */
+  const startedAt = performance.now()
   const guests = new Set<LaneGuest>()
 
   // ── Frames ────────────────────────────────────────────────────────────────────────────────
@@ -322,7 +332,7 @@ function start(): Lane {
     if (tag) tag.style.background = `rgb(${p.seq & 255} ${(p.seq >> 8) & 255} 7)`
     if (drawn) for (const done of p.dones) done()
   }
-  /** The worker has answered a frame. One that never has, by `MUTE` after its first frame, cannot draw. */
+  /** The worker has answered a frame. One that never has, by `HUSH` after the lane began, cannot draw. */
   let answered = false
   let giving = false
   /** What is asked outside a frame (a view taken away, a canvas emptied) goes at once, in order. */
@@ -601,9 +611,9 @@ function start(): Lane {
         // The worker has yet to draw the last frame: this one waits (it is worked out when that
         // one shows). A worker that does not answer is not waited for long.
         const waited = performance.now() - pending.at
-        // (While the worker gets WebGPU ready, a first frame waits for it, then `MUTE` from when it is ready.)
-        const quiet = readyAt ? performance.now() - Math.max(pending.at, readyAt) : waited
-        if (waited < LATE || (!answered && ((preparing && !readyAt) || quiet < MUTE))) {
+        // (Graphisual fork) Until the worker first answers, it is waited for up to `HUSH` from the
+        // lane's start, whatever it says meanwhile (see `HUSH`).
+        if (waited < LATE || (!answered && performance.now() - startedAt < HUSH)) {
           counts.waited++
           return false
         }
@@ -732,6 +742,7 @@ function start(): Lane {
     if (ended) return
     end()
     lane = null
+    gaveUp = true
     onLost?.()
   }
   const stats = new Map<number, (stats: Record<string, number>) => void>()
@@ -746,7 +757,6 @@ function start(): Lane {
     if (ended) return
     if (m.t === 'preparing') {
       // (The glass is on its way: the page's curtain waits for it as for a slow phone, see `ready.ts`.)
-      preparing = true
       able = true
     }
     if (m.t === 'ready') {

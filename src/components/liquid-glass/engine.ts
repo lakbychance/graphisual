@@ -393,6 +393,18 @@ export type GlassEngine = {
   /** Schedule a frame (call after changing state the springs read). */
   wake: () => void
   /**
+   * (Graphisual fork) Calls `done` once, at the end of the engine's first frame with nothing on its
+   * way (no glass moving or lit), from now: a frame is asked for if none is. The same `done` asked
+   * for twice before then is called once.
+   */
+  still: (done: () => void) => void
+  /**
+   * (Graphisual fork) The glass on `host` is drawn for the first time: a rim whose picture of its
+   * surroundings was taken while that host wore its CSS look (the page in view, `setGlassUnseen`
+   * off) takes it again.
+   */
+  drawnFirst: (host: Element) => void
+  /**
    * Hands the engine a motion that resizes or moves glass from outside it (a spring on a host's
    * height, written to the DOM). `step` is called at the start of every frame, before any glass
    * is measured or drawn, with the seconds since the last one, and says whether it still moves:
@@ -1940,6 +1952,8 @@ function laneEngine(): GlassEngine | null {
       now().remove(v)
     },
     wake: () => now().wake(),
+    still: (done) => now().still(done),
+    drawnFirst: (host) => now().drawnFirst(host),
     drive: (step) => {
       drivers.set(step, now().drive(step))
       return () => {
@@ -2045,7 +2059,8 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
   const around = layer()
   if (!around.ctx) return null
   /** `busy`: a picture is due (or was taken) while something on the page moved or was lit: it is taken once all is still. */
-  type Mirrored = { w: number; h: number; at: number; left: number; top: number; reach: number; due: boolean; timer: number; busy: boolean }
+  /** (Graphisual fork) `plain`: glass that had yet to draw near it when its picture was taken (`drawnFirst`). */
+  type Mirrored = { w: number; h: number; at: number; left: number; top: number; reach: number; due: boolean; timer: number; busy: boolean; plain?: Element[] | null }
   /** The pictures of the surroundings taken on this frame. */
   const pictured: Mirrored[] = []
   const mirrored = new Map<GlassView, Mirrored>()
@@ -2289,6 +2304,13 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
     /** What the engine last wrote on the host. */
     moved: string
     scaled: string
+    /**
+     * (Graphisual fork) The host they were written on, to take them back from when the glass goes:
+     * by then its canvas may have left the host (`hostOf` finds none), and a swell or pull that had
+     * not come to rest stayed on the control (a key a hair larger or smaller, in any theme) until it
+     * was pressed again.
+     */
+    on?: HTMLElement
     /** (Graphisual fork) The same as numbers: the pull's translate (px) and the host's scale each way. */
     applied: Applied
   }
@@ -2484,6 +2506,7 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
     if (moved !== s.moved || scaled !== s.scaled) moving = true
     if (moved !== s.moved) host.style.translate = s.moved = moved
     if (scaled !== s.scaled) host.style.scale = s.scaled = scaled
+    if (s.moved || s.scaled) s.on = host
     // (As the strings have them, to the digit.)
     const tx = on ? Number(s.x.x.toFixed(3)) : 0
     const ty = on ? Number(s.y.x.toFixed(3)) : 0
@@ -2920,6 +2943,7 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
         c.clearRect(0, 0, aw, ah)
         c.setTransform(AROUND_SCALE, 0, 0, AROUND_SCALE, reach * AROUND_SCALE, reach * AROUND_SCALE)
         f.paint(c, reach)
+        a.plain = plainNear(v, reach)
         tallyUp('around')
         picture = a
         a.w = aw
@@ -3345,7 +3369,26 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
         again = true
       }
       if (again) wake()
+      // (Graphisual fork) See `GlassEngine.still`.
+      else if (stills.size) {
+        const due = [...stills]
+        stills.clear()
+        for (const done of due) done()
+      }
     }
+  }
+  const stills = new Set<() => void>()
+  /** (Graphisual fork) Glass near `v` (within what its rim mirrors) that has yet to draw, and shows its CSS look (see `drawnFirst`). */
+  const plainNear = (v: GlassView, reach: number): Element[] | null => {
+    if (unseen) return null
+    const near: Element[] = []
+    const r = rectOf(v)
+    const pad = reach + 8
+    for (const el of document.querySelectorAll('[data-glass-host]:not([data-glass-ready])')) {
+      const b = el.getBoundingClientRect()
+      if (b.width > 0 && b.height > 0 && b.right > r.left - pad && b.left < r.right + pad && b.bottom > r.top - pad && b.top < r.bottom + pad) near.push(el)
+    }
+    return near.length ? near : null
   }
   const wake = () => {
     if (!raf && !dead) raf = requestAnimationFrame(frame)
@@ -3599,7 +3642,7 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
     }
     // No frame comes after this: the hosts get back what the engine wrote on them.
     for (const [v, p] of pulls) {
-      const host = hostOf(v)
+      const host = p.on ?? hostOf(v)
       v.held = false
       if (host && p.moved) host.style.translate = ''
       if (host && p.scaled) host.style.scale = ''
@@ -3632,7 +3675,7 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
       if (pulled) {
         pulls.delete(v)
         v.held = false
-        const host = hostOf(v)
+        const host = pulled.on ?? hostOf(v)
         if (host && pulled.moved) host.style.translate = ''
         if (host && pulled.scaled) host.style.scale = ''
       }
@@ -3646,6 +3689,21 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
       if (id) drawer.drop(v, id)
     },
     wake,
+    still: (done) => {
+      stills.add(done)
+      wake()
+    },
+    drawnFirst: (host) => {
+      let again = false
+      for (const [v, a] of mirrored) {
+        if (!a.plain?.includes(host)) continue
+        a.plain = null
+        a.due = true
+        v.repaint = true
+        again = true
+      }
+      if (again) wake()
+    },
     light: (v, how) => {
       // (Not asked whether it takes presses: a button that has just finished its action takes none, and is the one this is for.)
       if (v.button === true || how?.press) flash(v, undefined, undefined, undefined, how?.on, how?.press === true && v.button !== true, how?.brief)
