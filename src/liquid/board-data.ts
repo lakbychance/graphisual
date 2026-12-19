@@ -20,6 +20,7 @@
  */
 import { getCSSVar, getEdgeColor } from "@/theme";
 import { cssVarGeneration } from "@/theme/css-variables";
+import { graphFont, graphFontFamily } from "@/theme/graph-font";
 import { drawConnectors, drawNode } from "@/components/GraphCanvas/renderers/nodeRenderer";
 import type { GraphEdge, GraphNode, NodeRunState } from "@/components/Graph/types";
 import type { NodeColorState } from "@/theme";
@@ -203,7 +204,7 @@ function spriteOf(key: string, make: () => Placed): Placed {
 function weightSprite(key: string, text: string, px: number): Placed {
   const fontSize = 12;
   const padding = 4;
-  probe!.font = `600 ${fontSize}px 'Outfit', system-ui, sans-serif`;
+  probe!.font = graphFont(600, fontSize);
   const bw = probe!.measureText(text).width + padding * 2;
   const bh = fontSize + padding * 2;
   const w = Math.ceil((bw + 4) * px);
@@ -217,7 +218,7 @@ function weightSprite(key: string, text: string, px: number): Placed {
     paint: (ctx) => {
       ctx.scale(px, px);
       ctx.translate(w / px / 2, h / px / 2);
-      ctx.font = `600 ${fontSize}px 'Outfit', system-ui, sans-serif`;
+      ctx.font = graphFont(600, fontSize);
       ctx.fillStyle = getCSSVar("--color-paper");
       ctx.beginPath();
       ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 4);
@@ -405,7 +406,8 @@ function build(rect: DOMRect, colour: number[], zoom: number, ox: number, oy: nu
   const px = density * zoom;
   const paper = getCSSVar("--color-paper");
   const text = getCSSVar("--color-text");
-  const ink = `${getCSSVar("--color-node-stroke")}|${text}`;
+  // (The lettering's face is in the keys too: a sprite painted in another face is never placed again.)
+  const ink = `${getCSSVar("--color-node-stroke")}|${text}|${graphFontFamily()}`;
   if (keyed.px !== px || keyed.paper !== paper || keyed.text !== text || keyed.ink !== ink) {
     keyed = { px, paper, text, ink };
     labelKeys.clear();
@@ -413,7 +415,7 @@ function build(rect: DOMRect, colour: number[], zoom: number, ox: number, oy: nu
   }
   const label = (weight: number, x: number, y: number) => {
     let key = labelKeys.get(weight);
-    if (key === undefined) labelKeys.set(weight, (key = `w|${weight}|${px}|${paper}|${text}`));
+    if (key === undefined) labelKeys.set(weight, (key = `w|${weight}|${px}|${paper}|${ink}`));
     const sp = spriteOf(key, () => weightSprite(key, String(weight), px));
     placedKeys.push(key);
     placedBoxes.push(ox + x * zoom - (sp.cw * zoom) / 2, oy + y * zoom - (sp.ch * zoom) / 2, ox + x * zoom + (sp.cw * zoom) / 2, oy + y * zoom + (sp.ch * zoom) / 2);

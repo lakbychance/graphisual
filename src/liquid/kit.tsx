@@ -18,7 +18,6 @@ import {
   useGlassPopup,
   type GlassPopup,
 } from "@/components/liquid-glass/glass-popup";
-import { Checkbox as KitCheckbox } from "@/components/liquid-glass/controls/Checkbox";
 import { RangeSlider as KitSlider } from "@/components/liquid-glass/controls/RangeSlider";
 import { Switch as KitSwitch } from "@/components/liquid-glass/controls/Switch";
 import {
@@ -274,12 +273,12 @@ function SwitchGlass({ checked, onChange, disabled, name, control }: GlassSwitch
   );
 }
 
+/**
+ * An on/off choice is the kit's glass switch, as iOS has no checkbox (the owner's decision,
+ * 2026-12-18: Generate's Directed and Weighted). The app's id and accessible name are passed through.
+ */
 function CheckboxGlass({ checked, onChange, disabled, name, control }: GlassCheckboxProps) {
-  return (
-    <Dark>
-      <KitCheckbox checked={checked} onChange={onChange} disabled={disabled} name={name} controlProps={control} label="" size="sm" />
-    </Dark>
-  );
+  return <SwitchGlass checked={checked} onChange={onChange} disabled={disabled} name={name} control={control} />;
 }
 
 function SliderGlass({ value, onChange, min, max, step, disabled, name, thumbLabel }: GlassSliderProps) {

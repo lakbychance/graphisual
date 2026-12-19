@@ -23,7 +23,8 @@
 [data-skin="paper"] {
   color-scheme: light;
 
-  /* Fonts */
+  /* Fonts. (`--font-graph`, the graph's lettering where it is not the brand face, is set only by a
+     theme that changes it: unset, the graph keeps the brand face; see src/theme/graph-font.ts.) */
   --font-sans: "Outfit", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
@@ -1791,6 +1792,12 @@
   --radius-sm: 9px;
   --radius-md: 12px;
   --radius-lg: 18px;
+  /* The device's own interface font (San Francisco on Apple devices), as iOS has; every other theme
+     keeps the brand face. The graph's lettering follows it (`--font-graph`, read by the canvas
+     renderers, the glass's board and the SVG export; unset elsewhere, where they keep the brand
+     face). Monospaced readouts keep `--font-mono`. */
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-graph: var(--font-sans);
   --font-label: var(--font-sans);
   --label-case: none;
   --label-tracking: 0;
@@ -2054,4 +2061,44 @@
   --phys-arrive-from: 0.92;
   --phys-arrive-response: 0.24;
   --phys-arrive-damping: 0.8;
+}
+
+/* LIQUID under the device's display settings (the owner's decision, 2026-12-18), as iOS honours
+   them. The glass itself is changed by the kit's engine (`ACCESS_GLASS` in
+   src/components/liquid-glass/engine.ts): Increase Contrast makes it mostly its own dark colour
+   with a clear white edge, Reduce Transparency lets nothing behind it show. Here, the words and
+   the looks until the glass has drawn. */
+@media (prefers-contrast: more) {
+  [data-theme="liquid"],
+  [data-skin="liquid"] {
+    /* Every word on glass at least 7:1 over its darkest-possible glass: brighter greys and
+       signal colours, and a deeper blue under white words. */
+    --lq-blue-deep: #004fa6;
+    --color-text: #ffffff;
+    --color-text-muted: #d4d6dc;
+    --accent-text: #9ccbff;
+    --danger-text: #ffa59f;
+    --select-selected-mark: #9ccbff;
+    --card-selected-icon: #9ccbff;
+    --glass-option-fg: #e8e8ea;
+    --input-placeholder: rgba(242, 242, 245, 0.8);
+    --tooltip-fg: #ffffff;
+    --glass-veil: rgb(18 19 22 / 0.88);
+    --glass-rim: rgb(255 255 255 / 0.75);
+    --glass-surface-veil: rgb(18 19 22 / 0.88);
+    --glass-surface-rim: rgb(255 255 255 / 0.75);
+    --glass-card-veil: rgb(18 19 22 / 0.88);
+    --glass-card-rim: rgb(255 255 255 / 0.75);
+    --glass-field-veil: rgb(18 19 22 / 0.88);
+    --glass-field-rim: rgb(255 255 255 / 0.75);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-theme="liquid"],
+  [data-skin="liquid"] {
+    --glass-veil: rgb(18 19 22);
+    --glass-surface-veil: rgb(18 19 22);
+    --glass-card-veil: rgb(18 19 22);
+    --glass-field-veil: rgb(18 19 22);
+  }
 }

@@ -648,3 +648,31 @@ html[data-glass-swap]::view-transition-new(root) {
 .nb-dock[data-place="sheet"][data-glass-frost] {
   transition: none;
 }
+
+/* Touch areas (the owner's decision, 2026-12-18: Apple's 44 px minimum). A finger's tap beside a
+   control on glass reaches it (`tap-slop.ts`): nothing is added to the page for it. Here only what
+   that cannot do: a slider is dragged, so its track takes a press in 44 px of height itself (mostly
+   upwards, over its label; the switch below keeps its own), and menu rows grow to 44 px tall, as
+   iOS's do, except on a phone on its side, where a menu of them would reach over the bars. A mouse
+   sees none of this. */
+@media (pointer: coarse) {
+  [data-glass-control] .cursor-grab::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: min(0px, (100% - 44px) * 0.75);
+    bottom: min(0px, (100% - 44px) * 0.25);
+  }
+}
+@media (pointer: coarse) and (not (max-height: 500px)) {
+  [data-glass-popup] .gs-menu-item {
+    min-height: 44px;
+  }
+}
+
+/* Notifications on a phone on its side (`toasts.tsx`): no wider than the graph's area beside a
+   run's Notebook (its dock: `min(340px, 55vw)` wide, 1 rem from the right edge), less 1 rem each side. */
+[data-glass-kit] .lq-toasts-aside {
+  width: max(12rem, min(22.5rem, calc(100vw - 3rem - min(340px, 55vw))));
+}

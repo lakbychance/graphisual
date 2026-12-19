@@ -12,6 +12,7 @@ import {
 } from "@/theme";
 import { NODE_STROKE, NODE_STATE_MARK, NODE_RING, NODE_RUN_RING } from "../../../constants/ui";
 import { NODE } from "../../../constants/graph";
+import { graphFont } from "@/theme/graph-font";
 
 interface NodeRenderOptions {
   isSelected: boolean;
@@ -260,7 +261,7 @@ function drawNodeLabel(
   const fontSize = 12;
 
   ctx.save();
-  ctx.font = `bold ${fontSize}px 'Outfit', system-ui, sans-serif`;
+  ctx.font = graphFont('bold', fontSize);
   ctx.fillStyle = getCSSVar(colorVar);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

@@ -14,6 +14,7 @@ import type { GraphEdge, GraphNode } from "./types";
 import type { GraphLayers } from "./Graph";
 import { selectAskedEdge, selectStepIndex, selectStepRun, useGraphStore } from "@/store/graphStore";
 import { VisualizationState } from "@/constants/visualization";
+import { useGraphPlates } from "@/theme/graph-font";
 import { runMarksAt, type NodeBadge, type RunMarks } from "@/utils/visualization/runView";
 import {
   MARK_STYLE, VALUE_BADGE, isQuiet, isStepEdge, linePath, markGeometry, markScale, num, orderMarks, type DrawnMark,
@@ -79,6 +80,7 @@ const Chevron = ({ x, y, angle, size, color }: { x: number; y: number; angle: nu
 function EdgeMarks({ marks, nodes, edges, zoom }: MarkLayerProps) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const k = markScale(zoom);
+  const plateOf = useGraphPlates();
   const drawn = orderMarks(marks).flatMap(({ mark, chevron }) => {
     const g = markGeometry(mark, byId, edges);
     return g ? [{ mark, chevron, g }] : [];
@@ -91,6 +93,8 @@ function EdgeMarks({ marks, nodes, edges, zoom }: MarkLayerProps) {
         const change = mark.kind === "change";
         const ask = mark.kind === "ask";
         const stroke = `var(${style.stroke})`;
+        // The weight's plate: 24 px in the brand face, as wide as the number in a theme's own (graph-font.ts).
+        const plate = plateOf(String(ask ? g.cost : g.weight));
         return (
           <g key={`${mark.kind}-${mark.from}-${mark.to}`}>
             <path
@@ -110,7 +114,7 @@ function EdgeMarks({ marks, nodes, edges, zoom }: MarkLayerProps) {
                 question asks about always shows its weight, even the 1 the graph leaves unwritten. */}
             {(ask || (g.weight !== null && !isQuiet(mark.kind))) && (
               <g transform={`translate(${g.label.x} ${g.label.y})`}>
-                <rect x={-12} y={-10} width={24} height={20} rx={4} fill={ask ? "var(--color-state-current)" : change ? "var(--color-state-change)" : "var(--color-paper)"} />
+                <rect x={-plate / 2} y={-10} width={plate} height={20} rx={4} fill={ask ? "var(--color-state-current)" : change ? "var(--color-state-change)" : "var(--color-paper)"} />
                 <text textAnchor="middle" dominantBaseline="central" className="font-semibold text-sm lg:text-xs"
                   fill={ask ? "var(--color-paper)" : change ? "var(--color-state-change-text)" : "var(--color-text)"}>{ask ? g.cost : g.weight}</text>
               </g>

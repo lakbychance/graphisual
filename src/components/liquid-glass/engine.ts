@@ -16,6 +16,9 @@
 // COPY THIS FILE VERBATIM. Do not rewrite or "simplify" the shader: the look comes
 // from the exact constants below. MIT — https://github.com/bilalgursen/liquid-glass
 // Graphisual fork of bd3f621 (each change is marked "(Graphisual fork)"; no constant changed):
+// - The device's Increase Contrast and Reduce Transparency settings (`access`, `accessible`; the
+//   owner's exception of 2026-12-18): with either on, a glass's cover and rim line are changed
+//   before it is drawn. With neither, every glass is the kit's.
 // - Clear glass may read a picture of the page that its owner keeps for all of it
 //   (`refraction.picture`, `SharedPicture`), uploaded once per version and shared, in place of
 //   painting its own; the shader's backdrop reads its part of it (`uBackBox`); `forget` lets go of
@@ -534,6 +537,49 @@ export const GLOW_ON: boolean = false
  * its own behaviour back.
  */
 export const CURSOR_LIGHT_ON: boolean = false
+/**
+ * (Graphisual fork, the owner's decision of 2026-12-18: an exception to "as the kit draws it") The
+ * device's display settings, as iOS honours them for its glass. Read from the browser's media
+ * queries (`prefers-contrast: more`, `prefers-reduced-transparency: reduce`); with neither, every
+ * glass is exactly the kit's and nothing below runs.
+ * - `contrast`: the glass's own colour covers what lies behind at least `cover`, and its edge is
+ *   drawn as a clear line (`line`: white at `alpha`, `width` CSS px), as iOS's Increase Contrast
+ *   makes glass mostly solid with a border. The words' colours are the theme's (its tokens).
+ * - `solid`: nothing of the page shows through: the glass is its own colour all over (iOS's Reduce
+ *   Transparency); its light, rim and shadow stay.
+ */
+export const ACCESS_GLASS = { cover: 0.88, line: { alpha: 0.75, width: 1.5 } }
+const access = { contrast: false, solid: false }
+const ACCESS_QUERIES = { contrast: '(prefers-contrast: more)', solid: '(prefers-reduced-transparency: reduce)' } as const
+/** (Graphisual fork) Reads the device's display settings; true when either changed. */
+function readAccess(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false
+  const contrast = window.matchMedia(ACCESS_QUERIES.contrast).matches
+  const solid = window.matchMedia(ACCESS_QUERIES.solid).matches
+  const changed = contrast !== access.contrast || solid !== access.solid
+  access.contrast = contrast
+  access.solid = solid
+  return changed
+}
+/**
+ * (Graphisual fork) A glass as the device's display settings want it drawn (see `access`): the same
+ * glass when neither is on, else a copy with its cover and rim line changed.
+ */
+function accessible(m: GlassLens | null): GlassLens | null {
+  if (!m || (!access.contrast && !access.solid)) return m
+  const least = access.solid ? 1 : ACCESS_GLASS.cover
+  const r = m.refraction
+  const mat = m.blob?.material
+  const out: GlassLens = { ...m }
+  if (r && r.frost < least) out.refraction = { ...r, frost: least }
+  if (mat && mat.frost < least) out.blob = { ...m.blob!, material: { ...mat, frost: least } }
+  if (access.contrast) {
+    out.border = [1, 1, 1]
+    out.borderAlpha = Math.max(m.border ? (m.borderAlpha ?? 1) : 0, ACCESS_GLASS.line.alpha)
+    out.borderWidth = Math.max(m.border ? (m.borderWidth ?? 1) : 0, ACCESS_GLASS.line.width)
+  }
+  return out
+}
 export const GLOW = {
   /** One press, at the centre of the light. Presses that land before the last has faded add up, to `stack` presses at most. */
   amount: 3.55,
@@ -2583,7 +2629,7 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
       if (v.button !== true || !v.visible) continue
       showing.add(v)
       let m = lensOf.get(v)
-      if (m === undefined) lensOf.set(v, (m = v.lens(false)))
+      if (m === undefined) lensOf.set(v, (m = accessible(v.lens(false))))
       const at = measure(v, m)
       if (at) pool.push(at)
     }
@@ -2729,7 +2775,7 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
   }
 
   const draw = (v: GlassView, refresh: boolean, repaint: boolean, read?: GlassLens | null) => {
-    const m = read !== undefined ? read : v.lens(refresh)
+    const m = read !== undefined ? read : accessible(v.lens(refresh))
     let on = shown.get(v)
     if (!on) shown.set(v, (on = { sent: [], box: '', changed: 0, out: null }))
     if (!m || m.width < 2 || m.height < 2) {
@@ -3260,7 +3306,7 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
     }
     if (melting && (due.length || regroup)) {
       const lensOf = new Map<GlassView, GlassLens | null>()
-      for (const d of due) lensOf.set(d.v, d.v.lens(d.refresh))
+      for (const d of due) lensOf.set(d.v, accessible(d.v.lens(d.refresh)))
       const { changed, regrouped } = cohere(lensOf)
       // A button whose neighbours moved is drawn again too; one that melts into other glass now (or
       // no longer) paints what lies behind it again, leaving that glass out (or taking it back in).
@@ -3536,6 +3582,9 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
   const scopeWatch = new MutationObserver(invalidateAll)
   scopeWatch.observe(document.body, { attributes: true, attributeFilter: ['data-theme'], subtree: true })
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', invalidateAll, { signal })
+  // (Graphisual fork) The device's display settings (see `access`): every glass is drawn again when one changes.
+  readAccess()
+  for (const query of Object.values(ACCESS_QUERIES)) window.matchMedia(query).addEventListener('change', () => readAccess() && invalidateAll(), { signal })
   // A radial bend scales with the viewport.
   window.addEventListener('resize', invalidateAll, { passive: true, signal })
   const lost = () => {

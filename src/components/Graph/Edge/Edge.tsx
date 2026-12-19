@@ -6,14 +6,18 @@ import { cn } from "@/lib/utils";
 import { useGraphStore, selectIsEdgeFocused, selectIsAwaitingEdgePick } from "../../../store/graphStore";
 import { useShallow } from "zustand/shallow";
 import { EDGE } from "../../../constants/graph";
+import { useGraphPlates } from "@/theme/graph-font";
 
 /** An edge's weight on a plate. `passThrough`: a click on it reaches the edge (while Kruskal's Run it waits for an edge). */
-const WeightLabel = ({ centerX, centerY, weight, passThrough = false }: { centerX: number; centerY: number; weight: number; passThrough?: boolean }) => (
+const WeightLabel = ({ centerX, centerY, weight, passThrough = false }: { centerX: number; centerY: number; weight: number; passThrough?: boolean }) => {
+  // (24 px in the brand face; as wide as the number in a theme's own: see graph-font.ts.)
+  const plate = useGraphPlates()(String(weight));
+  return (
   <g className={passThrough ? "pointer-events-none" : undefined}>
     <rect
-      x={centerX - 12}
+      x={centerX - plate / 2}
       y={centerY - 10}
-      width={24}
+      width={plate}
       height={20}
       fill="var(--color-paper)"
       rx={4}
@@ -29,7 +33,8 @@ const WeightLabel = ({ centerX, centerY, weight, passThrough = false }: { center
       {weight}
     </text>
   </g>
-);
+  );
+};
 
 interface EdgeProps {
   edge: GraphEdge;

@@ -210,6 +210,11 @@ springs, light and cohesion constants are untouched):
   vendored; the owner keeps the page still): `GATHER`, `canGather` and `gatherPage` stand in the
   file as the nothing they then are. Its Tailwind classes are compiled for the Liquid chunk only
   (`src/liquid/kit-utilities.css`).
+  Two additions (2026-12-18, the owner's iOS look): `sideOffset`, how far from its side the
+  stack sits apart from the inline edge (`offset` sets both, as in the kit), so on a phone the
+  app sets the stack at the top under the Settings key or the top bar and the hint; and
+  `data-glass-toast-close` on the corner close key, so a finger's tap beside it reaches it
+  (`src/liquid/tap-slop.ts`).
 - `glass-input.tsx` (new here, from the kit's bd3f621, unchanged): used for `GlassInputError`, the
   pill that says what is wrong with a field's value, and `INPUT_SHAKE`, the shake's numbers (the
   app's own fields carry the kit's field glass through `src/liquid/kit.tsx`, which plays the same
@@ -308,6 +313,17 @@ springs, light and cohesion constants are untouched):
   and the reflection between neighbours, the hover swell, the pull with its stretch and spring,
   the lens's slide and menus growing out. Both switches set back to `true` give the kit's
   behaviour.
+- **The device's display settings (the owner's decision, 2026-12-18; not in the kit).**
+  `engine.ts`: `ACCESS_GLASS`, `accessible`: with "Increase contrast" (`prefers-contrast: more`)
+  every glass's tint cover rises to 0.88 and its rim becomes a white line (alpha 0.75, 1.5 px);
+  with "Reduce transparency" (`prefers-reduced-transparency: reduce`) the cover is whole, so no
+  board detail shows through. With neither, the lens model is passed on untouched (the same
+  object), so the glass is as before to the pixel. A change of either setting redraws every glass
+  once (`invalidateAll`); nothing is listened to per frame. The colours of the words on the glass
+  and the veils painted before the glass draws come from `tokens.css` under the same two media
+  queries. Measured (2026-12-18, Chrome, phone, Liquid): words on glass at least 8.35:1 with
+  increased contrast over a busy board, bars and open menus (6.66:1 at the lowest without it);
+  under reduced transparency no glass pixel changes between two different boards.
 - **No light following the mouse (the owner's decision, 2026-12-13; not the kit's look).**
   `engine.ts`: `CURSOR_LIGHT_ON` (new, `false`) turns off the rim light that leans towards a mouse
   pointer on glass that says `cursorLight` (every bar, key, lens and canvas control): the rim keeps

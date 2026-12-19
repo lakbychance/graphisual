@@ -6,6 +6,7 @@
 import type { GraphEdge } from "../../Graph/types";
 import { type EdgeColorState, getEdgeColor, getCSSVar } from "@/theme";
 import { EDGE } from "../../../constants/graph";
+import { graphFont } from "@/theme/graph-font";
 import { getControlPoint } from "../../../utils/geometry/calc";
 import { DRAFT_DASH, dashOf, traceDraft, type DraftShape, type EdgeBow } from "@/physics/graphMotion";
 
@@ -76,7 +77,7 @@ function drawWeightLabel(
   const fontSize = 12;
 
   ctx.save();
-  ctx.font = `600 ${fontSize}px 'Outfit', system-ui, sans-serif`;
+  ctx.font = graphFont(600, fontSize);
 
   const textMetrics = ctx.measureText(text);
   const textWidth = textMetrics.width;

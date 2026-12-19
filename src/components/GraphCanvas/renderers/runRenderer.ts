@@ -6,6 +6,7 @@
 import type { GraphEdge, GraphNode } from "../../Graph/types";
 import type { NodeBadge, RunMarks } from "@/utils/visualization/runView";
 import { getCSSVar } from "@/theme";
+import { graphFont, graphPlateWidth } from "@/theme/graph-font";
 import {
   MARK_STYLE, VALUE_BADGE, isQuiet, isStepEdge, markGeometry, markScale, num, orderMarks, type MarkGeometry,
 } from "../../Graph/runMarkShapes";
@@ -75,9 +76,11 @@ export function drawRunEdgeMarks(
       ctx.save();
       ctx.fillStyle = getCSSVar(ask ? "--color-state-current" : change ? "--color-state-change" : "--color-paper");
       ctx.beginPath();
-      ctx.roundRect(g.label.x - 12, g.label.y - 10, 24, 20, 4);
+      // (24 px in the brand face; as wide as the number in a theme's own: see graph-font.ts.)
+      const plate = graphPlateWidth(String(ask ? g.cost : g.weight), 12);
+      ctx.roundRect(g.label.x - plate / 2, g.label.y - 10, plate, 20, 4);
       ctx.fill();
-      ctx.font = `600 12px 'Outfit', system-ui, sans-serif`;
+      ctx.font = graphFont(600, 12);
       ctx.fillStyle = getCSSVar(ask ? "--color-paper" : change ? "--color-state-change-text" : "--color-text");
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";

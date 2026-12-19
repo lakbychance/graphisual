@@ -39,6 +39,8 @@
 // the page stays still as a toast arrives (owner's decision, 2026-12-12), so the page's lean
 // (glass-gather.ts, a WebGL context of its own) is not brought along: `gather` is always off, and
 // what it read from that file stands here as the little it needs (`canGather`, `GATHER`, `gatherPage`).
+// The corner's close button is named (`data-glass-toast-close`) for the page's 44 px touch area, and the
+// stack can keep a distance of its own from its side's edge (`sideOffset`), clear of a bar there (2026-12-18).
 
 import { Toast, ToastAction, ToastClose, ToastDescription, ToastRegion, ToastTitle, toast as pageToaster, type ToastData, type ToastItem, type ToastRegionProps } from '@ui-sdk/react/toast'
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type FocusEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
@@ -62,6 +64,8 @@ export type GlassToasterProps = {
   gather?: boolean
   /** How far the stack keeps from the edges of the screen, in px (default 16). */
   offset?: number
+  /** (Graphisual fork) How far the stack keeps from the edge of its `side` (top or bottom), in px, where that differs from `offset` (a bar there to keep clear of). */
+  sideOffset?: number
   /** A name for the list, shown at the start of its header while the stack is open (Notifications, an app's name). Left out, the header is its two buttons alone. */
   title?: ReactNode
   /** The words on the header's buttons, in the page's language (default `{ less: 'Show less', clear: 'Clear' }`). */
@@ -316,7 +320,7 @@ function useOneStand(toaster: typeof pageToaster, place: string) {
  * from anywhere. It stands in the top layer, 16 px from the edges of the screen: at the end of the top
  * edge (the top right corner), or on the side and the end you give it.
  */
-export function GlassToaster({ children, gather = true, offset = 16, title, labels, tint = TINT, blur = BLUR, optics, className = '', side = 'top', align = 'end', expanded = false, toaster, ...rest }: GlassToasterProps) {
+export function GlassToaster({ children, gather = true, offset = 16, sideOffset, title, labels, tint = TINT, blur = BLUR, optics, className = '', side = 'top', align = 'end', expanded = false, toaster, ...rest }: GlassToasterProps) {
   const moved = useFollow()
   useOneStand(toaster ?? pageToaster, `${side} ${align}`)
   // The stack is a pile until it is pressed, then a list until it is told to show less.
@@ -398,9 +402,10 @@ export function GlassToaster({ children, gather = true, offset = 16, title, labe
   // Where the region stands. Written here, not left to the stylesheet: it is a popover, and the
   // browser's own rule for one (`inset: 0; margin: auto`) would otherwise centre it.
   const edge = `${Math.max(0, offset)}px`
+  const sideEdge = `${Math.max(0, sideOffset ?? offset)}px` // (Graphisual fork)
   const place: Record<string, string | number> = {
     inset: 'auto',
-    [side]: side === 'top' ? `calc(env(safe-area-inset-top, 0px) + ${edge})` : `calc(var(--keyboard-inset, 0px) + env(safe-area-inset-bottom, 0px) + ${edge})`,
+    [side]: side === 'top' ? `calc(env(safe-area-inset-top, 0px) + ${sideEdge})` : `calc(var(--keyboard-inset, 0px) + env(safe-area-inset-bottom, 0px) + ${sideEdge})`,
     ...(align === 'center' ? { left: '50%', translate: '-50% 0' } : align === 'start' ? { insetInlineStart: `calc(env(safe-area-inset-left, 0px) + ${edge})` } : { insetInlineEnd: `calc(env(safe-area-inset-right, 0px) + ${edge})` }),
     '--glass-toast-gap': `${GAP}px`,
     // A pile (0) or a list (1), the room the list's header takes, and whether the toasts behind the newest have their corner buttons.
@@ -741,6 +746,8 @@ function ToastCorner() {
   return (
     <ToastClose
       aria-label="Close"
+      // (Graphisual fork) Named for the page: a finger's tap beside it reaches it (src/liquid/tap-slop.ts).
+      data-glass-toast-close=""
       className="absolute -top-1.5 -left-1.5 z-[1] grid size-5.5 cursor-pointer place-items-center rounded-full bg-white text-neutral-600 opacity-0 shadow-[0_0_0_0.5px_rgb(0_0_0/0.12),0_2px_6px_rgb(0_0_0/0.12)] outline-none transition-[opacity,scale] duration-150 group-hover/toast:opacity-100 group-focus-visible/toast:opacity-100 group-has-[:focus-visible]/toast:opacity-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] active:scale-[0.92] motion-reduce:active:scale-100 group-[:not([data-front])]/toast:[visibility:var(--glass-toast-behind)] group-data-[ending-style]/toast:invisible! group-data-[glass-tone=dark]/toast:bg-neutral-800 group-data-[glass-tone=dark]/toast:text-neutral-300 group-data-[glass-tone=dark]/toast:shadow-[0_0_0_0.5px_rgb(255_255_255/0.2),0_2px_6px_rgb(0_0_0/0.3)] group-data-[glass-tone=dark]/toast:hover:text-white [@media(hover:none)]:opacity-100"
     >
       <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.75} strokeLinecap="round" className="pointer-events-none size-2.5">

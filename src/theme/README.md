@@ -52,6 +52,13 @@ Each block also matches the theme playground's
 
 Everything else is just a way of *reading* those variables for a particular render target.
 
+**The graph's lettering.** `--font-graph` names the face of node labels, edge weights and a run's
+marks in both renderers, in a theme's own drawing of the board, and in an exported SVG. A theme that
+leaves it unset keeps the brand face (Outfit). JS reads it through [`graph-font.ts`](./graph-font.ts)
+(`graphFont`, `graphFontFamily`); an SVG weight plate widens only where the face is not the brand's
+(`useGraphPlates`), so a four-character weight such as -999 stays on its plate. Monospaced readouts
+keep `--font-mono`.
+
 ## Consumption adapters
 
 | Context | How it reads tokens | Example |
@@ -115,6 +122,12 @@ Liquid (`[data-theme="liquid"]`, dark, on the dev server and previews only) is t
 uses them, all from its own folder (`src/liquid/theme.ts`): it can be shown only where its glass can
 draw, its part is its glass (which fills the socket with the Liquid Glass kit's parts and reads the
 `--glass-*` tokens), and it never shows without that glass. Production builds leave it out.
+Its iOS look (owner, 2026-12-18): its block sets `--font-sans` to the device's system font and
+`--font-graph` to the same; under `prefers-contrast: more` and `prefers-reduced-transparency:
+reduce` its text and the veils painted before the glass draws get stronger (the glass itself
+follows in the kit's engine); a finger's tap beside a control on glass reaches it within a 44 px
+area, menu rows are 44 px tall on a touch screen (not on a phone on its side), and on phones its
+notifications come in at the top; its checkboxes are the kit's switches; and the "Select a node" hint is plain frosted glass.
 
 Adding, reading or changing any other theme never requires knowing about Liquid or how it draws.
 
@@ -128,4 +141,5 @@ Adding, reading or changing any other theme never requires knowing about Liquid 
 | `needs.ts` | A theme's optional needs, and how the engine meets them |
 | `css-variables.ts` | `getCSSVar` (cached), semantic colour helpers, `getThemeSnapshot()` |
 | `hooks.ts` | `useApplyTheme`, `useResolvedTheme` |
+| `graph-font.ts` | The graph's lettering for canvas and SVG plates (`graphFont`, `useGraphPlates`) |
 | `index.ts` | Public barrel — import theme things from `@/theme` |

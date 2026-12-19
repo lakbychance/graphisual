@@ -12,7 +12,8 @@ export const AlgorithmHint = ({ text, algorithmName }: AlgorithmHintProps) => {
   const prefersReducedMotion = useReducedMotion();
   // Once it is leaving (its exit still playing), the fits no longer keep clear of it.
   const present = useIsPresent();
-  // In glass the pill is the kit's frosted card glass; its ring and its words stay as they are.
+  // In glass the pill is the kit's frosted card glass at rest, with no ring (the owner's decision,
+  // 2026-12-18: iOS look); its words stay as they are.
   const [frost, frostGlass] = useFrost();
 
   return (
@@ -58,9 +59,9 @@ export const AlgorithmHint = ({ text, algorithmName }: AlgorithmHintProps) => {
           </AnimatePresence>
         </m.div>
 
-        {/* Border layer - remounts on algorithm change for pulse */}
+        {/* Border layer - remounts on algorithm change for pulse (none in glass) */}
         <AnimatePresence>
-          <m.div
+          {!frostGlass && <m.div
             key={algorithmName}
             initial={{ boxShadow: "inset 0 0 0 2px var(--color-accent-form)" }}
             animate={{
@@ -78,7 +79,7 @@ export const AlgorithmHint = ({ text, algorithmName }: AlgorithmHintProps) => {
               },
             }}
             className="absolute inset-0 rounded-[inherit] pointer-events-none"
-          />
+          />}
         </AnimatePresence>
       </m.div>
     </m.div>
