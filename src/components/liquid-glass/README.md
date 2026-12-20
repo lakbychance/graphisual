@@ -83,6 +83,19 @@ springs, light and cohesion constants are untouched):
   2026-12-11): its rewind skips only the opening's end within half a pixel of open (the kit also
   waits out the neck's last softness and every item's turn, a still pause of about 250 ms), and is
   played faster where it would take longer. This departs from the kit's own quick close on purpose.
+  (2026-12-18, the owner's iOS look; replaces the 200 ms rewind just above for Liquid) At `quick` a
+  menu closes back into the key that opened it, as iOS menus do (`HOME_CLOSE`, `homeEase`,
+  `stepHome` in `glass-popup.tsx`): a stretching surface (a menu out of a toolbar, a select) goes
+  from its own box to the key's box along one curve, slow for its first frames while its words go
+  (`HOME_WORDS`, 40 ms: gone before the glass's edge reaches them), then quick, landing slowly in the key, in
+  the bar, by 170 ms after the frame of the close (`homing`: no neck and no jolt on this way; the
+  surface is drawn on its own canvas while it lies apart from the bar, and on both once it is in
+  the bar, under the keys' labels). A growing surface (a menu out of a button, out of a tapped
+  spot) keeps its own path into its control, timed on the same curve. Shut by a key (Escape, a
+  choice made with Enter) it closes the same way; opened by a key it is still there at once.
+  Opened again on the way, it carries on from where it is along the same way, its options coming
+  in again in their turn. A surface on its way into its key whose bar's glass is handed to another
+  key's popup (`ghost`) goes on into its key on its own canvas alone. The opening is unchanged.
   This changes existing code paths: those springs are read through `paced`/`pace` (in
   `glass-layer.tsx`, `glass-lens.tsx`, `glass-popup.tsx`, the canvas controls and their
   `runtime.ts`), and `glass-popup.tsx` is forked.

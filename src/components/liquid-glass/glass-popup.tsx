@@ -67,7 +67,10 @@
 // at `quick`, a stretching surface closes from the moment it starts to and is gone by 200 ms
 // (QUICK_CLOSE_BY), the opening's frames played backwards, skipping only what no longer shows;
 // an anchor that leaves its control takes its `ready` with it, so the control is marked drawn
-// again when the same popup's anchor comes back to it.
+// again when the same popup's anchor comes back to it;
+// at `quick`, a stretching or growing surface closes back into the key that opened it (HOME_CLOSE,
+// owner's decision 2026-12-18, in place of the rewind above), shut by a key too, and one whose bar's
+// glass is handed to another key's popup on the way goes on into its key alone (`ghost`).
 
 import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 
@@ -128,7 +131,21 @@ const TUNE = GOOEY
  * the menus start shrinking at once and are gone by 200 ms (a little under it here, for the last frame).
  */
 const QUICK_CLOSE_BY = 0.18
-const ITEMS = ':is([role=option],[role=menuitem],[data-glass-item])'
+/**
+ * (Graphisual fork) At `quick`, a surface that stretches or grows out of a control closes back into
+ * the key that opened it, as iOS menus do (owner's decision, 2026-12-18, in place of the rewind
+ * above): its glass goes from the surface's box to the key's on one curve (`homeEase`) in this many
+ * seconds from the frame after the close, and its words are gone in HOME_WORDS (by the third frame),
+ * before the glass's edge reaches them. A stretching surface comes out of a whole bar of keys: it closes into
+ * the key it came out of (`keyEl`), not into the bar's middle; a growing one into its own control.
+ */
+const HOME_CLOSE = 0.17
+const HOME_WORDS = 0.04
+/** (Graphisual fork) How far (0–1) a close into the key has gone, `f` of its time: slow while the words go, then quick, and slowing as it lands. */
+const homeEase = (f: number) => (f < 0.5 ? 4 * f * f * f : 1 - (2 - 2 * f) ** 3 / 2)
+/** (Graphisual fork) Its pace there (d/df), for the speed a reopening carries on with. */
+const homeSlope = (f: number) => (f < 0.5 ? 12 * f * f : 3 * (2 - 2 * f) ** 2)
+const ITEMS =':is([role=option],[role=menuitem],[data-glass-item])'
 /** (Graphisual fork) What arrives in the queue as the surface opens: the items, and the rows of content that is no item. */
 const QUEUED = ':is([role=option],[role=menuitem],[data-glass-item],[data-glass-row])'
 /** What lights the surface where it is pressed: the items, and anything marked `data-glass-pick` (a popover's Close). */
@@ -407,6 +424,23 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
   let rewind: number | null = null
   /** (Graphisual fork) How much faster than the kit's own pace the rewind plays (1: as the kit; see QUICK_CLOSE_BY). */
   let rewindPace = 1
+  /**
+   * (Graphisual fork) A close into the key (HOME_CLOSE): seconds since it began, and how far open the
+   * surface was then. `homing`: a stretching surface's glass takes the way between the key and the
+   * surface while it is on it (closing, or opened again from there), until it is open and still.
+   * `homed`: it has landed in the key, and draws nothing more of itself until it opens again.
+   */
+  let home: { t: number; from: number } | null = null
+  let homing = false
+  let homed = false
+  /** (Graphisual fork) The key the surface came out of: a key of a bar, or the control itself. */
+  let keyEl: HTMLElement | null = null
+  /**
+   * (Graphisual fork) A stretching surface on its way into its key when its control's glass went (a
+   * bar's glass, given to another key's popup as that one opens): the bar, which the surface's own
+   * canvas then closes into alone.
+   */
+  let ghost: HTMLElement | null = null
   let panelDrawn = false
   let ready = false
   let dir = 1
@@ -443,13 +477,15 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     if (place === undefined) places.set(el, (place = parseFloat(el.style.getPropertyValue('--glass-i') || getComputedStyle(el).getPropertyValue('--glass-i')) || 0))
     return place
   }
-  const stepItems = (goal: number, dt: number, still: boolean, fixed?: number) => {
+  // (Graphisual fork) `goneIn`: how long the list takes to go while the surface closes (rewinding, LIST_OUT).
+  const stepItems = (goal: number, dt: number, still: boolean, fixed?: number, goneIn = LIST_OUT) => {
     if (!content) return false
     if (grows) {
       // The whole list is in its place from the start: it shows as the glass opens over it, and goes as the glass closes.
       const follows = still ? goal : smooth(MENU.contentFrom, Math.max(MENU.contentTo, MENU.contentFrom + 0.01), clamp(open.x))
       // Closing, the content goes ahead of the glass, in MENU.closeFade seconds.
-      out = !still && !goal ? Math.min(follows, Math.max(0, out - dt / Math.max(MENU.closeFade, 0.01))) : follows
+      // (Graphisual fork) At `quick`, in HOME_WORDS: gone before the glass's edge reaches them.
+      out = !still && !goal ? Math.min(follows, Math.max(0, out - dt / Math.max(quick() ? HOME_WORDS : MENU.closeFade, 0.01))) : follows
       reveal = out > 0 ? 99 : 0
     } else if (morphs) {
       // The whole list is there from the start, inside the growing glass: it fades up as it comes into focus, not in a queue.
@@ -460,7 +496,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     } else if (fixed !== undefined) {
       // Rewinding: the list is wherever it was at that moment of the opening, and fades ahead of the glass.
       reveal = fixed
-      out = Math.max(0, out - dt / LIST_OUT)
+      out = Math.max(0, out - dt / goneIn)
     } else if (still) {
       reveal = goal ? 99 : 0
       out = goal
@@ -575,6 +611,55 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     recoil.x = 0
     recoil.v = ((from < -4 ? 1 : -1) * MORPH.kick * MORPH.closeKick) / Math.max(MORPH.weight, 0.1)
     rebounding = recoil.v !== 0
+  }
+  /** A stretching surface's jolt dying out: whether it still moves. (Graphisual fork: out of `advance`, unchanged, for `stepHome` too.) */
+  const settleRecoil = (dt: number) => {
+    const weight = Math.max(TUNE.weight, 0.1)
+    const recoiling = { omega: TUNE.recoilSpeed / Math.sqrt(weight), zeta: Math.min(TUNE.recoilDamping, 0.999) }
+    let m3 = stepSpring(recoil, 0, recoiling, dt)
+    // The jolt dies out slowly: for its last seconds it moves the glass by less than a
+    // fiftieth of a pixel. That is rest, and the loop may stop.
+    if (m3 && Math.abs(recoil.x) < 0.006 && Math.abs(recoil.v) < 0.02) {
+      recoil.x = recoil.v = 0
+      m3 = false
+    }
+    // (Graphisual fork) Or once what is left of it moves nothing by JOLT_REST_PX: one unit squashes
+    // the control by 3.2 px across and 2 px down (its corners the most), throws it by its jolt and
+    // the panel by its own (see `measure`); it is drawn to the nearest 1/128 of a unit. The keys'
+    // sway is written in steps (SWAY_STEP), so it waits too until what was last written on them
+    // is that close to rest: glass and keys land together, each by less than JOLT_REST_PX.
+    if (m3 && swayLeft() * (window.devicePixelRatio || 1) < JOLT_REST_PX && rests(recoil, 0, recoiling, () => Math.hypot(3.2, 2 + Math.abs(TUNE.triggerJolt)) + Math.abs(TUNE.panelJolt), JOLT_REST_PX, 1 / 256)) m3 = false
+    return m3
+  }
+  /** (Graphisual fork) How far the options had come in when the surface began to close into its key. */
+  let homeReveal = 0
+  /**
+   * (Graphisual fork) One frame of a stretching surface's way into its key (HOME_CLOSE): whether
+   * anything still moves. Its list goes first (HOME_WORDS); landed, it leaves the page.
+   */
+  const stepHome = (dt: number) => {
+    if (!home) return false
+    home.t += dt
+    const f = clamp(home.t / HOME_CLOSE)
+    // (The bar's jolt dies out as it would have, at the close's own pace.)
+    if (host) settleRecoil(dt * QUICK.stretch.close)
+    if (f < 1) {
+      open.x = home.from * (1 - homeEase(f))
+      open.v = (-home.from * homeSlope(f)) / HOME_CLOSE
+      stepItems(0, dt, false, homeReveal, HOME_WORDS)
+      return true
+    }
+    home = null
+    homing = false
+    homed = true
+    // Everything at rest, as when the opening played backwards ends: the next opening starts as any other.
+    rec = []
+    open.x = open.v = cross.x = cross.v = calm.x = calm.v = drop.x = drop.v = bridge.x = bridge.v = recoil.x = recoil.v = 0
+    pushed = snapped = wasJoined = false
+    stepItems(0, dt, true)
+    release()
+    dirty()
+    return false
   }
   const dirty = () => {
     if (triggerView) triggerView.dirty = true
@@ -693,18 +778,34 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     borderShade: lightTone ? 0 : 1,
   })
 
+  /** (Graphisual fork) The key that opened the surface: the control itself, or the key of the bar whose popup this is. */
+  const findKey = () => {
+    if (!host) return null
+    const id = content?.id
+    const named = id ? `[aria-controls="${globalThis.CSS.escape(id)}"]` : null
+    if (host.matches(OPENED) || (named && host.matches(named))) return host
+    return (named ? host.querySelector<HTMLElement>(named) : null) ?? host.querySelector<HTMLElement>(OPENED)
+  }
+  /** (Graphisual fork) The key as it lies now (see `keyEl`), or the whole control `a` when it has none. */
+  const keyBox = (a: DOMRect) => {
+    const bar = host ?? ghost
+    const k = keyEl?.isConnected && bar?.contains(keyEl) ? keyEl.getBoundingClientRect() : null
+    return k && k.width >= 1 && k.height >= 1 ? k : a
+  }
   /** Everything both canvases need, in viewport px. */
   const measure = () => {
-    if (!host) return null
+    // (Graphisual fork) Or the bar a surface closes into alone (`ghost`), as it is.
+    const el = host ?? ghost
+    if (!el) return null
     // The control itself is scaled while it swells: measure it unscaled. Its canvas undoes that
     // scale (see the trigger's lens), so both canvases draw in the page's own space.
     // A pull moves the control (its box comes with it) and stretches it: the stretch is undone on
     // the canvas with the swell, and drawn here instead, so the glass is still a pill, as long
     // and as thin as the pull makes it, bending what really lies behind it.
-    const r = host.getBoundingClientRect()
-    const sc = Math.max(0.5, Number(swScale.x.toFixed(4)))
+    const r = el.getBoundingClientRect()
+    const sc = host ? Math.max(0.5, Number(swScale.x.toFixed(4))) : 1
     const stretch = { x: triggerView?.pulled?.sx ?? 1, y: triggerView?.pulled?.sy ?? 1 }
-    const a = sc === 1 && stretch.x === 1 && stretch.y === 1 ? r : new DOMRect(r.left + (r.width - host.offsetWidth) / 2, r.top + (r.height - host.offsetHeight) / 2, host.offsetWidth, host.offsetHeight)
+    const a = sc === 1 && stretch.x === 1 && stretch.y === 1 ? r : new DOMRect(r.left + (r.width - el.offsetWidth) / 2, r.top + (r.height - el.offsetHeight) / 2, el.offsetWidth, el.offsetHeight)
     if (a.width < 2 || a.height < 2) return null
     glowSmall = smallness(a.width, a.height)
     const sk = lerp(1, Math.min(PRESS_SCALE, maxScale()), clamp(swPress.x, -0.12, 1.15))
@@ -732,7 +833,34 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     /** How far the surface sticks out of the control, 0–1: its shadow comes with it. */
     let out = 0
     joined = false
-    if (c && !morphs && !grows) {
+    /** (Graphisual fork) On its way into its key, the surface draws alone while it lies apart from the bar. */
+    let apart = false
+    if (c && !morphs && !grows && homing) {
+      // (Graphisual fork) On its way into its key (see HOME_CLOSE), or out of it again: the surface's
+      // box and the key's, `open` of the way from one to the other, its corners from the key's
+      // (round) to its own. No neck and no jolt: it goes into the key, and lies in the bar at the end.
+      const k = keyBox(a)
+      const p = clamp(open.x, -0.04, 1.08)
+      const left = lerp(k.left, c.left, p)
+      const right = lerp(k.right, c.right, p)
+      const top = lerp(k.top, c.top, p)
+      const bottom = lerp(k.bottom, c.bottom, p)
+      const hx = Math.max((right - left) / 2, 0.5)
+      const hy = Math.max((bottom - top) / 2, 0.5)
+      const edge = dir < 0 ? a.top : a.bottom
+      // How far its far side is out of the bar (its shadow comes with it), and its near side.
+      out = smooth(0, 48, dir * ((dir < 0 ? top : bottom) - edge))
+      apart = dir * ((dir < 0 ? bottom : top) - edge) > 0.5 || !host
+      blob = {
+        x: (left + right) / 2 - body.cx,
+        y: (top + bottom) / 2 - body.cy,
+        hx,
+        hy,
+        r: Math.min(lerp(Math.min(k.width, k.height) / 2, panelRadius, clamp(p)), hx, hy),
+        k: 0.05,
+        material: surfaceGlass(),
+      }
+    } else if (c && !morphs && !grows && !(homed && !isOpen())) {
       const y = clamp(open.x, -0.04, 1.08)
       const t = clamp(y)
       const edge = dir < 0 ? a.top : a.bottom
@@ -879,7 +1007,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         : undefined
     // Borders, read here with the rest: after this, a frame only writes.
     // (Graphisual fork) And the surface's height, for a surface standing on its bottom edge (`fromBottom` in engine.ts).
-    const edge = { hostLeft: host.clientLeft, hostTop: host.clientTop, left: content?.clientLeft ?? 0, top: content?.clientTop ?? 0, height: content?.getAttribute('data-side') === 'top' ? content.clientHeight : undefined }
+    const edge = { hostLeft: el.clientLeft, hostTop: el.clientTop, left: content?.clientLeft ?? 0, top: content?.clientTop ?? 0, height: content?.getAttribute('data-side') === 'top' ? content.clientHeight : undefined }
     // Once the surface's canvas has drawn, it carries the whole body: the control's own canvas rests.
     const onPanel = !!morph && panelDrawn && (t >= 0.004 || isOpen())
     // Where the two canvases meet: the control's box, on whole device pixels. One draws inside
@@ -891,7 +1019,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     // label is still there to lie on the glass. Once the label has gone and the glass is the card's,
     // the surface's canvas draws it whole and the control's rests.
     const whole = !!grown && card >= 0.999 && t >= MENU.labelTo
-    return { a, c, sc, stretch, seam, body, blob, t, card, out, sway, ride, lit, edge, morph, grow: grown, onPanel, parted: grows ? whole : morphs ? !!blob && card >= 0.999 : card > 0 && !joined }
+    return { a, c, sc, stretch, seam, body, blob, t, card, out, sway, ride, lit, edge, morph, grow: grown, onPanel, parted: grows ? whole : morphs ? !!blob && card >= 0.999 : homing ? apart : card > 0 && !joined }
   }
   // One measurement per frame. Both canvases draw the same shape, and each writes styles as
   // it draws: a second measurement after those writes would lay the page out again.
@@ -1260,6 +1388,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     // left there (written while the toolbar swelled under the pointer) stayed after the menu closed,
     // and the toolbar's glass stood smaller than its keys until the pointer came back.
     written.delete(canvas)
+    // (Graphisual fork) A surface closing into its key alone (`ghost`) has its control's glass again.
+    ghost = null
     el.dataset.glassAnchor = ''
     if (tempo) el.dataset.glassTempo = tempo
     const page = newPage()
@@ -1274,6 +1404,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         stepItems(goal, dt, true)
         rec = []
         rewind = null
+        home = null // (Graphisual fork)
+        homing = false
         if (!goal) release()
         return (moving = false)
       }
@@ -1284,6 +1416,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         rec = []
         recT = 0
       }
+      if (goal) homed = false // (Graphisual fork)
       if (grows) {
         pushed = !!goal
         // The surface has no box yet (it is still being placed): the glass waits for it.
@@ -1292,7 +1425,20 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         const spring = goal
           ? { omega: (2 * Math.PI) / Math.max(quick() ? QUICK.menu.open : MENU.open, 0.05), zeta: 1 - clamp(MENU.openBounce, 0, 0.95) }
           : { omega: (2 * Math.PI) / Math.max(quick() ? QUICK.menu.close : MENU.close, 0.05), zeta: 1 - clamp(MENU.closeBounce, 0, 0.95) }
-        moving = stepSpring(open, goal, spring, dt)
+        // (Graphisual fork) At `quick` it closes on HOME_CLOSE's curve instead (the same path, into the
+        // control), from wherever it is; opened again on the way, the spring takes it on from there.
+        if (!goal && quick() && (home || open.x > 0.004)) {
+          home ??= { t: 0, from: open.x }
+          home.t += dt
+          const f = clamp(home.t / HOME_CLOSE)
+          open.x = home.from * (1 - homeEase(f))
+          open.v = (-home.from * homeSlope(f)) / HOME_CLOSE
+          if (f >= 1) open.x = open.v = 0
+          moving = f < 1
+        } else {
+          home = null
+          moving = stepSpring(open, goal, spring, dt)
+        }
         stepItems(goal, dt, false)
         // Back on the control, as good as still: the popup leaves.
         if (!goal && open.x <= 0.012 && Math.abs(open.v) <= 0.15) {
@@ -1306,6 +1452,28 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
           moving = false
         } else landed = false
         return moving
+      }
+      // (Graphisual fork) At `quick`, a stretching surface closes into its key (HOME_CLOSE).
+      if (quick() && !morphs) {
+        if (!goal && !home && open.x > 0.004 && live) {
+          home = { t: 0, from: open.x }
+          homing = true
+          // The key it came out of (looked up only now: the opening is left exactly as it was).
+          keyEl = findKey()
+          rewind = null
+          bridge.x = bridge.v = 0
+          wasJoined = false
+          homeReveal = reveal
+        }
+        if (goal && home) {
+          // Opened again on its way in: the opening carries on from where it is, along the same way,
+          // its options coming in again in their turn as it opens (none of them shows at once).
+          home = null
+          open.v = 0
+          reveal = 0
+          pushed = true
+        }
+        if (home) return (moving = stepHome(dt))
       }
       // Quick (QUICK in engine.ts): the same motion played faster, in place by 250 ms and gone by 200.
       if (quick()) {
@@ -1461,24 +1629,18 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       // tail of some 3 seconds of frames for a squash of a third of a pixel at most.
       if (!wasJoined && joined && !goal && open.x > 0.004) recoil.v += kick * 0.5
       wasJoined = joined
-      const recoiling = { omega: TUNE.recoilSpeed / Math.sqrt(weight), zeta: Math.min(TUNE.recoilDamping, 0.999) }
-      let m3 = stepSpring(recoil, 0, recoiling, dt)
-      // The jolt dies out slowly: for its last seconds it moves the glass by less than a
-      // fiftieth of a pixel. That is rest, and the loop may stop.
-      if (m3 && Math.abs(recoil.x) < 0.006 && Math.abs(recoil.v) < 0.02) {
-        recoil.x = recoil.v = 0
-        m3 = false
-      }
-      // (Graphisual fork) Or once what is left of it moves nothing by JOLT_REST_PX: one unit squashes
-      // the control by 3.2 px across and 2 px down (its corners the most), throws it by its jolt and
-      // the panel by its own (see `measure`); it is drawn to the nearest 1/128 of a unit. The keys'
-      // sway is written in steps (SWAY_STEP), so it waits too until what was last written on them
-      // is that close to rest: glass and keys land together, each by less than JOLT_REST_PX.
-      if (m3 && swayLeft() * (window.devicePixelRatio || 1) < JOLT_REST_PX && rests(recoil, 0, recoiling, () => Math.hypot(3.2, 2 + Math.abs(TUNE.triggerJolt)) + Math.abs(TUNE.panelJolt), JOLT_REST_PX, 1 / 256)) m3 = false
+      const m3 = settleRecoil(dt) // (Graphisual fork) (Moved, unchanged: see `settleRecoil`.)
       const m4 = stepItems(goal, dt, false)
       // Only once nothing of the panel shows outside the trigger.
       if (!goal && open.x < 0.004) release()
       moving = m1 || m2 || m3 || m4
+      // (Graphisual fork) Opened again on its way into its key and now still: drawn once more, its own
+      // way from here on (the outline it rests in when opened as usual).
+      if (homing && goal && !moving) {
+        homing = false
+        dirty()
+        moving = true
+      }
       if (goal && moving && rec.length < 1500) {
         recT += dt
         rec.push({ t: recT, open: open.x, bridge: bridge.x, rc: recoil.x, reveal, snapped, cross: 0, calm: 0, drop: 0 })
@@ -1499,7 +1661,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       step: (dt, still) => {
         // Turned by a key: this one frame takes the still path, which puts everything where it ends.
         const now = isOpen()
-        const snap = still || (now !== wasOpen && byKey)
+        // (Graphisual fork) At `quick`, shut by a key it goes back into its key as a press shuts it (HOME_CLOSE).
+        const snap = still || (now !== wasOpen && byKey && (now || !quick() || morphs))
         wasOpen = now
         // The popup first: the control's swell reads where it has got to.
         const morphing = advance(dt, snap)
@@ -1731,7 +1894,10 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       // toolbar's glass is given to another key's popup as that one opens): nothing steps this
       // surface's way back in from here on, so it is back in at once, its list gone with it,
       // and it leaves the page (it stayed there, its words over the page, for as long as it is held: `glass-hold`).
-      if (content) orphaned()
+      // (Graphisual fork) Unless it is on its way into its key (HOME_CLOSE): it goes on there alone,
+      // on its own canvas (`ghost`), while the bar's glass opens the other key's popup.
+      if (content && home && !grows && !isOpen()) ghost = el
+      else if (content) orphaned()
       for (const name of CARRIED) for (const kid of el.children) if (kid instanceof HTMLElement) writeStyle(kid.style, name, '') // (Graphisual fork)
       // (Graphisual fork) And the sway, on the children it was written on.
       for (const kid of el.children) {
@@ -1780,6 +1946,9 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     stepItems(0, 0, true)
     rec = []
     rewind = null
+    home = null // (Graphisual fork)
+    homing = false
+    ghost = null
     moving = false
     release()
   }
@@ -1819,7 +1988,15 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       visible: el.hasAttribute('data-open'),
       // The light around a choice is the engine's on a growing surface; the others bring their own (see `light`).
       choices: grows,
-      step: () => moving,
+      // (Graphisual fork) Closing into its key alone (`ghost`), the surface steps its own way there.
+      step: (dt, still) => {
+        if (triggerView || !ghost) return moving
+        if (still || !home) {
+          orphaned()
+          return false
+        }
+        return (moving = stepHome(dt))
+      },
       lens: (refresh) => {
         if (refresh) readColours()
         const s = shape()
@@ -1841,7 +2018,9 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         const x0 = s.seam.left - L
         const y0 = s.seam.top - T
         // (A morphing surface lies over the control and draws it too: nothing is cut out.)
-        write(canvas, 'clip-path', s.parted || s.morph ? '' : `path(evenodd,"M0 0H${box.W}V${box.H}H0Z M${x0} ${y0}H${s.seam.right - L}V${s.seam.bottom - T}H${x0}Z")`)
+        // (Graphisual fork) Closing into its key alone (`ghost`), it is cut out of the bar too: it goes
+        // in under the keys, as it does with its bar's glass, not over them.
+        write(canvas, 'clip-path', (s.parted && !ghost) || s.morph ? '' : `path(evenodd,"M0 0H${box.W}V${box.H}H0Z M${x0} ${y0}H${s.seam.right - L}V${s.seam.bottom - T}H${x0}Z")`)
         // The surface's drop shadow is CSS, the card's own from the start: it follows the surface
         // as it swells out of the control.
         if (cardShadow && s.blob) {
@@ -1930,8 +2109,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         return
       }
       if (isOpen()) view.visible = true
-      // (Graphisual fork) Shut while its control has no glass: see `orphaned`.
-      else if (!triggerView) orphaned()
+      // (Graphisual fork) Shut while its control has no glass: see `orphaned`. (Not while it closes into its key alone.)
+      else if (!triggerView && !ghost) orphaned()
       dirty()
     })
     mo.observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ['data-open', 'data-closed', 'data-ending-style', 'data-side', 'style'] })
@@ -1963,7 +2142,10 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       content = null
       holdEl = null
       // (Graphisual fork) Glass beside its control that drew the surface in its copy of the page draws again without it.
-      if (host) hostChanged(host, cameAt)
+      // (Or beside the bar it closed into alone.)
+      const bar = host ?? ghost
+      if (bar) hostChanged(bar, cameAt)
+      ghost = null
       dirty()
     }
   }

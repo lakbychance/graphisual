@@ -52,6 +52,13 @@ const SLIDER = "div[data-glass-control]";
 
 /** An open menu: off its glass, a tap closes it, so its rows are not looked for there. */
 const MENU = "[data-glass-popup]";
+/**
+ * A menu that is open (not on its way out). A tap off its glass only closes it, as in every other
+ * theme: no control beside the tap is clicked for it. (A menu out of a bar keeps the bar's keys from
+ * the finger while it is open, so a tap on another key lands on the bar beside it; clicked for it,
+ * that key opened its own menu over this one, which stayed open without its glass.)
+ */
+const OPEN_MENU = "[data-glass-popup][data-open]:not([data-ending-style])";
 
 /**
  * How far past one side (`lo`/`hi`, along one axis) a control's area reaches: its shortfall from
@@ -133,6 +140,8 @@ export function watchTapSlop(): () => void {
     }
     if (e.timeStamp - tap.at > TAP.ms) return;
     if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > TAP.travel || (tap.glass && !tap.glass.isConnected)) return;
+    const menu = document.querySelector(OPEN_MENU);
+    if (menu && !(tap.glass && menu.contains(tap.glass))) return;
     const controls = tap.glass
       ? tap.glass.querySelectorAll<HTMLElement>(CONTROL)
       : [...document.querySelectorAll<HTMLElement>(CONTROL)].filter((el) => !el.closest(MENU));
