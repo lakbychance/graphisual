@@ -14,7 +14,8 @@
 // COPY THIS FILE VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
 // Graphisual fork of bd3f621: an element can be painted by its owner instead (`setElementPainter`).
 // Our graph's SVG is drawn by our own renderer, as it is on screen this frame, instead of as an
-// image cached by its size (which would keep its first frame). Nothing else changed.
+// image cached by its size (which would keep its first frame). And a canvas can be left out of
+// every picture for a while (`hideFromPictures`: glass that left while lit; see engine.ts). Nothing else changed.
 
 type Box = { x: number; y: number; w: number; h: number }
 type Drawable = HTMLImageElement | HTMLCanvasElement | HTMLVideoElement
@@ -634,6 +635,18 @@ let elementPainter: ElementPainter | null = null
 export function setElementPainter(painter: ElementPainter | null) {
   elementPainter = painter
 }
+/** (Graphisual fork) Canvases painted as empty for now (see `hideFromPictures`). */
+const unpictures = new WeakSet<HTMLCanvasElement>()
+/**
+ * (Graphisual fork) `canvas` is painted as empty until `showInPictures` is called for it: the frame it
+ * shows is no longer what it holds (glass that left it while lit, until the frame drawn after it).
+ */
+export function hideFromPictures(canvas: HTMLCanvasElement) {
+  unpictures.add(canvas)
+}
+export function showInPictures(canvas: HTMLCanvasElement) {
+  unpictures.delete(canvas)
+}
 
 /**
  * Paints `root` and everything inside it into `ctx`. The context must already be
@@ -858,7 +871,7 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
       return
     }
     if (element instanceof HTMLCanvasElement) {
-      if (element.width && element.height && isClean(element)) ctx.drawImage(element, box.x, box.y, box.w, box.h)
+      if (element.width && element.height && !unpictures.has(element) && isClean(element)) ctx.drawImage(element, box.x, box.y, box.w, box.h)
       return
     }
     if (element instanceof HTMLImageElement) {

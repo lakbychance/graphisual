@@ -13,7 +13,9 @@
 // a page can name a control's palette with `data-glass-palette` on an element around it, so the
 // control need not carry a `data-theme` of its own (which would pull a page theme's styles in);
 // a view let go of while another view of the same canvas lives has that view draw again; a press's
-// light comes and goes at the page's tempo (QUICK_PACE in engine.ts).
+// light comes and goes at the page's tempo (QUICK_PACE in engine.ts); and no control takes the light
+// of a press (`LIGHT.on` is `false` here): it is the bars' alone, and these controls all sit in menus
+// and panels (the owner's decision of 2026-12-20; see the light under a press in engine.ts).
 //
 // (Graphisual fork) Only the drawing leaves the page: the glass's lane's worker (lane/lane.ts) draws
 // it with WebGPU (lane-worker.ts, gpu.ts; the shader and uniforms are in gl.ts). This file still
@@ -25,13 +27,16 @@
 // replaced (its canvases keep their last picture). The page holds no GPU context for the controls.
 // `stop` (when the glass leaves the page, lane.ts `onLeaveGlass`) takes away every listener and
 // watcher this file added (one abort signal; `capture: true` where they took `true`).
-import { CURSOR_LIGHT_ON, HANDED_ON, LIGHT, QUICK_PACE, pace, stepSpring, type Spring } from '../../engine'
+import { CURSOR_LIGHT_ON, HANDED_ON, LIGHT as KIT_LIGHT, QUICK_PACE, pace, stepSpring, type Spring } from '../../engine'
 import { glassLane, onLeaveGlass } from '../../lane/lane'
 import { createUniforms, packUniforms } from './gl'
 import type { ControlOp } from './lane-worker'
 import type { LensState } from './physics'
 import { recorder, sameTape, type Tape } from './tape'
 import { glassTokens, hexToRgb, type GlassThemeName, type GlassTokens } from './tokens'
+
+/** (Graphisual fork) The engine's light of a press, off for the canvas controls (see the header). */
+const LIGHT = { ...KIT_LIGHT, on: false }
 
 export type GlassViewSpec = {
   /** Canvas size in CSS px. */

@@ -26,6 +26,8 @@
 // lights the surface where it lands; `data-glass-pick` gives that light to any other control inside.
 // (Graphisual fork) `data-glass-row` marks content that is no item (a popover's tab row, its cards):
 // it takes its place in the queue and arrives as an item does, but a press on it lights nothing.
+// (Graphisual fork) While the popup is open its control says `lightless`: no light of a press (LIGHT) on it;
+// and the shape growing out of it never takes its light (`lightOf`).
 // One shape, two canvases: the part inside the anchor's box is drawn beneath its label, the rest
 // in the popup's layer (the top layer included). Both draw the same field, so the seam cannot show.
 // `useGlassPopup({ opening: 'morph' })` is the other way out: the control itself becomes the
@@ -1657,6 +1659,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       // Shut, the control is a button, pulled after the pointer that holds it (see stepSwell).
       pull: true,
       grow: 1,
+      // (Graphisual fork) Open, a press on the control only closes its popup: no light of a press (see `lightless` in engine.ts).
+      lightless: () => isOpen() && !!content?.isConnected,
       // The one place the springs advance; the popup's view reports the same answer.
       step: (dt, still) => {
         // Turned by a key: this one frame takes the still path, which puts everything where it ends.
@@ -2059,7 +2063,9 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         // its share, this one mirrors what that one does, so the rim is the same on both sides of the seam.)
         // While the two canvases draw one shape, this one takes the control's light of a press
         // (LIGHT) rather than none of its own: lit on one side of the seam only, the control's box showed as a lighter square.
-        const lightOf = !s.parted && !s.morph && triggerView ? triggerView : undefined
+        // (Graphisual fork) None: the light of a press stays on the bar, and never shows on the shape
+        // growing out of it (the owner's decision of 2026-12-20). The kit's: `!s.parted && !s.morph && triggerView ? triggerView : undefined`.
+        const lightOf = undefined
         if (s.grow) return { ...lensFor(box, s, page, dirty, s.card), ...single(s, box), reflection: s.parted ? undefined : mirrorOf(box, a.height), lightOf, left: L - c.left - s.edge.left, top: T - c.top - s.edge.top, fromBottom: s.edge.height, room: ROOM }
         return { ...lensFor(box, s, page, dirty, s.parted ? 1 : s.morph ? s.card : 0), ...alone, lightOf, left: L - c.left - s.edge.left, top: T - c.top - s.edge.top, fromBottom: s.edge.height, room: ROOM }
       },

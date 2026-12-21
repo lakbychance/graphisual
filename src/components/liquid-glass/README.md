@@ -12,6 +12,8 @@ springs, light and cohesion constants are untouched):
 
 - `dom-snapshot.ts`: an element can be painted by its owner instead (`setElementPainter`). Our
   graph's SVG is drawn by our own renderer as it is on screen, not as an image cached by its size.
+  A canvas can be left out of every picture for a while (`hideFromPictures`; see the light under a
+  press below).
 - `glass-layer.tsx`:
   - Clear glass can be told that what lies behind it changed (`backdropChanged`), so it takes a new
     picture on its next frame instead of polling (`live`). What its rim mirrors of its
@@ -71,7 +73,9 @@ springs, light and cohesion constants are untouched):
     one rule in GLASS_CSS), so a finger's drag on it is the pull's and not a scroll of the page.
     The pull's own code is untouched.
 - `glass-popup.tsx`: the same for the popup's anchor (`pressIn`): a press in a surface written
-  inside the anchor does not press it, and the pointer on that surface has left it.
+  inside the anchor does not press it, and the pointer on that surface has left it. While open,
+  its control says `lightless`, and the growing shape takes no light from it (see the light under
+  a press below).
 - Tempo: `quick` also times the motions the kit's own `QUICK` leaves at their made-with time
   (`QUICK_PACE`, `pace`, `paced` in `engine.ts`): the press and hover swell, a press's light and a
   button's flash, and the spring back after a pull run twice as fast; a lens's slide and lift, a
@@ -360,15 +364,45 @@ springs, light and cohesion constants are untouched):
     toolbar's glass, handed from one key's popup to another's) writes all of its own on it again:
     a scale the other left there (the toolbar swollen under the pointer) was kept, and the toolbar's
     glass stood about 1.7% smaller than its keys until the pointer came back.
-- **No glow (the owner's decision, 2026-12-13; not the kit's look).** `engine.ts`: `LIGHT.on` is
-  `false` (the kit: `true`), so no glass is lit under a press, the canvas controls' included
-  (`controls/glass/runtime.ts` reads the same switch); `GLOW_ON` (new, `false`) turns off the
-  flash of a pressed button, of a choice made in a surface and of a lens that lands (`flash`), and
-  `glass-popup.tsx` the light that rises on a control as its menu opens or is pressed (`light`).
-  Nothing is worked out, drawn or kept awake for them. Untouched: the glass, its refraction, rim
-  and the reflection between neighbours, the hover swell, the pull with its stretch and spring,
-  the lens's slide and menus growing out. Both switches set back to `true` give the kit's
-  behaviour.
+- **No glow (the owner's decision, 2026-12-13; not the kit's look).** `engine.ts`: `GLOW_ON` (new,
+  `false`) turns off the flash of a pressed button, of a choice made in a surface and of a lens that
+  lands (`flash`), and `glass-popup.tsx` the light that rises on a control as its menu opens or is
+  pressed (`light`). Nothing is worked out, drawn or kept awake for them. Untouched: the glass, its
+  refraction, rim and the reflection between neighbours, the hover swell, the pull with its stretch
+  and spring, the lens's slide and menus growing out. `true` gives the kit's behaviour.
+- **The light under a press, on the bars only (the owner's decisions, 2026-12-18 and 2026-12-20,
+  measured first).** `engine.ts`: `LIGHT.on` is `true` again (it was `false` from 2026-12-13), the
+  kit's soft white light where a press lands, as iOS glass lights up under a finger. Departures from
+  the kit, each for the cost or the look:
+  - The light is the bars' (a toolbar, a strip of keys, a pill button): a press that lands in a
+    surface that holds content lights nothing (`UNLIT`: a menu or popup, a card, a panel or sheet
+    such as the Notebook, a field, a notification; their words fell under 4.5:1 under it), nor a
+    press on a bar while a menu out of it is open (`GlassView.lightless`, set by `glass-popup.tsx`'s
+    control: that press only closes the menu, and lighting it drew frames the bar does not draw for
+    it). The canvas controls (`controls/glass/runtime.ts`, all in menus and panels) keep the light
+    off (`LIGHT.on` is `false` there). No key lights glass (`LIGHT.keys`; the kit: Space or Enter
+    on the focused control).
+  - The shape growing out of a bar into its menu does not take the bar's light (`glass-popup.tsx`,
+    `lightOf`): the light fades on the bar alone. Glass that takes the place of lit glass on the same
+    host (a bar's glass handed to its menu's anchor as the first menu opens) takes its light over
+    (`leftLights`), so it fades there too instead of going out at full strength.
+  - Only the innermost glass the press lands on is lit, and only when the press lands (`beam.pending`):
+    not glass the held pointer comes onto later, and none of it runs on into glass melted into the
+    pressed one (its `uNearLight` is always out). Neighbouring bars are not drawn for it.
+  - The kit found the lit glass by drawing every glass on the page on each press and each move of a
+    held pointer (`pointer.moved`), the board's drags included. Now a press that lands on no glass
+    counts for nothing, only the glass it may light (`lightDue`) is drawn for it, and a held pointer's
+    moves are not listened to.
+  - The light stays where the press landed, as the kit's does (owner, 2026-12-20: a light that
+    followed the finger made a bar draw on every frame of a slide along it, about 60% more often).
+  - A fading light is out once what is left of it is under half a level of white (`LIGHT.rest`):
+    the kit's spring went on drawing an invisible tail for a few more frames.
+  - A canvas whose glass left it while lit is left out of every picture of the page until a frame
+    drawn after that is on screen (`leftLit`, `hideFromPictures` in `dom-snapshot.ts`): a bar that
+    pictured its surroundings then mirrored the light, and a menu kept that bar so in its own picture.
+  - Off with Increase Contrast or Reduce Transparency (`pressLightOff`).
+  How strong and how big: `LIGHT.strengthDark` (Liquid's dark page; `strength` for a light one) and
+  `LIGHT.size`, `sizeMin`, `sizeMax` (its radius from the glass's longer side), in `engine.ts`.
 - **The device's display settings (the owner's decision, 2026-12-18; not in the kit).**
   `engine.ts`: `ACCESS_GLASS`, `accessible`: with "Increase contrast" (`prefers-contrast: more`)
   every glass's tint cover rises to 0.88 and its rim becomes a white line (alpha 0.75, 1.5 px);

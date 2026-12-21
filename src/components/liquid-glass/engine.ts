@@ -60,7 +60,18 @@
 //   scroll, ends the press after a few px and shows the page's scroll bar. The pull is untouched.
 // - `surfaceColorOf` looks through a glass host that has yet to draw: glass inside it takes the
 //   tone it will have once that host's CSS look has given way to its glass.
+// - The light under a press (LIGHT; the owner's decisions of 2026-12-18 and 2026-12-20, measured
+//   first) is on again for the bars only: a press lights the innermost glass it lands on, and nothing
+//   else (no glass it is dragged onto, no glass melted into it: `beam.pending`, `lightDue`); it stays
+//   where the press landed, as the kit's does, is gone at under half a level (`LIGHT.rest`), and is
+//   off with Increase Contrast or Reduce Transparency. None in a menu, a panel or sheet, a card, a
+//   field or a notification (`UNLIT`), on a bar whose menu is open (`lightless`), from a key
+//   (`LIGHT.keys`), or on the canvas controls. This changes existing code: a press draws only the
+//   glass it lit, where the kit drew every glass on the page to find it (and again on each move of
+//   a held pointer); glass that takes the place of lit glass on its host takes its light over
+//   (`leftLights`); a canvas left while lit is out of pictures until redrawn (`leftLit`).
 
+import { hideFromPictures, showInPictures } from './dom-snapshot'
 import type { Packet, Part } from './packet'
 import { boardGeneration, glassLane, leaveGlassLane, noGlassLane } from './lane/lane'
 import { tallyUp } from './lane/tally'
@@ -325,6 +336,11 @@ export type GlassView = {
   ctx: CanvasRenderingContext2D
   dirty: boolean
   /**
+   * (Graphisual fork) The light of a press (LIGHT) is not for this glass now: a bar whose menu is
+   * open (the press closes the menu, and the bar draws nothing for it). See `lightless`.
+   */
+  lightless?: () => boolean
+  /**
    * Set it (and wake the engine) when what lies behind the glass may have changed and the glass
    * itself has not, as on scroll: the layers are painted again, sizes and colours are not re-read.
    */
@@ -562,6 +578,8 @@ export const CURSOR_LIGHT_ON: boolean = false
  */
 export const ACCESS_GLASS = { cover: 0.88, line: { alpha: 0.75, width: 1.5 } }
 const access = { contrast: false, solid: false }
+/** (Graphisual fork) The light under a press (LIGHT) is off with either display setting on. */
+export const pressLightOff = () => access.contrast || access.solid
 const ACCESS_QUERIES = { contrast: '(prefers-contrast: more)', solid: '(prefers-reduced-transparency: reduce)' } as const
 /** (Graphisual fork) Reads the device's display settings; true when either changed. */
 function readAccess(): boolean {
@@ -706,8 +724,8 @@ export const MORPH_GLOW_SMALL: typeof GLOW = { ...GLOW_SMALL, stack: MORPH_GLOW.
  * https://github.com/Glass-HQ/liquid-glass). Read on every frame: do not tune them casually.
  */
 export const LIGHT = {
-  // (Graphisual fork, the owner's decision of 2026-12-13: no light under a press. The kit's value is `true`; see `GLOW_ON`.)
-  on: false,
+  // (Graphisual fork, the owner's decision of 2026-12-18: the light under a press is back, on the pressed glass only; see the header.)
+  on: true,
   /** How white the glass is under the pointer at full light (0–1): on a light page, and on a dark one. */
   strength: 0.3,
   strengthDark: 0.16,
@@ -721,6 +739,10 @@ export const LIGHT = {
   rise: 0.24,
   riseBounce: 0.2,
   fade: 0.42,
+  /** (Graphisual fork) A fading light is put out once what is left of it is under this much white (half a level of 8 bits). */
+  rest: 0.5 / 255,
+  /** (Graphisual fork) Space or Enter on the focused control lights its glass (the kit's `true`). Off: the light is a finger's or a pointer's alone (the owner's decision of 2026-12-20). */
+  keys: false,
 }
 
 /** Every spring the kit uses. Hover width/height bounce out of phase: the glass wobbles like a drop. */
@@ -2147,7 +2169,25 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
   // Pointer light (LIGHT). `beam` is the pointer that lights: where it is, what it is over
   // and which pointer is held (`id`, -1 = none).
   // Each lit view keeps its own light: how bright (a spring), where on the glass, and why.
-  const beam = { x: 0, y: 0, over: null as EventTarget | null, id: -1 }
+  // (Graphisual fork) `pending`: a press has just landed on glass, and the glass it lights is found on the next frame.
+  const beam = { x: 0, y: 0, over: null as EventTarget | null, id: -1, pending: false }
+  /** (Graphisual fork) Glass to draw on the next frame for its light alone: what the press that has just landed may light. */
+  const lightDue = new Set<GlassView>()
+  /**
+   * (Graphisual fork) Canvases whose glass left while lit (a toolbar's, handed to a menu's surface as
+   * the press that opened it is let go). Until a frame drawn after that is on screen, the canvas
+   * still shows the light, and is left out of every picture of the page (`hideFromPictures`): a bar
+   * that pictured its surroundings then mirrored the light, and the menu kept that bar so in its
+   * picture, its lower edge brighter, until something else moved.
+   */
+  const leftLit = new WeakSet<HTMLCanvasElement>()
+  /**
+   * (Graphisual fork) The light of glass that left its host while lit, until the end of the frame:
+   * glass that takes its place on the same host meanwhile (a bar's glass, given to the anchor of the
+   * menu its press opened) takes the light over, and it fades there as after any press. Else the
+   * first menu opened out of a bar cut its light off at full strength.
+   */
+  const leftLights = new Map<Element, Lit>()
   type Lit = {
     glow: Spring
     /** The light's centre, relative to the lens centre (CSS px). */
@@ -2155,8 +2195,12 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
     y: number
     press: boolean
     key: boolean
-    /** The glass's host takes no pointer events (a badge): the pointer only has to be over the glass. */
-    free: boolean
+    /**
+     * The glass's host takes no pointer events (a badge): the pointer only has to be over the glass.
+     * (Graphisual fork) Read when first asked (`freeOf`), not as the glass is first drawn: reading a
+     * style then made the browser work out the page's styles on the first frame of every new glass.
+     */
+    free: boolean | null
     /** The body on screen, as last drawn: centre, half size and its shift from the lens centre. */
     sx: number
     sy: number
@@ -2167,15 +2211,33 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
     blob: { x: number; y: number; hx: number; hy: number } | null
     /** The press landed on that box: the light takes its size from it. */
     onBlob: boolean
+    /** (Graphisual fork) How white its full light is on this glass's page, as last drawn (see `shineOf`). */
+    white?: number
   }
   const lights = new Map<GlassView, Lit>()
   let relit = false
   const hostOf = (v: GlassView) => v.canvas.parentElement
+  /**
+   * (Graphisual fork) The light is the bars' (the owner's decision of 2026-12-20): a press lights
+   * nothing that lands in a surface that holds content (`UNLIT`: a menu or popup, a card, a panel or
+   * sheet, a field, a notification) or on a bar whose menu is open (`lightless`: the press only
+   * closes the menu, and lighting it drew frames the bar does not draw for it). Words on those
+   * surfaces fell under 4.5:1 under the light. Asked only as a press lands.
+   */
+  const UNLIT = '[data-glass-popup], [data-glass-card], [data-glass-frost], [data-glass-toast]'
+  const lightless = (v: GlassView) => !!v.lightless?.()
+  const freeOf = (v: GlassView, s: Lit) => {
+    if (s.free === null) {
+      const host = hostOf(v)
+      s.free = !!host && getComputedStyle(host).pointerEvents === 'none'
+    }
+    return s.free
+  }
   /** The pointer is on this glass: inside its body, and on its host (not on something lying over it). */
   const onBlob = (s: Lit) => !!s.blob && Math.abs(beam.x - (s.sx - s.bodyX + s.blob.x)) <= s.blob.hx && Math.abs(beam.y - (s.sy + s.blob.y)) <= s.blob.hy
   const under = (v: GlassView, s: Lit) => {
     if ((Math.abs(beam.x - s.sx) > s.hx || Math.abs(beam.y - s.sy) > s.hy) && !onBlob(s)) return false
-    if (s.free) return true
+    if (freeOf(v, s)) return true
     const host = hostOf(v)
     return !!host && beam.over instanceof Node && pressIn(host, beam.over) /* (Graphisual fork) */ && !host.matches(':disabled, [data-disabled], [aria-disabled="true"]')
   }
@@ -2184,7 +2246,7 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
     const host = hostOf(v)
     for (const [other, s] of lights) {
       const inner = hostOf(other)
-      if (other !== v && !s.free && other.visible && host && inner && inner !== host && host.contains(inner) && under(other, s)) return false
+      if (other !== v && !freeOf(other, s) && other.visible && host && inner && inner !== host && host.contains(inner) && under(other, s)) return false
     }
     return true
   }
@@ -2202,7 +2264,13 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
     }
     // (Graphisual fork) At the page's tempo (QUICK_PACE.swell).
     const k = pace(QUICK_PACE.swell)
-    return stepSpring(s.glow, target, held ? { omega: (k * 2 * Math.PI) / Math.max(LIGHT.rise, 0.01), zeta: clamp(1 - LIGHT.riseBounce, 0.05, 1) } : { omega: (k * 2 * Math.PI) / Math.max(LIGHT.fade, 0.01), zeta: 1 }, dt)
+    const fade = (k * 2 * Math.PI) / Math.max(LIGHT.fade, 0.01)
+    const moving = stepSpring(s.glow, target, held ? { omega: (k * 2 * Math.PI) / Math.max(LIGHT.rise, 0.01), zeta: clamp(1 - LIGHT.riseBounce, 0.05, 1) } : { omega: fade, zeta: 1 }, dt)
+    // (Graphisual fork) A fading light whose rest of the way (bounded from where it is and how fast it goes) is under `rest` is out.
+    if (moving && !held && (Math.abs(s.glow.x) + Math.abs(s.glow.v) / fade) * (s.white ?? LIGHT.strength) < LIGHT.rest) {
+      s.glow.x = s.glow.v = 0
+    }
+    return moving
   }
 
   // The flash of a press on a button (GLOW): the rule above GLOW, applied. A view that says
@@ -2536,13 +2604,16 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
   }
   /** A glass's light of a press (LIGHT) as its shader takes it (uLight): centre and radius (canvas px, from the lens centre) and how white; null while it is out. */
   const shineOf = (lit: Lit, m: GlassLens): [number, number, number, number] | null => {
-    const shine = LIGHT.on && m.pointerLight !== false ? clamp(lit.glow.x) : 0
+    // (Graphisual fork) No light with Increase Contrast or Reduce Transparency.
+    const shine = LIGHT.on && m.pointerLight !== false && !pressLightOff() ? clamp(lit.glow.x) : 0
     if (shine <= 0) return null
     const pageL = 0.2126 * m.surface[0] + 0.7152 * m.surface[1] + 0.0722 * m.surface[2]
     // (A press on a surface beside the control takes the surface's size, not the control's.)
     const side = lit.onBlob && lit.blob ? Math.max(lit.blob.hx, lit.blob.hy) : Math.max(m.hx, m.hy)
     const span = clamp(LIGHT.size * 2 * side, LIGHT.sizeMin, Math.max(LIGHT.sizeMin, LIGHT.sizeMax))
-    return [lit.x, lit.y, span, shine * clamp(lerp(LIGHT.strengthDark, LIGHT.strength, smooth(0.25, 0.6, pageL)))]
+    const white = clamp(lerp(LIGHT.strengthDark, LIGHT.strength, smooth(0.25, 0.6, pageL)))
+    lit.white = white // (Graphisual fork) for `LIGHT.rest`
+    return [lit.x, lit.y, span, shine * white]
   }
 
   // Cohesion (COHESION): buttons near each other melt into one body. On a frame that changes a
@@ -2633,10 +2704,8 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
     const glow = m.glow ?? flashOf(b.v)
     if (glow) out.push((b.sx + glow.x * b.g - a.sx) * to, (b.sy + glow.y * b.g - a.sy) * to, glow.r * b.g * to, Math.max(0, glow.amount))
     else out.push(0, 0, 1, 0)
-    const lit = lights.get(b.v)
-    const light = lit ? shineOf(lit, m) : null
-    if (light) out.push((b.sx + light[0] * b.g - a.sx) * to, (b.sy + light[1] * b.g - a.sy) * to, light[2] * b.g * to, light[3])
-    else out.push(0, 0, 1, 0)
+    // (Graphisual fork) The light of a press stays in the pressed glass: none runs on into this one.
+    out.push(0, 0, 1, 0)
     // Glass later on the page is painted over glass before it.
     out.push(a.host.compareDocumentPosition(b.host) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : 0, join)
   }
@@ -3072,8 +3141,7 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
       lit = { ...shared, x: shared.x + shared.sx - shared.bodyX - m.screenX, y: shared.y + shared.sy - m.screenY }
     } else if (LIGHT.on && m.pointerLight !== false) {
       if (!lit) {
-        const host = hostOf(v)
-        lit = { glow: { x: 0, v: 0 }, x: 0, y: 0, press: false, key: false, free: !!host && getComputedStyle(host).pointerEvents === 'none', sx: 0, sy: 0, hx: 0, hy: 0, bodyX: 0, blob: null, onBlob: false }
+        lit = { glow: { x: 0, v: 0 }, x: 0, y: 0, press: false, key: false, free: null, sx: 0, sy: 0, hx: 0, hy: 0, bodyX: 0, blob: null, onBlob: false }
         lights.set(v, lit)
       }
       lit.sx = m.screenX + m.bodyX
@@ -3082,9 +3150,10 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
       lit.hy = m.hy
       lit.bodyX = m.bodyX
       lit.blob = blob ? { x: blob.x, y: blob.y, hx: blob.hx, hy: blob.hy } : null
-      // A held pointer lights the glass it is on, or comes onto (a lens arriving under it), until it lets go.
+      // A held pointer lights the glass it is on, until it lets go.
+      // (Graphisual fork) Only the glass the press landed on (`beam.pending`), not glass it comes onto later.
       // The light stays at the point of the glass it began at: it does not follow the pointer.
-      const press = lit.press || (beam.id !== -1 && under(v, lit) && innermost(v))
+      const press = lit.press || (beam.pending && beam.id !== -1 && under(v, lit) && innermost(v) && !lightless(v))
       if (press !== lit.press) {
         relit = true
         if (press) {
@@ -3175,7 +3244,17 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
         // Only where this frame is anything but empty (see `shownOf`): the rest of the canvas is cleared.
         only,
       },
-      () => v.drawn?.(),
+      // (Graphisual fork) A frame drawn after its glass left it while lit, once on screen: see `leftLit`.
+      leftLit.has(v.canvas)
+        ? () => {
+            v.drawn?.()
+            const canvas = v.canvas
+            requestAnimationFrame(() => {
+              if (!leftLit.delete(canvas)) return
+              showInPictures(canvas)
+            })
+          }
+        : () => v.drawn?.(),
     )
     if (own) p!.held = wrote
   }
@@ -3317,7 +3396,7 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
       if (melts && v.visible !== shownButtons.has(v)) regroup = true
       if (!v.visible) continue
       const again = v.repaint === true
-      if (moving || glowing || v.dirty || again || relight) {
+      if (moving || glowing || v.dirty || again || relight || lightDue.has(v)) {
         const refresh = v.dirty
         v.dirty = false
         v.repaint = false
@@ -3343,6 +3422,10 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
     // A draw found the pointer on (or off) some glass: its light starts on the next frame.
     if (relit) running = true
     relit = false
+    // (Graphisual fork) The press has found its glass, if any (see `beam.pending`).
+    beam.pending = false
+    lightDue.clear()
+    leftLights.clear()
     snaps.clear()
     // (Graphisual fork) A mark that waits for a surface to leave (see `claim`) is looked at again on the next frame.
     if (claimLater > 0) {
@@ -3473,41 +3556,46 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
   }
   window.addEventListener('pointerup', unhold, { passive: true, capture: true, signal })
   window.addEventListener('pointercancel', unhold, { passive: true, capture: true, signal })
-  // Pointer light (LIGHT): where the lighting pointer is, what it is over and whether it is held.
-  // Which glass that lights is decided when each glass is drawn, so every change asks for a frame.
-  const lightMoved = () => {
-    pointer.moved = true
-    wake()
-  }
-  window.addEventListener(
-    'pointermove',
-    (e) => {
-      // Only the held pointer counts (a lens may come under it): one that moves over the page without pressing asks for nothing.
-      if (!LIGHT.on || e.pointerId !== beam.id) return
-      beam.x = e.clientX
-      beam.y = e.clientY
-      beam.over = e.target
-      lightMoved()
-    },
-    { passive: true, capture: true, signal },
-  )
+  // Pointer light (LIGHT): where the lighting pointer came down, what it is over and whether it is held.
+  // Which glass that lights is decided when that glass is next drawn.
+  // (Graphisual fork) Only a press that lands on glass counts, and only the glass it may light
+  // (`lightDue`) is drawn for it: the kit drew every glass on the page (`pointer.moved`) on each press
+  // and on each move of a held pointer, the board's drags included. A held pointer's moves are not
+  // listened to: the light stays where the press landed, and no glass it comes onto later is lit.
   window.addEventListener(
     'pointerdown',
     (e) => {
-      if (!LIGHT.on || e.button !== 0 || HANDED_ON.has(e)) return
+      if (!LIGHT.on || e.button !== 0 || HANDED_ON.has(e) || pressLightOff()) return
+      const target = e.target
+      if (!(target instanceof Node) || (target instanceof Element ? target : target.parentElement)?.closest(UNLIT)) return
+      let onGlass = false
+      for (const v of views) {
+        const host = hostOf(v)
+        if (!v.visible || !host || !pressIn(host, target)) continue
+        // (Glass inside a bar whose menu is open is not lit either.)
+        if (lightless(v)) {
+          lightDue.clear()
+          return
+        }
+        lightDue.add(v)
+        onGlass = true
+      }
+      if (!onGlass) return
       beam.x = e.clientX
       beam.y = e.clientY
-      beam.over = e.target
+      beam.over = target
       beam.id = e.pointerId
-      lightMoved()
+      beam.pending = true
+      wake()
     },
     { passive: true, capture: true, signal },
   )
   const lift = (e: PointerEvent) => {
     if (e.pointerId !== beam.id) return
     beam.id = -1
+    beam.pending = false
     for (const s of lights.values()) s.press = false
-    lightMoved()
+    wake()
   }
   window.addEventListener('pointerup', lift, { passive: true, capture: true, signal })
   window.addEventListener('pointercancel', lift, { passive: true, capture: true, signal })
@@ -3592,12 +3680,13 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
   )
   // Space or Enter on the focused control lights the middle of its glass while the key is down.
   const key = (e: KeyboardEvent) => {
+    if (!LIGHT.keys) return // (Graphisual fork)
     if (e.key !== ' ' && e.key !== 'Enter') return
     const down = e.type === 'keydown'
     if (down && (!LIGHT.on || e.repeat)) return
     const focused = document.activeElement
     for (const [v, s] of lights) {
-      const held = down && !s.free && !!focused && focused.contains(v.canvas)
+      const held = down && !freeOf(v, s) && !!focused && focused.contains(v.canvas)
       if (held && !s.key && !s.press) {
         s.x = s.bodyX
         s.y = 0
@@ -3655,12 +3744,27 @@ function createEngine(laneLost?: () => boolean, laneReset?: () => void): GlassEn
   return {
     add: (v) => {
       views.add(v)
+      // (Graphisual fork) In place of glass that left lit: see `leftLights`.
+      const host = hostOf(v)
+      const left = host && leftLights.get(host)
+      if (left) {
+        leftLights.delete(host)
+        lights.set(v, left)
+      }
       meltsChanged = true
       wake()
     },
     remove: (v) => {
       views.delete(v)
       claim(v, true)
+      // (Graphisual fork) Gone while lit: its canvas still shows the light (see `leftLit`).
+      const left = lights.get(v)
+      if (left && left.glow.x !== 0) {
+        leftLit.add(v.canvas)
+        hideFromPictures(v.canvas)
+        const host = hostOf(v)
+        if (host) leftLights.set(host, left)
+      }
       lights.delete(v)
       flashes.delete(v)
       // The glass that melted into it lets go.
