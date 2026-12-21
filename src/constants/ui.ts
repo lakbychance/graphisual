@@ -63,6 +63,46 @@ export const NODE_STATE_MARK: Record<
   cycle: { boost: 0, ring: 'dashed' },
 };
 
+/**
+ * A node as a painted glass bead, for a theme whose tokens ask for one (`nodeGlass` in the theme;
+ * the strengths come from there). Read by both renderers, so they draw the same bead.
+ *   RIM_FROM     where (fraction of the radius) the hue starts to brighten toward the rim
+ *   SHADE_FROM   where (fraction of the height, from the top) the shade starts toward the bottom
+ *   GLOSS_*      the sliver of light on the upper rim: inset from the rim, the arc it spans (degrees,
+ *                centred on the top), its width at no strength and at full strength
+ *   HALO_STOPS   the glow round a selected node: [fraction of its width out from the rim, share of its opacity]
+ *   HALO_RIM     the selected node's rim under the glow (the pop peaks at HALO_PEAK)
+ *   EDGE_HALO    a focused edge's glow: strokes under it, [extra width as a share of the glow's, share of its opacity]
+ */
+export const NODE_GLASS = {
+  RIM_FROM: 0.55,
+  SHADE_FROM: 0.45,
+  GLOSS_INSET: 3,
+  GLOSS_SPAN: 110,
+  GLOSS_WIDTH: [1.5, 3] as const,
+  HALO_STOPS: [[0, 1], [0.3, 0.45], [0.65, 0.12], [1, 0]] as const,
+  HALO_RIM: 2,
+  HALO_PEAK: 3.5,
+  EDGE_HALO: [[1, 0.22], [0.5, 0.45]] as const,
+} as const;
+
+/** The sliver of light's arc on a bead of radius `r` centred at (cx, cy): its ends, radius and width. */
+export function glossArc(cx: number, cy: number, r: number, gloss: number) {
+  const radius = Math.max(0, r - NODE_GLASS.GLOSS_INSET);
+  const half = ((NODE_GLASS.GLOSS_SPAN / 2) * Math.PI) / 180;
+  const [thin, wide] = NODE_GLASS.GLOSS_WIDTH;
+  return {
+    radius,
+    x0: cx - radius * Math.sin(half),
+    x1: cx + radius * Math.sin(half),
+    y: cy - radius * Math.cos(half),
+    /** Angles for a canvas arc (clockwise from +x): from the left end over the top to the right end. */
+    from: -Math.PI / 2 - half,
+    to: -Math.PI / 2 + half,
+    width: thin + (wide - thin) * gloss,
+  };
+}
+
 export const NODE_RING = {
   INSET: 5,
   WIDTH: 1.5,

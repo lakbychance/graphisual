@@ -1,7 +1,7 @@
 import { useLayoutEffect, useSyncExternalStore } from "react";
 import { useSettingsStore } from "../store/settingsStore";
 import { THEME, type ResolvedTheme } from "./constants";
-import { invalidateCSSVarCache } from "./css-variables";
+import { invalidateCSSVarCache, nodeGlass, watchCSSVars, type NodeGlass } from "./css-variables";
 import { supportOf } from "./needs";
 
 const SYSTEM_DARK_QUERY = "(prefers-color-scheme: dark)";
@@ -68,4 +68,9 @@ export function useApplyTheme(): void {
     document.documentElement.setAttribute("data-theme", theme);
     invalidateCSSVarCache();
   }, [theme]);
+}
+
+/** The theme's glass nodes (`nodeGlass`), or null: follows the theme's colours as they are read again. */
+export function useNodeGlass(): NodeGlass | null {
+  return useSyncExternalStore(watchCSSVars, nodeGlass, () => null);
 }

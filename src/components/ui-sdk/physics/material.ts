@@ -10,7 +10,7 @@ import type { Spring } from "./engine";
  */
 
 export type Part = "key" | "slide" | "tab" | "popup" | "edge" | "node";
-export type EdgeModel = "thread" | "wire" | "pen";
+export type EdgeModel = "thread" | "wire" | "pen" | "strand";
 
 const FALLBACK: Record<Part, Spring> = {
   key: { response: 0.11, damping: 0.8, bounce: 0.1 },
@@ -60,6 +60,8 @@ export interface EdgeMaterial {
   /** Downward pull on a loose line, in px/s². */
   gravity: number;
   intensity: number;
+  /** How full a strand is where it leaves its node, and the drop at its end (1 as designed). Only a strand reads it. */
+  swell?: number;
 }
 
 export function edgeOf(element: Element): EdgeMaterial {
@@ -67,11 +69,12 @@ export function edgeOf(element: Element): EdgeMaterial {
   const model = style.getPropertyValue("--phys-edge").trim();
   const intensity = intensityOf(style);
   return {
-    model: model === "thread" || model === "wire" ? model : "pen",
+    model: model === "thread" || model === "wire" || model === "strand" ? model : "pen",
     spring: springOf(element, "edge"),
     slack: num(style, "--phys-edge-slack", 0) * intensity,
     gravity: num(style, "--phys-edge-gravity", 0) * intensity,
     intensity,
+    swell: Math.max(0.3, Math.min(2, num(style, "--phys-edge-swell", 1))),
   };
 }
 

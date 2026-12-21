@@ -4,8 +4,10 @@
  */
 
 import type { GraphEdge } from "../../Graph/types";
-import { type EdgeColorState, getEdgeColor, getCSSVar } from "@/theme";
+import { type EdgeColorState, getEdgeColor, getCSSVar, nodeGlass } from "@/theme";
 import { EDGE } from "../../../constants/graph";
+import { NODE_GLASS } from "../../../constants/ui";
+import { withAlpha } from "./nodeRenderer";
 import { graphFont } from "@/theme/graph-font";
 import { getControlPoint } from "../../../utils/geometry/calc";
 import { DRAFT_DASH, dashOf, traceDraft, type DraftShape, type EdgeBow } from "@/physics/graphMotion";
@@ -15,6 +17,19 @@ interface EdgeRenderOptions {
   isFocused: boolean;
   /** How far the middle of the line lags while an end is moving, and what is left of the draft it was drawn as (see physics/graphMotion). */
   bow?: EdgeBow | null;
+}
+
+/** A theme's glow under a focused edge (`nodeGlass`): the path just traced, stroked wider and fainter first. */
+function strokeFocusGlow(ctx: CanvasRenderingContext2D, lineWidth: number): void {
+  const glass = nodeGlass();
+  if (!glass || glass.halo <= 0) return;
+  for (const [width, share] of NODE_GLASS.EDGE_HALO) {
+    ctx.strokeStyle = withAlpha(glass.haloColor, glass.haloOpacity * share);
+    ctx.lineWidth = lineWidth + width * glass.halo;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
 }
 
 /**
@@ -133,6 +148,7 @@ function drawDirectedEdge(
   ctx.beginPath();
   ctx.moveTo(edge.x1, edge.y1);
   ctx.quadraticCurveTo(cx, cy, shortenedX2, shortenedY2);
+  if (isFocused) strokeFocusGlow(ctx, lineWidth);
   ctx.strokeStyle = color;
   ctx.lineWidth = lineWidth;
   ctx.setLineDash(dashOf(bow) ?? []);
@@ -170,6 +186,7 @@ function drawUndirectedEdge(
   ctx.moveTo(edge.x1, edge.y1);
   if (bow) ctx.quadraticCurveTo((edge.x1 + edge.x2) / 2 + 2 * bow.x, (edge.y1 + edge.y2) / 2 + 2 * bow.y, edge.x2, edge.y2);
   else ctx.lineTo(edge.x2, edge.y2);
+  if (isFocused) strokeFocusGlow(ctx, 2.5);
   ctx.strokeStyle = color;
   ctx.lineWidth = 2.5;
   ctx.stroke();

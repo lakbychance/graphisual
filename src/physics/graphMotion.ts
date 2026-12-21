@@ -20,8 +20,11 @@ import { useGraphStore } from "@/store/graphStore";
  *   edges   while an end of an edge is moving, the middle of the line arrives
  *           late; that offset (its "bow") is published for the renderers to
  *           bend the line by, and disappears once the line has settled
- *   draft   the edge being drawn, as a thread, a wire or a ruled pen line,
- *           published as a shape both renderers can stroke; when it connects
+ *   draft   the edge being drawn, as a thread, a wire, a ruled pen line or a
+ *           strand of something poured (full where it leaves its node, thinning
+ *           to a drop at its end, which runs into a node it catches and is drawn
+ *           back into its own node when let go in empty space), published as a
+ *           shape both renderers can stroke; when it connects
  *           it becomes the edge: the edge starts in the shape, at the end point
  *           and with the dashes the line had, and settles into itself
  *   leaving a deleted node lingers for a moment as a ghost that goes the way
@@ -42,6 +45,21 @@ export interface DraftShape {
   kind: "line" | "quad" | "rope";
   /** x, y pairs. For `quad` the middle pair is the control point. */
   points: number[];
+  /** A strand (a `quad`): a filled body to draw along the line instead of a dashed stroke (`strandPath`). */
+  strand?: StrandShape;
+}
+
+/** The body of a strand, in graph units. */
+export interface StrandShape {
+  /** How far its node's rim is from where the line starts (the node's centre). */
+  rim: number;
+  /** Its width where it leaves its node, narrowing to `neck` toward its end. */
+  width: number;
+  neck: number;
+  /** The radius of the drop at its end. */
+  drop: number;
+  /** 0 … 1: how far the drop has run into a node it caught. */
+  join: number;
 }
 
 /** How far the middle of a line may bow, as a fraction of its length. */
@@ -92,6 +110,22 @@ interface Draft {
   slack: Body;
   cancelling: boolean;
   material: EdgeMaterial;
+  strand: Strand | null;
+}
+
+/** What a strand has besides its tip and its (viscous) middle. */
+interface Strand {
+  /** Its node's radius. */
+  rim: number;
+  /** 0 … 1: the drop running into a node it caught (and back out when it lets go). */
+  join: Body;
+  /**
+   * Once it has connected, 1 … 0: how much of the strand is left over the edge it became. The edge is
+   * drawn under it from the moment it connects; the strand thins away on top of it.
+   */
+  fill: Body | null;
+  /** The edge it became, which it lies along while it thins away. */
+  edge: { from: number; to: number } | null;
 }
 
 /** A deleted node on its way out: `life` runs from 1 (as it was) to 0 (gone). */
@@ -156,6 +190,10 @@ const motion: Sim = {
       else if (draft.snap) tip.to(draft.snap.x, draft.snap.y);
       else tip.to(draft.pointer.x, draft.pointer.y);
       tip.step(dt);
+      if (draft.strand) {
+        draft.strand.join.step(dt);
+        draft.strand.fill?.step(dt);
+      }
       if (draft.rope && !draft.snap && !draft.cancelling) draft.slack.target = looseSlack(draft.material.slack, tip);
       draft.slack.step(dt);
       const span = Math.hypot(tip.x - start.x, tip.y - start.y);
@@ -164,7 +202,7 @@ const motion: Sim = {
         draft.mid.to((start.x + tip.x) / 2, (start.y + tip.y) / 2);
         draft.mid.step(dt);
       }
-      if (draft.cancelling && span < 3) draft = null;
+      if ((draft.cancelling && span < 3) || (draft.strand?.fill && draft.strand.fill.x < 0.03)) draft = null;
     }
 
     for (let i = ghosts.length - 1; i >= 0; i--) {
@@ -266,7 +304,8 @@ const motion: Sim = {
   },
 };
 
-function shapeOf({ start, tip, rope, mid, material }: Pick<Draft, "start" | "tip" | "rope" | "mid" | "material">): DraftShape {
+function shapeOf({ start, tip, rope, mid, material, strand }: Pick<Draft, "start" | "tip" | "rope" | "mid" | "material"> & { strand?: Strand | null }): DraftShape {
+  if (strand) return strandOf(start, tip, mid, material, strand);
   if (rope) {
     const points: number[] = [];
     for (let i = 0; i < rope.n; i++) points.push(rope.x[i], rope.y[i]);
@@ -281,10 +320,73 @@ function shapeOf({ start, tip, rope, mid, material }: Pick<Draft, "start" | "tip
   return { kind: "line", points: [start.x, start.y, tip.x, tip.y] };
 }
 
+/** Widths of a strand as designed (`swell` 1), in graph units: where it leaves its node, its neck, its drop. */
+const STRAND_WIDTH = 8;
+const STRAND_NECK = 1.8;
+const STRAND_DROP = 3.4;
+/** Length of visible strand over which it keeps its full width: a longer one is drawn thinner, down to 60%. */
+const STRAND_POUR = 140;
+/** Tip speed (px/s) at which a strand is pulled thinnest (by a quarter). */
+const STRAND_STRETCH_SPEED = 2000;
+
+/**
+ * How far a strand's middle is from the straight line, and how fast it moves: only across the line, and
+ * at most `MAX_BOW` of its length. (Its middle lagging along the line, as when it is drawn back in
+ * fast, bends nothing: let through, the curve would fold back past its own end.)
+ */
+function strandBend(start: Point, tip: Point, mid: Mass, gain: number): { x: number; y: number; vx: number; vy: number } {
+  const dx = tip.x - start.x;
+  const dy = tip.y - start.y;
+  const length = Math.hypot(dx, dy);
+  if (length < 1e-6) return { x: 0, y: 0, vx: 0, vy: 0 };
+  const nx = -dy / length;
+  const ny = dx / length;
+  const across = ((mid.x - (start.x + tip.x) / 2) * nx + (mid.y - (start.y + tip.y) / 2) * ny) * gain;
+  const bend = Math.max(-MAX_BOW * length, Math.min(MAX_BOW * length, across));
+  const speed = (mid.bx.v * nx + mid.by.v * ny) * gain;
+  return { x: nx * bend, y: ny * bend, vx: nx * speed, vy: ny * speed };
+}
+
+function strandOf(start: Point, tip: Mass, mid: Mass | null, material: EdgeMaterial, strand: Strand): DraftShape {
+  const mx = (start.x + tip.x) / 2;
+  const my = (start.y + tip.y) / 2;
+  const bend = mid ? strandBend(start, tip, mid, Math.min(1, material.intensity)) : { x: 0, y: 0 };
+  let points = [start.x, start.y, mx + 2 * bend.x, my + 2 * bend.y, tip.x, tip.y];
+  const a = strand.edge && positionOf(strand.edge.from);
+  const b = strand.edge && positionOf(strand.edge.to);
+  if (strand.edge && a && b) {
+    // Connected: it lies along the edge it became, as that edge is drawn this frame (Edge.tsx), so it thins away into it.
+    const bow = bowOf(strand.edge.from, strand.edge.to);
+    const rim = calculateAccurateCoords(a.x, a.y, b.x, b.y);
+    const x2 = rim.tempX + (bow?.end?.x ?? 0);
+    const y2 = rim.tempY + (bow?.end?.y ?? 0);
+    const control = getControlPoint(a.x, a.y, x2, y2);
+    points = [a.x, a.y, control.cx + 2 * (bow?.x ?? 0), control.cy + 2 * (bow?.y ?? 0), x2, y2];
+  }
+  const swell = material.swell ?? 1;
+  const fill = strand.fill ? Math.max(0, Math.min(1, strand.fill.x)) : 1;
+  // It holds about as much as it did when it started: drawn longer, it gets thinner; pulled fast, it stretches thinner still.
+  const visible = Math.max(1, Math.hypot(tip.x - start.x, tip.y - start.y) - strand.rim);
+  const pour = 0.6 + 0.4 * Math.min(1, STRAND_POUR / visible);
+  const stretch = 1 - 0.25 * Math.min(1, Math.hypot(tip.bx.v, tip.by.v) / STRAND_STRETCH_SPEED);
+  const join = Math.max(0, Math.min(1.3, strand.join.x));
+  return {
+    kind: "quad",
+    points,
+    strand: {
+      rim: strand.rim,
+      width: STRAND_WIDTH * swell * pour * stretch * fill,
+      neck: STRAND_NECK * stretch * fill,
+      drop: STRAND_DROP * swell * (1 - 0.35 * Math.min(1, join)) * fill,
+      join: join * fill,
+    },
+  };
+}
+
 /** Give every edge touching `ids` a mass at its middle, so it can lag when those nodes move. */
 function exciteEdges(el: Element, ids: Iterable<number>): void {
   edgeMaterial = edgeOf(el);
-  if (edgeMaterial.model === "pen" || edgeMaterial.intensity === 0) return; // a ruled line has no mass
+  if (edgeMaterial.model === "pen" || edgeMaterial.model === "strand" || edgeMaterial.intensity === 0) return; // a ruled line has no mass, and a strand only flows while it is drawn
   const moved = new Set(ids);
   const { nodes: all, edges: byNode } = useGraphStore.getState().data;
   const at = new Map(all.map((node) => [node.id, node]));
@@ -348,16 +450,26 @@ export function nodesMoving(el: Element | null, ids: number[]): void {
 
 const EXACT = { response: 0.01, damping: 1, bounce: 0 };
 const UNDER_THE_HAND = { response: 0.05, damping: 1, bounce: 0 };
+/** The tip of a material that has its own spring (a pen, a strand) follows the hand with it; the others are carried under the hand. */
+const tipped = (material: EdgeMaterial) => material.model === "pen" || material.model === "strand";
 
-/** Start drawing a line from `start` (where it leaves its node). */
-export function beginDraft(el: Element | null, start: Point, pointer: Point): void {
+/** Start drawing a line from `start` (where it leaves its node; `radius` is that node's). */
+export function beginDraft(el: Element | null, start: Point, pointer: Point, radius = 0): void {
   if (!el) return;
   const live = simulated(el);
   const material: EdgeMaterial = live
     ? edgeOf(el)
     : { model: "pen", spring: EXACT, slack: 0, gravity: 0, intensity: 0 };
-  const loose = !live ? EXACT : material.model === "pen" ? material.spring : UNDER_THE_HAND;
+  const loose = !live ? EXACT : tipped(material) ? material.spring : UNDER_THE_HAND;
   const tip = new Mass(pointer.x, pointer.y).spring(loose);
+  // With reduced motion a strand keeps its shape but not its motion: it is drawn exactly where the hand is,
+  // its drop joins a node at once, and it goes at once when let go.
+  const surface: Element = el;
+  const still = !live && !surface.closest("[data-no-physics]") && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? edgeOf(surface) : null;
+  if (still?.model === "strand") material.swell = still.swell;
+  const strand = material.model === "strand" || still?.model === "strand";
+  // A strand's middle is viscous: it follows the line a little late and settles with a soft give.
+  const viscous = { response: material.spring.response * 2, damping: Math.max(0.6, material.spring.damping - 0.15), bounce: 0 };
   draft = {
     el,
     start: { ...start },
@@ -365,10 +477,13 @@ export function beginDraft(el: Element | null, start: Point, pointer: Point): vo
     snap: null,
     tip,
     rope: material.model === "thread" ? new Rope(start, tip) : null,
-    mid: material.model === "wire" ? new Mass((start.x + pointer.x) / 2, (start.y + pointer.y) / 2).spring(material.spring) : null,
+    mid: material.model === "wire" || (strand && live)
+      ? new Mass((start.x + pointer.x) / 2, (start.y + pointer.y) / 2).spring(strand ? viscous : material.spring)
+      : null,
     slack: new Body(0, 0.0005).spring({ response: 0.16, damping: 0.7, bounce: 0 }),
     cancelling: false,
     material,
+    strand: strand ? { rim: radius, join: new Body(0, 0.002).spring({ response: 0.2, damping: 0.7, bounce: 0 }), fill: null, edge: null } : null,
   };
   draftShape = shapeOf(draft);
   wake(motion);
@@ -376,15 +491,17 @@ export function beginDraft(el: Element | null, start: Point, pointer: Point): vo
 
 /** Move the loose end. `snap` is the point on a node the line may attach to, when it is over one. */
 export function aimDraft(pointer: Point, snap: Point | null): void {
-  if (!draft || draft.cancelling) return;
+  if (!draft || draft.cancelling || draft.strand?.fill) return;
   draft.pointer = { ...pointer };
   const live = draft.material.intensity > 0 || draft.material.model !== "pen";
   if (!live) {
     draft.tip.jump(pointer.x, pointer.y);
+    if (draft.strand) draft.strand.join.x = draft.strand.join.target = snap ? 1 : 0;
   } else if (!!snap !== !!draft.snap) {
     // Caught: the end is pulled onto the node in the material's own spring, and a thread pulls taut.
-    draft.tip.spring(snap || draft.material.model === "pen" ? draft.material.spring : UNDER_THE_HAND);
+    draft.tip.spring(snap || tipped(draft.material) ? draft.material.spring : UNDER_THE_HAND);
     if (snap) draft.slack.target = 0;
+    if (draft.strand) draft.strand.join.target = snap ? 1 : 0;
     if (snap) playPressSound(draft.el, "tick", 0.8);
   }
   draft.snap = live && snap ? { ...snap } : null;
@@ -397,7 +514,7 @@ export function aimDraft(pointer: Point, snap: Point | null): void {
  */
 export function endDraft(connected?: { from: number; to: number }): void {
   const current = draft;
-  if (!current) return;
+  if (!current || current.strand?.fill) return;
   const live = current.material.intensity > 0 || current.material.model !== "pen";
   if (connected) {
     const speed = Math.hypot(current.tip.bx.v, current.tip.by.v);
@@ -413,7 +530,9 @@ export function endDraft(connected?: { from: number; to: number }): void {
       const cx = (start.x + tip.x) / 2;
       const cy = (start.y + tip.y) / 2;
       // Where the middle of the line is drawn.
+      const bend = current.strand && current.mid ? strandBend(start, tip, current.mid, gain) : null;
       const drawn = current.rope?.middle(1 / 480)
+        ?? (bend ? { x: cx + bend.x, y: cy + bend.y, vx: bend.vx, vy: bend.vy } : null)
         ?? (current.mid
           ? { x: cx + (current.mid.x - cx) * gain, y: cy + (current.mid.y - cy) * gain, vx: current.mid.bx.v * gain, vy: current.mid.by.v * gain }
           : { x: cx, y: cy, vx: 0, vy: 0 });
@@ -425,7 +544,8 @@ export function endDraft(connected?: { from: number; to: number }): void {
       mid.to(mx, my);
       mid.bx.v = drawn.vx / gain;
       mid.by.v = drawn.vy / gain;
-      const dashes = new Body(1, 0.002).spring({ response: material.spring.response, damping: 1, bounce: 0 });
+      // (A strand was drawn solid: its edge has no dashes to close.)
+      const dashes = new Body(current.strand ? 0 : 1, 0.002).spring({ response: material.spring.response, damping: 1, bounce: 0 });
       dashes.target = 0;
       const rim = calculateAccurateCoords(a.x, a.y, b.x, b.y);
       const end = new Mass(tip.x - rim.tempX, tip.y - rim.tempY).spring(material.spring);
@@ -440,14 +560,24 @@ export function endDraft(connected?: { from: number; to: number }): void {
         fresh: { draft: dashes, end, settled: false },
       });
     }
-    draft = null;
+    if (current.strand && live) {
+      // The strand stays over the edge it became, on the node it caught, and thins away into it.
+      current.strand.join.target = 1;
+      current.strand.fill = new Body(1, 0.002).spring({ response: 0.16, damping: 1, bounce: 0 });
+      current.strand.fill.target = 0;
+      current.strand.edge = connected;
+    } else {
+      draft = null;
+    }
   } else if (!live) {
     draft = null;
   } else {
     current.cancelling = true;
     current.snap = null;
     current.slack.target = 0;
-    current.tip.spring({ response: 0.2, damping: 1, bounce: 0 });
+    // A strand is pulled back in quickly, as if by its own surface tension, and its drop lets go of any node.
+    current.tip.spring({ response: current.strand ? 0.15 : 0.2, damping: 1, bounce: 0 });
+    if (current.strand) current.strand.join.target = 0;
   }
   wake(motion);
 }
@@ -610,6 +740,64 @@ export function draftPath({ kind, points: p }: DraftShape): string {
   const last = p.length - 2;
   for (let i = 2; i < last; i += 2) d += `Q${p[i]} ${p[i + 1]} ${(p[i] + p[i + 2]) / 2} ${(p[i + 1] + p[i + 3]) / 2}`;
   return `${d}L${p[last]} ${p[last + 1]}`;
+}
+
+/**
+ * SVG path data for the body of a strand (`shape.strand`), to fill: from just inside its node's rim,
+ * where it flares into the node as a liquid wets what it touches, narrowing along the line to its
+ * neck, then swelling into the drop at its end; once its drop has caught a node it flares into that
+ * one too.
+ */
+export function strandPath({ points: p, strand }: DraftShape): string {
+  if (!strand || p.length < 6) return "";
+  const { rim, width, neck, drop, join } = strand;
+  const [x0, y0, cx, cy, x1, y1] = p;
+  const r = Math.max(0, drop);
+  const dropPath = r > 0.05 ? `M${x1 - r} ${y1}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z` : "";
+  const length = Math.hypot(x1 - x0, y1 - y0);
+  const from = rim * 0.85;
+  const run = length - from;
+  if (run < 1 || width < 0.05) return dropPath;
+  const t0 = from / length;
+  const left: number[] = [];
+  const right: number[] = [];
+  // Distances along it to outline at: evenly along the body, closer together where it leaves its node and around the drop.
+  const at: number[] = [];
+  for (let i = 0; i <= 16; i++) at.push((run * i) / 16);
+  for (let i = 1; i < 8; i++) at.push(Math.min(run, (rim - from) + i * 2.5));
+  for (let i = 1; i < 12; i++) at.push(Math.max(0, run - i * r * 0.5));
+  at.sort((a, b) => a - b);
+  let last = -1;
+  for (const along of at) {
+    if (along - last < 0.3) continue;
+    last = along;
+    const s = along / run;
+    const t = t0 + (1 - t0) * s;
+    const u = 1 - t;
+    const x = u * u * x0 + 2 * u * t * cx + t * t * x1;
+    const y = u * u * y0 + 2 * u * t * cy + t * t * y1;
+    let tx = 2 * u * (cx - x0) + 2 * t * (x1 - cx);
+    let ty = 2 * u * (cy - y0) + 2 * t * (y1 - cy);
+    const tl = Math.hypot(tx, ty) || 1;
+    tx /= tl;
+    ty /= tl;
+    const toTip = run - along;
+    const pastRim = Math.max(0, along - (rim - from));
+    // A cone from its node to its neck, a meniscus where it leaves the node, another where its drop has run into a node.
+    let w = neck + (width - neck) * Math.pow(1 - s, 1.1);
+    w += width * 0.7 * Math.exp(-pastRim / 8);
+    w += join * width * 1.1 * Math.exp(-toTip / 7);
+    // Into the drop without a corner: the larger of the two, smoothly.
+    const bulb = r > 0.05 ? 2 * r * Math.exp(-Math.pow(toTip / (1.7 * r), 2)) : 0;
+    w = Math.pow(w ** 4 + bulb ** 4, 0.25);
+    const h = w / 2;
+    left.push(x - ty * h, y + tx * h);
+    right.push(x + ty * h, y - tx * h);
+  }
+  let d = `M${left[0].toFixed(2)} ${left[1].toFixed(2)}`;
+  for (let i = 2; i < left.length; i += 2) d += `L${left[i].toFixed(2)} ${left[i + 1].toFixed(2)}`;
+  for (let i = right.length - 2; i >= 0; i -= 2) d += `L${right[i].toFixed(2)} ${right[i + 1].toFixed(2)}`;
+  return `${d}Z${dropPath}`;
 }
 
 /** Trace the line being drawn onto a canvas path. Returns its end point and the direction it arrives from. */

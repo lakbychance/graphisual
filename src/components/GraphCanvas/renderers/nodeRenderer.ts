@@ -9,8 +9,10 @@ import {
   getNodeGradientColors,
   getNodeStrokeColor,
   getCSSVar,
+  nodeGlass,
+  type NodeGlass,
 } from "@/theme";
-import { NODE_STROKE, NODE_STATE_MARK, NODE_RING, NODE_RUN_RING } from "../../../constants/ui";
+import { NODE_STROKE, NODE_STATE_MARK, NODE_RING, NODE_RUN_RING, NODE_GLASS, glossArc } from "../../../constants/ui";
 import { NODE } from "../../../constants/graph";
 import { graphFont } from "@/theme/graph-font";
 
@@ -138,6 +140,114 @@ function drawCrosshatch(
   );
 }
 
+// ── A theme's glass bead (`nodeGlass`): the SVG renderer's layers, painted the same way ─────────
+/** A CSS colour at another opacity (the canvas reads any colour back as #rrggbb or rgba()). */
+const tinted = new Map<string, string>();
+let colourProbe: CanvasRenderingContext2D | null = null;
+export function withAlpha(css: string, alpha: number): string {
+  const key = `${css}|${alpha}`;
+  let out = tinted.get(key);
+  if (out) return out;
+  colourProbe ??= document.createElement('canvas').getContext('2d');
+  let r = 0, g = 0, b = 0, a = 1;
+  if (colourProbe) {
+    colourProbe.fillStyle = '#000';
+    colourProbe.fillStyle = css;
+    const read = String(colourProbe.fillStyle);
+    if (read.startsWith('#')) {
+      r = parseInt(read.slice(1, 3), 16);
+      g = parseInt(read.slice(3, 5), 16);
+      b = parseInt(read.slice(5, 7), 16);
+    } else {
+      const parts = read.slice(read.indexOf('(') + 1, -1).split(',').map(Number);
+      [r, g, b] = parts;
+      a = parts[3] ?? 1;
+    }
+  }
+  out = `rgba(${r}, ${g}, ${b}, ${a * alpha})`;
+  tinted.set(key, out);
+  return out;
+}
+
+/** The bead's three layers, drawn into `ctx` around (x, y): the hue toward the rim, the shade toward the bottom, the sliver of light. */
+function paintBead(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, glass: NodeGlass, hue: string): void {
+  if (glass.rim > 0 || glass.shade > 0) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    if (glass.rim > 0) {
+      const rim = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      rim.addColorStop(NODE_GLASS.RIM_FROM, withAlpha(hue, 0));
+      rim.addColorStop(1, withAlpha(hue, glass.rim));
+      ctx.fillStyle = rim;
+      ctx.fill();
+    }
+    if (glass.shade > 0) {
+      const shade = ctx.createLinearGradient(0, y - radius, 0, y + radius);
+      shade.addColorStop(NODE_GLASS.SHADE_FROM, 'rgba(0, 0, 0, 0)');
+      shade.addColorStop(1, `rgba(0, 0, 0, ${glass.shade})`);
+      ctx.fillStyle = shade;
+      ctx.fill();
+    }
+  }
+  const arc = glossArc(x, y, radius, glass.gloss);
+  if (glass.gloss > 0 && arc.radius > 0) {
+    // Across the arc's own width, as the SVG's gradient spans the arc's box.
+    const gloss = ctx.createLinearGradient(arc.x0, 0, arc.x1, 0);
+    gloss.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    gloss.addColorStop(0.5, `rgba(255, 255, 255, ${glass.gloss})`);
+    gloss.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.beginPath();
+    ctx.arc(x, y, arc.radius, arc.from, arc.to);
+    ctx.strokeStyle = gloss;
+    ctx.lineWidth = arc.width;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+}
+
+/**
+ * Each bead painted once, at the canvas's pixel scale (stepped, as the crosshatch is), and placed as
+ * one image per node per frame: a large graph in the fast view makes no gradients while it moves.
+ * Let go of when the theme's glass changes.
+ */
+const beadSprites = new Map<string, HTMLCanvasElement>();
+let beadsFor: NodeGlass | null = null;
+function drawBead(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, glass: NodeGlass, hue: string, pixelScale: number): void {
+  if (beadsFor !== glass) {
+    beadSprites.clear();
+    beadsFor = glass;
+  }
+  const density = Math.min(4, Math.max(1, Math.ceil(pixelScale * 2) / 2));
+  const key = `${hue}|${radius}|${density}`;
+  let sprite = beadSprites.get(key);
+  if (!sprite) {
+    // (A node growing in or out changes size every frame: those sizes are drawn straight, not kept.)
+    if (beadSprites.size > 64) beadSprites.clear();
+    sprite = document.createElement('canvas');
+    const side = Math.ceil(radius * 2 * density);
+    sprite.width = side;
+    sprite.height = side;
+    const s = sprite.getContext('2d');
+    if (!s) return paintBead(ctx, x, y, radius, glass, hue);
+    s.scale(density, density);
+    paintBead(s, side / density / 2, side / density / 2, radius, glass, hue);
+    beadSprites.set(key, sprite);
+  }
+  const size = sprite.width / density;
+  ctx.drawImage(sprite, x - size / 2, y - size / 2, size, size);
+}
+
+/** The glow round a selected node, under it: brightest at the rim, fading outward. */
+function drawHalo(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, glass: NodeGlass): void {
+  const halo = ctx.createRadialGradient(x, y, radius, x, y, radius + glass.halo);
+  for (const [at, share] of NODE_GLASS.HALO_STOPS) halo.addColorStop(at, withAlpha(glass.haloColor, glass.haloOpacity * share));
+  ctx.beginPath();
+  ctx.arc(x, y, radius + glass.halo, 0, Math.PI * 2);
+  ctx.fillStyle = halo;
+  ctx.fill();
+}
+
 /**
  * Draw a single node.
  */
@@ -187,6 +297,11 @@ export function drawNode(
     ctx.setLineDash([]); // Reset dash
   }
 
+  const glass = nodeGlass();
+  const halo = isSelected && !!glass && glass.halo > 0;
+  // A theme's glow round a selected node, under it (round the node's own radius, as the SVG's).
+  if (halo) drawHalo(ctx, node.x, node.y, node.r * scale, glass);
+
   // Drop shadow - matches SVG: drop-shadow(1.5px 1.5px 3px ...)
   ctx.shadowColor = getCSSVar('--node-shadow-color');
   ctx.shadowBlur = 4; // Canvas blur ~= CSS blur * 1.3
@@ -208,14 +323,20 @@ export function drawNode(
 
   // Stroke - highlight for selection
   const strokeColor = isSelected
-    ? getCSSVar('--color-accent-form')
+    ? getCSSVar(halo ? '--node-halo-color' : '--color-accent-form')
     : getNodeStrokeColor(colorState);
   const stateMark = NODE_STATE_MARK[colorState];
-  const strokeWidth = isSelected ? NODE_STROKE.SELECTED : NODE_STROKE.DEFAULT + stateMark.boost;
+  const strokeWidth = isSelected ? (halo ? NODE_GLASS.HALO_RIM : NODE_STROKE.SELECTED) : NODE_STROKE.DEFAULT + stateMark.boost;
 
   ctx.strokeStyle = strokeColor;
   ctx.lineWidth = strokeWidth;
   ctx.stroke();
+
+  // A theme's glass bead: the hue toward the rim, the shade toward the bottom, a sliver of light on the upper rim
+  if (glass && (glass.rim > 0 || glass.shade > 0 || glass.gloss > 0)) {
+    if (scale === 1) drawBead(ctx, node.x, node.y, radius, glass, getNodeStrokeColor(colorState), pixelScale);
+    else paintBead(ctx, node.x, node.y, radius, glass, getNodeStrokeColor(colorState));
+  }
 
   // Inner ring for states that carry one (matches the SVG renderer)
   if (stateMark.ring !== 'none' && radius > NODE_RING.INSET) {

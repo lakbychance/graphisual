@@ -22,6 +22,7 @@
 import { THEME } from "@/theme/constants";
 import type { ThemePartState } from "@/theme/needs";
 import { checkLiquidSupport, liquidCould, liquidSupported, rememberedLiquidSupport, watchLiquidSupport } from "./support";
+import { watchGraphLook } from "./graph-look";
 
 type LiquidChunk = typeof import("./index");
 
@@ -150,6 +151,8 @@ const root = () => document.documentElement;
  * as Liquid is offered only where it works: this is a safety net.)
  */
 export function openOnLiquid(board: boolean, saved: boolean, toDefault: () => void) {
+  // (A graph look on trial, asked for by link, goes on the page whenever Liquid is: `graph-look.ts`.)
+  watchGraphLook(board);
   if (!board) return void curtainDown();
   if (!saved) {
     curtainDown();

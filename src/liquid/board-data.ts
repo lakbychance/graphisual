@@ -18,7 +18,7 @@
  * before (`holeMode` is false): this draws no run marks. Nor while the canvas shows the line being
  * drawn or a box being dragged out.
  */
-import { getCSSVar, getEdgeColor } from "@/theme";
+import { getCSSVar, getEdgeColor, nodeGlass } from "@/theme";
 import { cssVarGeneration } from "@/theme/css-variables";
 import { graphFont, graphFontFamily } from "@/theme/graph-font";
 import { drawConnectors, drawNode } from "@/components/GraphCanvas/renderers/nodeRenderer";
@@ -406,8 +406,9 @@ function build(rect: DOMRect, colour: number[], zoom: number, ox: number, oy: nu
   const px = density * zoom;
   const paper = getCSSVar("--color-paper");
   const text = getCSSVar("--color-text");
-  // (The lettering's face is in the keys too: a sprite painted in another face is never placed again.)
-  const ink = `${getCSSVar("--color-node-stroke")}|${text}|${graphFontFamily()}`;
+  // (The lettering's face is in the keys too: a sprite painted in another face is never placed again. So is the graph's look on trial, `graph-look.ts`.)
+  const glass = nodeGlass();
+  const ink = `${getCSSVar("--color-node-stroke")}|${text}|${graphFontFamily()}|${glass ? `${glass.rim},${glass.gloss},${glass.shade},${glass.halo},${glass.haloOpacity}` : ""}`;
   if (keyed.px !== px || keyed.paper !== paper || keyed.text !== text || keyed.ink !== ink) {
     keyed = { px, paper, text, ink };
     labelKeys.clear();

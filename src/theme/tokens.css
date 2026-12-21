@@ -511,6 +511,18 @@
   --edge-traversal: var(--color-edge-traversal);
   --edge-path: var(--color-edge-path);
 
+  /* Glass nodes, for a theme that wants them (read by both graph renderers: `nodeGlass`). Strengths
+     0–1; all 0 draws plain nodes, as every theme does by default. rim: the state's hue brightening
+     toward the rim inside; gloss: a white sliver of light along the upper rim; shade: a soft shade
+     toward the bottom. Selection and focus as a glow round the rim: its width in graph px (0 = the
+     hard ring), its opacity at the rim and its colour. */
+  --node-glass-rim: 0;
+  --node-glass-gloss: 0;
+  --node-glass-shade: 0;
+  --node-halo: 0;
+  --node-halo-opacity: 0;
+  --node-halo-color: var(--color-accent-form);
+
   --texture-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
   /* Material maps: opaque mid-grey noise, meant for soft-light / overlay blending
@@ -2063,6 +2075,61 @@
   --phys-arrive-damping: 0.8;
 }
 
+/* LIQUID with a trial look for the graph (`data-graph-look` on <html>, from a trial link): the edge
+   being drawn is a strand, poured from its node like honey (full where it leaves the node, thinning
+   to a drop at its end), and the look sets how full it is. The finished edge is as above. */
+[data-theme="liquid"][data-graph-look] {
+  --phys-edge: strand;
+  --phys-edge-swell: 1;
+}
+[data-theme="liquid"][data-graph-look="subtle"] {
+  --phys-edge-swell: 0.75;
+}
+[data-theme="liquid"][data-graph-look="bold"] {
+  --phys-edge-swell: 1.3;
+}
+
+/* LIQUID's graph looks on trial: the owner picks one from a link (`?look=subtle|medium|bold`, read
+   by src/liquid/graph-look.ts, which puts `data-graph-look` on <html> only while Liquid is on).
+   Nodes as painted glass beads (each state's hue as tinted glass, a sliver of light on the upper
+   rim, a soft shade toward the bottom) and selection and focus as a soft blue glow round the rim.
+   Without the link, none of this applies. */
+[data-theme="liquid"][data-graph-look] {
+  /* The glow toward each rim brings the end's coral and the loop's red closer: their glass is
+     tinted a little further apart (more orange, more crimson), so the six states stay as easy to
+     tell apart as today. */
+  --gradient-end-start: #55291b;
+  --gradient-end-mid: #55291b;
+  --gradient-end-end: #55291b;
+  --gradient-cycle-start: #4a1219;
+  --gradient-cycle-mid: #4a1219;
+  --gradient-cycle-end: #4a1219;
+}
+[data-theme="liquid"][data-graph-look="subtle"] {
+  --node-glass-rim: 0.3;
+  --node-glass-gloss: 0.45;
+  --node-glass-shade: 0.2;
+  --node-halo: 6;
+  --node-halo-opacity: 0.5;
+  --node-halo-color: var(--lq-blue);
+}
+[data-theme="liquid"][data-graph-look="medium"] {
+  --node-glass-rim: 0.5;
+  --node-glass-gloss: 0.7;
+  --node-glass-shade: 0.32;
+  --node-halo: 9;
+  --node-halo-opacity: 0.6;
+  --node-halo-color: var(--lq-blue);
+}
+[data-theme="liquid"][data-graph-look="bold"] {
+  --node-glass-rim: 0.75;
+  --node-glass-gloss: 0.95;
+  --node-glass-shade: 0.4;
+  --node-halo: 12;
+  --node-halo-opacity: 0.7;
+  --node-halo-color: var(--lq-blue);
+}
+
 /* LIQUID under the device's display settings (the owner's decision, 2026-12-18), as iOS honours
    them. The glass itself is changed by the kit's engine (`ACCESS_GLASS` in
    src/components/liquid-glass/engine.ts): Increase Contrast makes it mostly its own dark colour
@@ -2092,6 +2159,20 @@
     --glass-field-veil: rgb(18 19 22 / 0.88);
     --glass-field-rim: rgb(255 255 255 / 0.75);
   }
+  /* The graph's looks on trial give way: solid nodes in today's tints and the hard ring, as
+     without them. */
+  [data-theme="liquid"][data-graph-look] {
+    --node-glass-rim: 0;
+    --node-glass-gloss: 0;
+    --node-glass-shade: 0;
+    --node-halo: 0;
+    --gradient-end-start: #4a2219;
+    --gradient-end-mid: #4a2219;
+    --gradient-end-end: #4a2219;
+    --gradient-cycle-start: #4c1a18;
+    --gradient-cycle-mid: #4c1a18;
+    --gradient-cycle-end: #4c1a18;
+  }
 }
 @media (prefers-reduced-transparency: reduce) {
   [data-theme="liquid"],
@@ -2100,5 +2181,17 @@
     --glass-surface-veil: rgb(18 19 22);
     --glass-card-veil: rgb(18 19 22);
     --glass-field-veil: rgb(18 19 22);
+  }
+  [data-theme="liquid"][data-graph-look] {
+    --node-glass-rim: 0;
+    --node-glass-gloss: 0;
+    --node-glass-shade: 0;
+    --node-halo: 0;
+    --gradient-end-start: #4a2219;
+    --gradient-end-mid: #4a2219;
+    --gradient-end-end: #4a2219;
+    --gradient-cycle-start: #4c1a18;
+    --gradient-cycle-mid: #4c1a18;
+    --gradient-cycle-end: #4c1a18;
   }
 }

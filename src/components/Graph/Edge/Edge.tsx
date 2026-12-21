@@ -7,6 +7,30 @@ import { useGraphStore, selectIsEdgeFocused, selectIsAwaitingEdgePick } from "..
 import { useShallow } from "zustand/shallow";
 import { EDGE } from "../../../constants/graph";
 import { useGraphPlates } from "@/theme/graph-font";
+import { useNodeGlass } from "@/theme";
+import { NODE_GLASS } from "../../../constants/ui";
+
+/** A theme's glow under a focused edge (`nodeGlass`): the line stroked wider and fainter beneath it; nothing in a theme without one. */
+const FocusGlow = ({ d, width }: { d: string; width: number }) => {
+  const glass = useNodeGlass();
+  if (!glass || glass.halo <= 0) return null;
+  return (
+    <>
+      {NODE_GLASS.EDGE_HALO.map(([extra, share]) => (
+        <path
+          key={extra}
+          d={d}
+          fill="none"
+          stroke={glass.haloColor}
+          strokeOpacity={glass.haloOpacity * share}
+          strokeWidth={width + extra * glass.halo}
+          strokeLinecap="round"
+          className="pointer-events-none"
+        />
+      ))}
+    </>
+  );
+};
 
 /** An edge's weight on a plate. `passThrough`: a click on it reaches the edge (while Kruskal's Run it waits for an edge). */
 const WeightLabel = ({ centerX, centerY, weight, passThrough = false }: { centerX: number; centerY: number; weight: number; passThrough?: boolean }) => {
@@ -152,6 +176,7 @@ export const Edge = memo(function Edge({
 
     return (
       <g key={getEdgeKey(arrowMarkerId)}>
+        {isFocused && <FocusGlow d={directedPath} width={getStrokeWidth()} />}
         {/* Invisible wider path for easier click/tap targeting */}
         <path
           d={directedPath}
@@ -196,6 +221,7 @@ export const Edge = memo(function Edge({
 
   return (
     <g key={getEdgeKey()}>
+      {isFocused && <FocusGlow d={undirectedPath} width={getStrokeWidth()} />}
       {/* Invisible wider path for easier click/tap targeting */}
       <path
         d={undirectedPath}

@@ -4,13 +4,14 @@ import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { cn } from "@/lib/utils";
 import { EdgeConnector } from "../EdgeConnector";
-import { DRAG_THRESHOLD, STROKE_ANIMATION, NODE_STROKE, NODE_STATE_MARK, NODE_RING, NODE_RUN_RING } from "../../../constants/ui";
+import { DRAG_THRESHOLD, STROKE_ANIMATION, NODE_STROKE, NODE_STATE_MARK, NODE_RING, NODE_RUN_RING, NODE_GLASS } from "../../../constants/ui";
 import { NODE } from "../../../constants/graph";
 import { useGraphStore } from "../../../store/graphStore";
 import { useShallow } from "zustand/shallow";
 import { useIsDesktop } from "../../../hooks/useMediaQuery";
 import { useAppHaptics } from "../../../hooks/useAppHaptics";
 import { resolveNodeRunMark, resolveNodeVisState } from "../../../utils/visualization/nodeVisState";
+import { useNodeGlass } from "@/theme";
 
 export interface NodeProps {
   nodeId: number;
@@ -72,6 +73,8 @@ export const Node = memo(function Node(props: NodeProps) {
   const [arrival] = useState(nodeArrival);
   const isDesktop = useIsDesktop();
   const haptics = useAppHaptics();
+  // A theme's glass bead and glow (null: the node as every other theme draws it).
+  const glass = useNodeGlass();
 
   // Group-level hover (hit area + body) — used for connector visibility
   const handleMouseEnter = useCallback(() => {
@@ -234,6 +237,10 @@ export const Node = memo(function Node(props: NodeProps) {
   const stateMark = NODE_STATE_MARK[visState];
   const restStroke = NODE_STROKE.DEFAULT + stateMark.boost;
   const bodyR = isAlgorithmSelected && isBodyHovered ? node.r * NODE.HOVER_SCALE : node.r;
+  // Selected, under a theme's glow: a thinner rim in the glow's colour, the glow round it.
+  const halo = isSelected && !!glass && glass.halo > 0;
+  const selectedStroke = halo ? [NODE_STROKE.DEFAULT, NODE_GLASS.HALO_PEAK, NODE_GLASS.HALO_RIM] : [NODE_STROKE.DEFAULT, NODE_STROKE.ACTIVE, NODE_STROKE.SELECTED];
+  const overlayTransition = prefersReducedMotion ? 'none' : `r ${STROKE_ANIMATION.DURATION}s`;
 
   return (
     <m.g
@@ -258,6 +265,19 @@ export const Node = memo(function Node(props: NodeProps) {
         id={`hit-${node.id}`}
         className="node-hit-area fill-transparent pointer-events-auto [transition:fill_150ms,stroke_150ms]"
       />
+      {/* A theme's glow round a selected node, under it: brightest at the rim, fading outward */}
+      {halo && (
+        <m.circle
+          cx={node.x}
+          cy={node.y}
+          r={node.r + glass.halo}
+          fill="url(#nodeHalo)"
+          className="pointer-events-none"
+          initial={prefersReducedMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: STROKE_ANIMATION.POP_DURATION * STROKE_ANIMATION.POP_TIMES[1], ease: [...STROKE_ANIMATION.POP_EASE] }}
+        />
+      )}
       {/* Main node token - tangible, pickable button */}
       <m.circle
         onPointerDown={handlePointerDown}
@@ -269,11 +289,9 @@ export const Node = memo(function Node(props: NodeProps) {
         }}
         animate={{
           fill: getNodeFill(),
-          stroke: isSelected ? 'var(--color-accent-form)' : getNodeStroke(),
+          stroke: isSelected ? (halo ? 'var(--node-halo-color)' : 'var(--color-accent-form)') : getNodeStroke(),
           // Keyframes for pop effect: default → active → selected
-          strokeWidth: isSelected
-            ? [NODE_STROKE.DEFAULT, NODE_STROKE.ACTIVE, NODE_STROKE.SELECTED]
-            : restStroke,
+          strokeWidth: isSelected ? selectedStroke : restStroke,
           r: bodyR,
         }}
         transition={prefersReducedMotion ? { duration: 0 } : {
@@ -292,6 +310,10 @@ export const Node = memo(function Node(props: NodeProps) {
         cy={node.y}
         id={node.id.toString()}
       />
+      {/* A theme's glass bead: the hue brightening toward the rim, a soft shade toward the bottom, a sliver of light on the upper rim */}
+      {glass && (glass.rim > 0 || glass.shade > 0 || glass.gloss > 0) && (
+        <circle cx={node.x} cy={node.y} r={bodyR} fill={`url(#nodeBead-${visState})`} className="pointer-events-none" style={{ transition: overlayTransition }} />
+      )}
       {/* Inner ring for states that carry one (path, end, cycle) */}
       {stateMark.ring !== 'none' && (
         <circle
