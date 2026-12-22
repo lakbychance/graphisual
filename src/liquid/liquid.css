@@ -105,6 +105,31 @@ html[data-glass-swap]::view-transition-new(root) {
   --latch-pressed-shadow: none;
   --led-display: none;
 }
+/* The words (white, and the quieter ones: a choice not taken, a muted icon, the red key, a key
+   that can't be used) on a bar or a pill button are the bar's (`--glass-bar-*`, tokens.css), on a
+   menu, popover or card the surface's (`--glass-surface-*`), and so is a key under the pointer there. */
+:is([data-glass-body], [data-glass-button]) {
+  --color-text: var(--glass-bar-fg);
+  --control-fg: var(--glass-bar-fg);
+  --glass-option-fg: var(--glass-bar-option-fg);
+  --color-text-muted: var(--glass-bar-muted);
+  --danger-text: var(--glass-bar-danger);
+  --disabled-opacity: var(--glass-bar-disabled-opacity);
+}
+:is([data-glass-popup], [data-glass-card], [data-glass-frost]) {
+  --color-text: var(--glass-surface-fg);
+  --control-fg: var(--glass-surface-fg);
+  --glass-option-fg: var(--glass-surface-option-fg);
+  --color-text-muted: var(--glass-surface-muted);
+  --danger-text: var(--glass-surface-danger);
+  --disabled-opacity: var(--glass-surface-disabled-opacity);
+  --glassless-control-hover-bg: var(--glass-surface-key-hover);
+}
+/* A notification's close button, on the glass's own colour. */
+[data-glass-tone="dark"] [data-glass-toast-close] {
+  background-color: var(--glass-toast-close-bg);
+}
+
 /* The plate's texture and marks (`.gs-panel::before`, `::after`) are none on a body of glass, so
    their corners are not taken from the body (`inherit`): a pseudo-element that inherits from the
    body makes the browser work out the styles of every child of the body again each time the body's

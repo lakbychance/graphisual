@@ -295,6 +295,20 @@
   --glass-option-fg: oklch(70.8% 0 0);
   --glass-option-hover-fg: #fff;
   --glass-option-on-fg: #fff;
+  /* The quieter words (a choice not taken, a muted icon, a danger key) on a body of glass or a glass
+     button (`--glass-bar-*`) and on a menu, popover or card of glass (`--glass-surface-*`): the
+     page's own unless a theme sets its glass's. */
+  --glass-bar-option-fg: var(--glass-option-fg);
+  --glass-bar-muted: var(--color-text-muted);
+  --glass-bar-danger: var(--danger-text);
+  --glass-surface-option-fg: var(--glass-option-fg);
+  --glass-surface-muted: var(--color-text-muted);
+  --glass-surface-danger: var(--danger-text);
+  --glass-surface-key-hover: var(--control-hover-bg);
+  --glass-bar-fg: var(--color-text);
+  --glass-bar-disabled-opacity: var(--disabled-opacity);
+  --glass-surface-fg: var(--color-text);
+  --glass-surface-disabled-opacity: var(--disabled-opacity);
 
   /* canvas */
   --canvas-texture: none;
@@ -2048,6 +2062,41 @@
   --chip-note-opacity: 1;            /* full white on the blue chip, so it reads */
   --sound-kit: blend;                /* its own kit (src/liquid/sounds.ts): drops for presses and menus, glass ticks for latches */
 
+  /* The glass (the kit's, read on its glass only): graphite, darker than a node and clearly off the
+     board (the owner's pick, 2026-12-21). Every glass on the page takes this tint colour: the bars
+     and pill buttons over 60% of what lies behind, the menus, popovers, the Notebook and the frosted
+     cards over theirs, so a menu is the same glass as the bar it grows out of. The rim light is a
+     little brighter, so a bar reads by its edge. Before the glass draws, the frosted looks are the
+     same colours. */
+  --glass-tint: #25282e;
+  --glass-rim-light: 1.15;
+  --glass-veil: rgb(37 40 46 / 0.6);
+  --glass-surface-veil: rgb(37 40 46 / 0.6);
+  --glass-card-veil: rgb(37 40 46 / 0.62);
+  --glass-field-veil: rgb(37 40 46 / 0.74);
+  --glass-key-on: rgb(255 255 255 / 0.13);
+  --glass-key-selected: rgb(255 255 255 / 0.17);
+  --glass-lens-group: rgb(255 255 255 / 0.06);
+  --glass-lens: #45484f;
+  /* On a bar or a pill button, its quieter words (a choice not taken, a muted icon, the red key) are
+     brighter, so they read with a bright node under the lighter glass; on a menu or card its grey
+     words a little, and a key under the pointer is a little brighter, so both read on the lighter
+     glass. */
+  --glass-bar-option-fg: #e4e5e9;
+  --glass-bar-muted: #cfd1d7;
+  --glass-bar-danger: #ffaba4;
+  --glass-surface-muted: #aeb0b7;
+  --glass-surface-key-hover: rgba(255, 255, 255, 0.15);
+  /* A bar's and a pill button's words are white, and a key that can't be used a little less faint,
+     so both read with a node's letter or a bright node under the lighter glass. And a hairline of
+     light just inside every bar's and pill's rim, all the way round, so a bar stays distinct over a
+     node as grey as itself. A notification's close button is a step lighter than the glass. */
+  --glass-bar-fg: #ffffff;
+  --glass-bar-disabled-opacity: 0.55;
+  --glass-edge: rgb(255 255 255 / 0.24);
+  --glass-edge-width: 1;
+  --glass-toast-close-bg: #303238;
+
   /* physics: soft and quick, never ringing; a drawn edge is a pen line. Read by components/ui-sdk/physics; response is a spring's
      period in seconds, damping 1 = no overshoot, bounce = speed kept off a hard stop. */
   --phys-key-response: 0.18;
@@ -2158,6 +2207,22 @@
     --glass-card-rim: rgb(255 255 255 / 0.75);
     --glass-field-veil: rgb(18 19 22 / 0.88);
     --glass-field-rim: rgb(255 255 255 / 0.75);
+    /* The glass as without the graphite: the kit's own colours, rim light and keys. */
+    --glass-tint: initial;
+    --glass-rim-light: 1;
+    --glass-key-on: rgb(255 255 255 / 0.12);
+    --glass-key-selected: rgb(255 255 255 / 0.16);
+    --glass-lens-group: rgb(255 255 255 / 0.08);
+    --glass-lens: oklch(37.1% 0 0);
+    --glass-bar-option-fg: var(--glass-option-fg);
+    --glass-bar-muted: var(--color-text-muted);
+    --glass-bar-danger: var(--danger-text);
+    --glass-surface-muted: var(--color-text-muted);
+    --glass-surface-key-hover: var(--control-hover-bg);
+    --glass-bar-fg: var(--color-text);
+    --glass-bar-disabled-opacity: var(--disabled-opacity);
+    --glass-edge: initial;
+    --glass-toast-close-bg: #262626;
   }
   /* The graph's looks on trial give way: solid nodes in today's tints and the hard ring, as
      without them. */
@@ -2181,6 +2246,21 @@
     --glass-surface-veil: rgb(18 19 22);
     --glass-card-veil: rgb(18 19 22);
     --glass-field-veil: rgb(18 19 22);
+    --glass-tint: initial;
+    --glass-rim-light: 1;
+    --glass-key-on: rgb(255 255 255 / 0.12);
+    --glass-key-selected: rgb(255 255 255 / 0.16);
+    --glass-lens-group: rgb(255 255 255 / 0.08);
+    --glass-lens: oklch(37.1% 0 0);
+    --glass-bar-option-fg: var(--glass-option-fg);
+    --glass-bar-muted: var(--color-text-muted);
+    --glass-bar-danger: var(--danger-text);
+    --glass-surface-muted: var(--color-text-muted);
+    --glass-surface-key-hover: var(--control-hover-bg);
+    --glass-bar-fg: var(--color-text);
+    --glass-bar-disabled-opacity: var(--disabled-opacity);
+    --glass-edge: initial;
+    --glass-toast-close-bg: #262626;
   }
   [data-theme="liquid"][data-graph-look] {
     --node-glass-rim: 0;

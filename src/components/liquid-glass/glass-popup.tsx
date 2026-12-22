@@ -83,7 +83,7 @@ import { drawAround, drawDom } from './dom-snapshot'
 import { readStyle, writeStyle } from './lane/hold'
 import { tallyUp } from './lane/tally'
 import { GLOW, GLOW_ON, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, QUICK_PACE, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, inView, undrawn, glassSurface, lerp, mixRgb, paced, pressIn, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
-import { GlassStyles, hostChanged, pageReader, watchBackdrop, whenSettled, type GlassOptics } from './glass-layer'
+import { EDGED, GlassStyles, hostChanged, pageReader, watchBackdrop, whenSettled, type GlassOptics } from './glass-layer'
 
 const DESIGN_HEIGHT = 120
 /** The control is GlassButton's glass: its tint, no frost, its light and shadow. */
@@ -454,6 +454,10 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
   let cardCover = CARD.tint
   /** The surface's own tint colour: Card's, or the control's on a control painted in its own colour. */
   let cardTint: Rgb = [1, 1, 1]
+  /** (Graphisual fork) × the control's rim light: the theme's (`--glass-rim-light`), 1 without one. */
+  let rimLight = 1
+  /** (Graphisual fork) The theme's line inside the control's rim (`--glass-edge`), null without one. */
+  let edgeLine: { color: Rgb; alpha: number; width: number } | null = null
   /** The glass reads as light (dark text on it, a black hairline) or dark. */
   let lightTone = true
   let panelRadius = 24
@@ -1201,11 +1205,11 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       shadowOffset: 22 * lerp(0.5, 1, s.t),
       strength: 1 - card,
       // (Only the surface is frosted, so its rim's frost can be set for the whole lens.)
-      tune: { bendCurve: lerp(1.6, CARD.bendCurve, card), bendDepth: lerp(1, CARD.bendDepth, card), saturation: lerp(1, CARD.saturation, card), frostEdge: CARD.frostEdge, fresnel: 1 - card },
+      tune: { bendCurve: lerp(1.6, CARD.bendCurve, card), bendDepth: lerp(1, CARD.bendDepth, card), saturation: lerp(1, CARD.saturation, card), frostEdge: CARD.frostEdge, fresnel: 1 - card, rim: lerp(rimLight, 1, card) /* (Graphisual fork) */ },
       color: card > 0 ? mixRgb(tint, cardTint, card) : tint,
-      border: card > 0 ? (lightTone ? [0, 0, 0] : [1, 1, 1]) : undefined,
-      borderAlpha: card > 0 ? card * (lightTone ? LINE.alpha : LINE.darkAlpha) : undefined,
-      borderWidth: card > 0 ? LINE.width : undefined,
+      border: edgeLine ? mixRgb(edgeLine.color, [1, 1, 1], card) : card > 0 ? (lightTone ? [0, 0, 0] : [1, 1, 1]) : undefined,
+      borderAlpha: edgeLine ? lerp(edgeLine.alpha, LINE.darkAlpha, card) : card > 0 ? card * (lightTone ? LINE.alpha : LINE.darkAlpha) : undefined,
+      borderWidth: edgeLine ? lerp(edgeLine.width, LINE.width, card) : card > 0 ? LINE.width : undefined,
       surface,
       edgeClear: 0.2,
       cursorLight: card < 0.5,
@@ -1345,10 +1349,23 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const s = engine.resolveColor(surfaceColorOf(host.parentElement))
     surface = [s[0], s[1], s[2]]
     let light = 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2] > 0.5
-    tint = light ? [1, 1, 1] : [0, 0, 0]
+    // (Graphisual fork) On a dark page the control and its surface take the theme's tint colour
+    // (`--glass-tint`, as GlassLayer's clear glass does), so a surface is the same glass as the bar
+    // it grows out of; without it, black as the kit's. And the theme's rim light (`--glass-rim-light`, × 1).
+    const hostStyle = getComputedStyle(host)
+    const own = light ? '' : hostStyle.getPropertyValue('--glass-tint').trim()
+    const t = own ? engine.resolveColor(own) : null
+    const dark: Rgb = t ? [t[0], t[1], t[2]] : [0, 0, 0]
+    rimLight = parseFloat(hostStyle.getPropertyValue('--glass-rim-light')) || 1
+    // ...and, on a bar or a glass button, the theme's line just inside the control's rim (`--glass-edge`,
+    // `--glass-edge-width` in CSS px, as GlassLayer's), which gives way to the surface's own line as the surface comes.
+    const lc = light || !host.matches(EDGED) ? '' : hostStyle.getPropertyValue('--glass-edge').trim()
+    const l = lc ? engine.resolveColor(lc) : null
+    edgeLine = l && l[3] > 0 ? { color: [l[0], l[1], l[2]], alpha: l[3], width: parseFloat(hostStyle.getPropertyValue('--glass-edge-width')) || 1 } : null
+    tint = light ? [1, 1, 1] : dark
     cover = TINT
     cardCover = light ? CARD.tint : CARD.darkTint
-    cardTint = light ? [1, 1, 1] : CARD.dark
+    cardTint = light ? [1, 1, 1] : t ? dark : CARD.dark
     if ('glassFill' in host.dataset) {
       // A control painted in its own CSS background (`data-glass-fill`, as a tinted
       // GlassButtonGroup is): the glass takes that colour whole, and the surface follows it.
@@ -1366,6 +1383,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       }
     }
     lightTone = light
+    if (light) edgeLine = null
     const tone = light ? 'light' : 'dark'
     if (host.dataset.glassTone !== tone) host.dataset.glassTone = tone
     if (content) {

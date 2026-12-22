@@ -962,6 +962,9 @@ export function followGlass(root: Element) {
   })
 }
 
+/** (Graphisual fork) The glass that takes the theme's edge line (`--glass-edge`): a bar's and a glass button's. */
+export const EDGED = '[data-glass-body], [data-glass-button]'
+
 /** Injects GLASS_CSS once (React 19 hoists and dedupes `<style href precedence>`). */
 export function GlassStyles() {
   return (
@@ -1052,6 +1055,10 @@ export function GlassLayer({
     let outline: { color: Rgb; alpha: number } | null = null
     /** Clear glass: the tint ended up dark (optics.dark applies). */
     let darkGlass = false
+    /** (Graphisual fork) × the rim light: the theme's (`--glass-rim-light`), read with the colours. */
+    let rimLight = 1
+    /** (Graphisual fork) The theme's line's width (`--glass-line-width`), when the line is the theme's. */
+    let lineWidth: number | undefined
     let colorT = 1
     let unpaintable = false
     let sampled = false
@@ -1256,7 +1263,10 @@ export function GlassLayer({
             const o = tuneRef.current.optics
             const luminance = 0.2126 * surface[0] + 0.7152 * surface[1] + 0.0722 * surface[2]
             // Yours first; on a dark page, the dark glass's own colour before plain black.
-            const custom = o?.tintColor || getComputedStyle(host).getPropertyValue('--glass-tint').trim() || (luminance > 0.5 ? '' : (o?.dark?.tintColor ?? ''))
+            const hostStyle = getComputedStyle(host)
+            const custom = o?.tintColor || hostStyle.getPropertyValue('--glass-tint').trim() || (luminance > 0.5 ? '' : (o?.dark?.tintColor ?? ''))
+            // (Graphisual fork) The theme's rim light, × the glass's own (`--glass-rim-light`, 1 without one).
+            rimLight = parseFloat(hostStyle.getPropertyValue('--glass-rim-light')) || 1
             const t = custom ? engine.resolveColor(custom) : null
             const tc: Rgb = t ? [t[0], t[1], t[2]] : luminance > 0.5 ? [1, 1, 1] : [0, 0, 0]
             // Light or dark glass: lets the host pick a readable text colour (data-[glass-tone=…]:).
@@ -1266,9 +1276,14 @@ export function GlassLayer({
             color = [tc, tc]
             // An optional line just inside the rim.
             const line = darkGlass ? { ...o, ...o?.dark } : o
-            const bc = line?.borderColor && (line.borderAlpha ?? 0) > 0 ? engine.resolveColor(line.borderColor) : null
-            border = bc ? [[bc[0], bc[1], bc[2]], [bc[0], bc[1], bc[2]]] : null
-            borderAlpha = bc ? clamp((line?.borderAlpha ?? 0) * bc[3]) : 1
+            const own = line?.borderColor && (line.borderAlpha ?? 0) > 0 ? engine.resolveColor(line.borderColor) : null
+            // (Graphisual fork) Without a line of its own, a bar's or a glass button's glass takes the theme's
+            // line just inside the rim (`--glass-edge`, `--glass-edge-width` in CSS px).
+            const theirs = own || !host.matches(EDGED) ? '' : hostStyle.getPropertyValue('--glass-edge').trim()
+            const bc = own ?? (theirs ? engine.resolveColor(theirs) : null)
+            border = bc && bc[3] > 0 ? [[bc[0], bc[1], bc[2]], [bc[0], bc[1], bc[2]]] : null
+            borderAlpha = bc ? clamp(own ? (line?.borderAlpha ?? 0) * bc[3] : bc[3]) : 1
+            lineWidth = !own && border ? parseFloat(hostStyle.getPropertyValue('--glass-edge-width')) || undefined : undefined
             const oc = (line?.outlineAlpha ?? 0) > 0 ? engine.resolveColor(line?.outlineColor || '#000000') : null
             outline = oc ? { color: [oc[0], oc[1], oc[2]], alpha: clamp((line?.outlineAlpha ?? 0) * oc[3]) } : null
             colorT = 1
@@ -1430,23 +1445,23 @@ export function GlassLayer({
           shadowOffset: 22 * lerp(0.5, 1, pc) * Math.max(0, o?.shadowOffset ?? 1),
           shadowFlush: o?.shadowFlush,
           strength,
-          tune: o && {
-            rim: o.rim,
-            rimWidth: o.rimWidth,
-            fresnel: o.fresnel,
-            inner: o.inner,
-            reflection: o.reflection,
-            caustic: o.caustic,
-            mirror: o.mirror,
-            bendCurve: o.bendCurve,
-            bendDepth: o.bendDepth,
-            saturation: o.saturation,
-            frostEdge: o.frostEdge,
-          },
+          tune: (o || rimLight !== 1) && {
+            rim: (o?.rim ?? 1) * rimLight, // (Graphisual fork) × the theme's rim light
+            rimWidth: o?.rimWidth,
+            fresnel: o?.fresnel,
+            inner: o?.inner,
+            reflection: o?.reflection,
+            caustic: o?.caustic,
+            mirror: o?.mirror,
+            bendCurve: o?.bendCurve,
+            bendDepth: o?.bendDepth,
+            saturation: o?.saturation,
+            frostEdge: o?.frostEdge,
+          } || undefined,
           color: mixRgb(color[0], color[1], colorT),
           border: border ? mixRgb(border[0], border[1], colorT) : undefined,
           borderAlpha: clear ? borderAlpha : undefined,
-          borderWidth: clear ? o?.borderWidth : undefined,
+          borderWidth: clear ? (o?.borderWidth ?? lineWidth) : undefined,
           outline: clear && outline ? { ...outline, width: Math.max(0, o?.outlineWidth ?? 1) } : undefined,
           surface,
           edgeClear: 0.2,
