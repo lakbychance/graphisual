@@ -361,7 +361,7 @@ export function boardData(): BoardData | null {
   // The canvas's centre is the graph's origin, moved by the pan, at the zoom it was drawn with; under it, the paper's colour it fills itself with.
   const ox = rect.left + frame.width / 2 + frame.pan.x * frame.zoom;
   const oy = rect.top + frame.height / 2 + frame.pan.y * frame.zoom;
-  return build(rect, rgba(getCSSVar("--color-paper")), frame.zoom, ox, oy, canvasLook(frame));
+  return build(rect, rgba(getCSSVar("--color-paper")), frame.zoom, ox, oy, canvasLook(frame), frame.zoom);
 }
 
 /** Where each sprite of this frame goes (its key, and its box: four numbers each). */
@@ -379,7 +379,8 @@ const byId = new Map<number, GraphNode>();
 const look: NodeLook = { colorState: "default" as NodeColorState, runMark: null, isSelected: false, isHovered: false, source: false, target: false, connectors: false };
 
 /** The board's primitives: graph units go to the viewport's CSS px as `ox + x * zoom`, `oy + y * zoom`. */
-function build(rect: DOMRect, colour: number[], zoom: number, ox: number, oy: number, { nodes, edges, order, edgeInk, node: lookOf }: Look): BoardData {
+/** `screenZoom`: the Performance renderer's zoom, for its nodes as it draws them (`drawNode`). */
+function build(rect: DOMRect, colour: number[], zoom: number, ox: number, oy: number, { nodes, edges, order, edgeInk, node: lookOf }: Look, screenZoom?: number): BoardData {
   // The sprites' pixels per CSS px: the pictures' own scale (the kit's, at most 2).
   const density = Math.min(window.devicePixelRatio || 1, 2);
   let n = 0;
@@ -406,9 +407,9 @@ function build(rect: DOMRect, colour: number[], zoom: number, ox: number, oy: nu
   const px = density * zoom;
   const paper = getCSSVar("--color-paper");
   const text = getCSSVar("--color-text");
-  // (The lettering's face is in the keys too: a sprite painted in another face is never placed again. So is the graph's look on trial, `graph-look.ts`.)
+  // (The lettering's face is in the keys too: a sprite painted in another face is never placed again. So are the theme's glass nodes, `nodeGlass`.)
   const glass = nodeGlass();
-  const ink = `${getCSSVar("--color-node-stroke")}|${text}|${graphFontFamily()}|${glass ? `${glass.rim},${glass.gloss},${glass.shade},${glass.halo},${glass.haloOpacity}` : ""}`;
+  const ink = `${getCSSVar("--color-node-stroke")}|${text}|${graphFontFamily()}|${glass ? `${glass.rim},${glass.gloss},${glass.shade},${glass.halo},${glass.haloOpacity},${glass.glossColor},${glass.shadeColor}` : ""}`;
   if (keyed.px !== px || keyed.paper !== paper || keyed.text !== text || keyed.ink !== ink) {
     keyed = { px, paper, text, ink };
     labelKeys.clear();
@@ -479,7 +480,7 @@ function build(rect: DOMRect, colour: number[], zoom: number, ox: number, oy: nu
         ctx.scale(side / (2 * reach), side / (2 * reach));
         const at = { ...node, x: reach, y: reach };
         const c = ctx as unknown as CanvasRenderingContext2D;
-        drawNode(c, at, { isSelected, isHovered, colorState, runMark, isEdgeCreateSource: source, isEdgeCreateTarget: target });
+        drawNode(c, at, { isSelected, isHovered, colorState, runMark, isEdgeCreateSource: source, isEdgeCreateTarget: target, screenZoom });
         if (connectors) drawConnectors(c, at, true);
       },
     }));

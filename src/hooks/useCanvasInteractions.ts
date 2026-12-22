@@ -224,7 +224,7 @@ export function useCanvasInteractions({
             connectorNodeId: hitNodeFull.id,
           });
           setEdgeDragSource(hitNodeFull.id);
-          beginDraft(canvas, { x: hitNodeFull.x, y: hitNodeFull.y }, world);
+          beginDraft(canvas, { x: hitNodeFull.x, y: hitNodeFull.y }, world, hitNodeFull.r);
           isDraggingRef.current = false;
           canvas.setPointerCapture(e.pointerId);
           return;

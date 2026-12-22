@@ -31,6 +31,11 @@ interface NodeRenderOptions {
    * the same for every node, so the render loop reads it once and passes it in.
    */
   pixelScale?: number;
+  /**
+   * The zoom the node is seen at, given by the Performance renderer (and its picture under the bars):
+   * there a glass bead too small on screen to show its gleam is left out. Without it, it is always drawn.
+   */
+  screenZoom?: number;
 }
 
 // Cache for offscreen crosshatch pattern canvases
@@ -170,7 +175,7 @@ export function withAlpha(css: string, alpha: number): string {
 }
 
 /** The bead's three layers, drawn into `ctx` around (x, y): the hue toward the rim, the shade toward the bottom, the sliver of light. */
-function paintBead(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, glass: NodeGlass, hue: string): void {
+function paintBead(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, x: number, y: number, radius: number, glass: NodeGlass, hue: string): void {
   if (glass.rim > 0 || glass.shade > 0) {
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -183,8 +188,8 @@ function paintBead(ctx: CanvasRenderingContext2D, x: number, y: number, radius: 
     }
     if (glass.shade > 0) {
       const shade = ctx.createLinearGradient(0, y - radius, 0, y + radius);
-      shade.addColorStop(NODE_GLASS.SHADE_FROM, 'rgba(0, 0, 0, 0)');
-      shade.addColorStop(1, `rgba(0, 0, 0, ${glass.shade})`);
+      shade.addColorStop(NODE_GLASS.SHADE_FROM, withAlpha(glass.shadeColor, 0));
+      shade.addColorStop(1, withAlpha(glass.shadeColor, glass.shade));
       ctx.fillStyle = shade;
       ctx.fill();
     }
@@ -193,9 +198,9 @@ function paintBead(ctx: CanvasRenderingContext2D, x: number, y: number, radius: 
   if (glass.gloss > 0 && arc.radius > 0) {
     // Across the arc's own width, as the SVG's gradient spans the arc's box.
     const gloss = ctx.createLinearGradient(arc.x0, 0, arc.x1, 0);
-    gloss.addColorStop(0, 'rgba(255, 255, 255, 0)');
-    gloss.addColorStop(0.5, `rgba(255, 255, 255, ${glass.gloss})`);
-    gloss.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    gloss.addColorStop(0, withAlpha(glass.glossColor, 0));
+    gloss.addColorStop(0.5, withAlpha(glass.glossColor, glass.gloss));
+    gloss.addColorStop(1, withAlpha(glass.glossColor, 0));
     ctx.beginPath();
     ctx.arc(x, y, arc.radius, arc.from, arc.to);
     ctx.strokeStyle = gloss;
@@ -211,11 +216,15 @@ function paintBead(ctx: CanvasRenderingContext2D, x: number, y: number, radius: 
  * one image per node per frame: a large graph in the fast view makes no gradients while it moves.
  * Let go of when the theme's glass changes.
  */
-const beadSprites = new Map<string, HTMLCanvasElement>();
+const beadSprites = new Map<string, HTMLCanvasElement | ImageBitmap>();
 let beadsFor: NodeGlass | null = null;
+function forgetBeads(): void {
+  for (const sprite of beadSprites.values()) if (!(sprite instanceof HTMLCanvasElement)) sprite.close();
+  beadSprites.clear();
+}
 function drawBead(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, glass: NodeGlass, hue: string, pixelScale: number): void {
   if (beadsFor !== glass) {
-    beadSprites.clear();
+    forgetBeads();
     beadsFor = glass;
   }
   const density = Math.min(4, Math.max(1, Math.ceil(pixelScale * 2) / 2));
@@ -223,15 +232,15 @@ function drawBead(ctx: CanvasRenderingContext2D, x: number, y: number, radius: n
   let sprite = beadSprites.get(key);
   if (!sprite) {
     // (A node growing in or out changes size every frame: those sizes are drawn straight, not kept.)
-    if (beadSprites.size > 64) beadSprites.clear();
-    sprite = document.createElement('canvas');
+    if (beadSprites.size > 64) forgetBeads();
+    // Kept as a bitmap where the browser can make one: the cheapest image to place, 200 times a frame.
     const side = Math.ceil(radius * 2 * density);
-    sprite.width = side;
-    sprite.height = side;
-    const s = sprite.getContext('2d');
+    const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(side, side) : Object.assign(document.createElement('canvas'), { width: side, height: side });
+    const s = canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
     if (!s) return paintBead(ctx, x, y, radius, glass, hue);
     s.scale(density, density);
     paintBead(s, side / density / 2, side / density / 2, radius, glass, hue);
+    sprite = canvas instanceof HTMLCanvasElement ? canvas : canvas.transferToImageBitmap();
     beadSprites.set(key, sprite);
   }
   const size = sprite.width / density;
@@ -266,6 +275,7 @@ export function drawNode(
     isEdgeCreateSource = false,
     isEdgeCreateTarget = false,
     pixelScale = Math.abs(ctx.getTransform().a),
+    screenZoom,
   } = options;
 
   // Apply animation transforms and hover scale
@@ -332,10 +342,17 @@ export function drawNode(
   ctx.lineWidth = strokeWidth;
   ctx.stroke();
 
-  // A theme's glass bead: the hue toward the rim, the shade toward the bottom, a sliver of light on the upper rim
-  if (glass && (glass.rim > 0 || glass.shade > 0 || glass.gloss > 0)) {
+  // A theme's glass bead: the hue toward the rim, the shade toward the bottom, a sliver of light on the upper rim.
+  // In the Performance renderer, zoomed out until it is too small to see (a large graph opens at that size), it is
+  // left out; it fades on the way, so no zoom step shows it go.
+  const [faint, full] = NODE_GLASS.FADE;
+  const shown = screenZoom === undefined ? 1 : Math.min(1, Math.max(0, (2 * radius * screenZoom - faint) / (full - faint)));
+  if (glass && shown >= 0.05 && (glass.rim > 0 || glass.shade > 0 || glass.gloss > 0)) {
+    const alpha = ctx.globalAlpha;
+    ctx.globalAlpha = alpha * shown;
     if (scale === 1) drawBead(ctx, node.x, node.y, radius, glass, getNodeStrokeColor(colorState), pixelScale);
     else paintBead(ctx, node.x, node.y, radius, glass, getNodeStrokeColor(colorState));
+    ctx.globalAlpha = alpha;
   }
 
   // Inner ring for states that carry one (matches the SVG renderer)

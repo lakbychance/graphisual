@@ -4,7 +4,7 @@ import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { cn } from "@/lib/utils";
 import { EdgeConnector } from "../EdgeConnector";
-import { DRAG_THRESHOLD, STROKE_ANIMATION, NODE_STROKE, NODE_STATE_MARK, NODE_RING, NODE_RUN_RING, NODE_GLASS } from "../../../constants/ui";
+import { DRAG_THRESHOLD, STROKE_ANIMATION, NODE_STROKE, NODE_STATE_MARK, NODE_RING, NODE_RUN_RING, NODE_GLASS, glossArc } from "../../../constants/ui";
 import { NODE } from "../../../constants/graph";
 import { useGraphStore } from "../../../store/graphStore";
 import { useShallow } from "zustand/shallow";
@@ -240,6 +240,13 @@ export const Node = memo(function Node(props: NodeProps) {
   // Selected, under a theme's glow: a thinner rim in the glow's colour, the glow round it.
   const halo = isSelected && !!glass && glass.halo > 0;
   const selectedStroke = halo ? [NODE_STROKE.DEFAULT, NODE_GLASS.HALO_PEAK, NODE_GLASS.HALO_RIM] : [NODE_STROKE.DEFAULT, NODE_STROKE.ACTIVE, NODE_STROKE.SELECTED];
+  // A theme's glass bead, as plain gradient layers (a pattern would be redrawn at every zoom step).
+  // It takes the place of the crosshatch, which a glass theme leaves at 0.
+  const bead = !!glass && (glass.rim > 0 || glass.shade > 0 || glass.gloss > 0);
+  // Drawn round its own origin and moved as one: a drag changes one attribute, and the sliver's shape
+  // (which eases when the node grows) does not change at all.
+  const glossAt = bead && glass.gloss > 0 ? glossArc(0, 0, bodyR, glass.gloss) : null;
+  const gloss = glossAt && glossAt.radius > 0 ? glossAt : null;
   const overlayTransition = prefersReducedMotion ? 'none' : `r ${STROKE_ANIMATION.DURATION}s`;
 
   return (
@@ -311,8 +318,22 @@ export const Node = memo(function Node(props: NodeProps) {
         id={node.id.toString()}
       />
       {/* A theme's glass bead: the hue brightening toward the rim, a soft shade toward the bottom, a sliver of light on the upper rim */}
-      {glass && (glass.rim > 0 || glass.shade > 0 || glass.gloss > 0) && (
-        <circle cx={node.x} cy={node.y} r={bodyR} fill={`url(#nodeBead-${visState})`} className="pointer-events-none" style={{ transition: overlayTransition }} />
+      {bead && (
+        <g transform={`translate(${node.x} ${node.y})`} className="pointer-events-none">
+          {glass.rim > 0 && <circle r={bodyR} fill={`url(#nodeGlassRim-${visState})`} className="pointer-events-none" style={{ transition: overlayTransition }} />}
+          {glass.shade > 0 && <circle r={bodyR} fill="url(#nodeGlassShade)" className="pointer-events-none" style={{ transition: overlayTransition }} />}
+          {gloss && (
+            <path
+              d={`M ${gloss.x0} ${gloss.y} A ${gloss.radius} ${gloss.radius} 0 0 1 ${gloss.x1} ${gloss.y}`}
+              fill="none"
+              stroke="url(#nodeGlassGloss)"
+              strokeWidth={gloss.width}
+              strokeLinecap="round"
+              className="pointer-events-none"
+              style={{ transition: prefersReducedMotion ? 'none' : `d ${STROKE_ANIMATION.DURATION}s` }}
+            />
+          )}
+        </g>
       )}
       {/* Inner ring for states that carry one (path, end, cycle) */}
       {stateMark.ring !== 'none' && (
@@ -329,7 +350,7 @@ export const Node = memo(function Node(props: NodeProps) {
         />
       )}
       {/* Crosshatch pattern overlay — plain circle with CSS transition instead of motion.circle. A done node is flat. */}
-      {!isDone && (
+      {!isDone && !bead && (
         <circle
           cx={node.x}
           cy={node.y}

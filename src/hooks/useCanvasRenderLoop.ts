@@ -163,6 +163,7 @@ export function useCanvasRenderLoop({
         isEdgeCreateSource: isEdgeDragSourceNode,
         isEdgeCreateTarget: isEdgeDragTargetNode,
         pixelScale,
+        screenZoom: pixelScale / dpr,
       });
 
       if (isHovered && !isVisualizing && !currentAlgorithm && !edgeDragSource) {

@@ -215,10 +215,12 @@ export function getNodeStrokeColor(state: NodeColorState): string {
 export interface NodeGlass {
   /** The state's hue brightening toward the rim, inside the body (0–1). */
   rim: number;
-  /** A white sliver of light along the upper rim (0–1). */
+  /** A sliver of light along the upper rim (0–1), in its colour. */
   gloss: number;
-  /** A soft shade toward the bottom (0–1). */
+  glossColor: string;
+  /** A soft shade toward the bottom (0–1), in its colour. */
   shade: number;
+  shadeColor: string;
   /** The glow round a selected node: its width (graph px, 0 = the hard ring), opacity at the rim (0–1) and colour. */
   halo: number;
   haloOpacity: number;
@@ -237,7 +239,12 @@ export function nodeGlass(): NodeGlass | null {
   const shade = strength('--node-glass-shade');
   const haloOpacity = strength('--node-halo-opacity');
   const halo = haloOpacity > 0 ? strength('--node-halo', 40) : 0;
-  const glass = rim || gloss || shade || halo ? { rim, gloss, shade, halo, haloOpacity, haloColor: getCSSVar('--node-halo-color') } : null;
+  const glass = rim || gloss || shade || halo ? {
+    rim, gloss, shade, halo, haloOpacity,
+    glossColor: getCSSVar('--node-glass-gloss-color'),
+    shadeColor: getCSSVar('--node-glass-shade-color'),
+    haloColor: getCSSVar('--node-halo-color'),
+  } : null;
   glassRead = { generation, glass };
   return glass;
 }

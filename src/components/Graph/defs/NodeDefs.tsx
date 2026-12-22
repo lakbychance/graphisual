@@ -1,5 +1,5 @@
 import { NODE, NODE_GRADIENT } from "../../../constants/graph";
-import { NODE_GLASS, glossArc } from "../../../constants/ui";
+import { NODE_GLASS } from "../../../constants/ui";
 import { useNodeGlass, type NodeGlass } from "@/theme";
 
 /** Each node state's hue, as its rim has it: the glass bead's body brightens toward the rim in it. */
@@ -15,15 +15,10 @@ const GLASS_HUES = {
 /**
  * A theme's glass nodes (`nodeGlass`): the hue toward the rim (one per state), the shade toward the
  * bottom, the sliver of light and the glow round a selected node, all in each shape's own box, so one
- * gradient serves every node. A node wears its state's bead as one fill (`nodeBead-<state>`: the
- * three layers in a pattern), one shape over its body rather than three. The sliver and the glow's
- * stops are worked out for a node of the usual radius.
+ * gradient serves every node. The glow's stops are worked out for a node of the usual radius.
  */
 function GlassDefs({ glass }: { glass: NodeGlass }) {
   const haloR = NODE.RADIUS + glass.halo;
-  // The sliver in the bead's own box (0–1 across the node).
-  const unit = 1 / (2 * NODE.RADIUS);
-  const arc = glossArc(NODE.RADIUS, NODE.RADIUS, NODE.RADIUS, glass.gloss);
   return (
     <>
       {Object.entries(GLASS_HUES).map(([state, hue]) => (
@@ -33,29 +28,14 @@ function GlassDefs({ glass }: { glass: NodeGlass }) {
         </radialGradient>
       ))}
       <linearGradient id="nodeGlassShade" x1="0" y1="0" x2="0" y2="1">
-        <stop offset={NODE_GLASS.SHADE_FROM} stopColor="#000" stopOpacity={0} />
-        <stop offset="1" stopColor="#000" stopOpacity={glass.shade} />
+        <stop offset={NODE_GLASS.SHADE_FROM} stopColor={glass.shadeColor} stopOpacity={0} />
+        <stop offset="1" stopColor={glass.shadeColor} stopOpacity={glass.shade} />
       </linearGradient>
       <linearGradient id="nodeGlassGloss" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stopColor="#fff" stopOpacity={0} />
-        <stop offset="0.5" stopColor="#fff" stopOpacity={glass.gloss} />
-        <stop offset="1" stopColor="#fff" stopOpacity={0} />
+        <stop offset="0" stopColor={glass.glossColor} stopOpacity={0} />
+        <stop offset="0.5" stopColor={glass.glossColor} stopOpacity={glass.gloss} />
+        <stop offset="1" stopColor={glass.glossColor} stopOpacity={0} />
       </linearGradient>
-      {Object.keys(GLASS_HUES).map((state) => (
-        <pattern key={state} id={`nodeBead-${state}`} width="1" height="1" patternContentUnits="objectBoundingBox">
-          {glass.rim > 0 && <circle cx="0.5" cy="0.5" r="0.5" fill={`url(#nodeGlassRim-${state})`} />}
-          {glass.shade > 0 && <circle cx="0.5" cy="0.5" r="0.5" fill="url(#nodeGlassShade)" />}
-          {glass.gloss > 0 && arc.radius > 0 && (
-            <path
-              d={`M ${arc.x0 * unit} ${arc.y * unit} A ${arc.radius * unit} ${arc.radius * unit} 0 0 1 ${arc.x1 * unit} ${arc.y * unit}`}
-              fill="none"
-              stroke="url(#nodeGlassGloss)"
-              strokeWidth={arc.width * unit}
-              strokeLinecap="round"
-            />
-          )}
-        </pattern>
-      ))}
       {glass.halo > 0 && (
         <radialGradient id="nodeHalo" cx="50%" cy="50%" r="50%">
           {NODE_GLASS.HALO_STOPS.map(([at, share]) => (

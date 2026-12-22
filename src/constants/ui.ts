@@ -84,6 +84,8 @@ export const NODE_GLASS = {
   HALO_RIM: 2,
   HALO_PEAK: 3.5,
   EDGE_HALO: [[1, 0.22], [0.5, 0.45]] as const,
+  /** Across, in screen pixels: a bead this small or smaller shows no gleam and is left out; it fades in up to the second. */
+  FADE: [20, 34] as const,
 } as const;
 
 /** The sliver of light's arc on a bead of radius `r` centred at (cx, cy): its ends, radius and width. */

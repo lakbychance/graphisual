@@ -10,7 +10,7 @@ import { NODE_GLASS } from "../../../constants/ui";
 import { withAlpha } from "./nodeRenderer";
 import { graphFont } from "@/theme/graph-font";
 import { getControlPoint } from "../../../utils/geometry/calc";
-import { DRAFT_DASH, dashOf, traceDraft, type DraftShape, type EdgeBow } from "@/physics/graphMotion";
+import { DRAFT_DASH, dashOf, strandPath, traceDraft, type DraftShape, type EdgeBow } from "@/physics/graphMotion";
 
 interface EdgeRenderOptions {
   colorState: EdgeColorState;
@@ -222,6 +222,17 @@ export function drawEdge(
  * becomes: same colour and width, and the arrowhead ends where the line ends.
  */
 export function drawDraftEdge(ctx: CanvasRenderingContext2D, shape: DraftShape): void {
+  if (shape.strand) {
+    // A strand: the same filled body the SVG draws (DragPreviewEdge), in the edge's colour.
+    const body = strandPath(shape);
+    if (body) {
+      ctx.save();
+      ctx.fillStyle = getCSSVar('--color-edge-default');
+      ctx.fill(new Path2D(body));
+      ctx.restore();
+    }
+    return;
+  }
   const color = getEdgeColor('default');
 
   ctx.save();

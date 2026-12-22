@@ -68,7 +68,17 @@ export function useApplyTheme(): void {
     document.documentElement.setAttribute("data-theme", theme);
     invalidateCSSVarCache();
   }, [theme]);
+
+  // A theme's tokens may answer the device's display settings (tokens.css): read them again when those change.
+  useLayoutEffect(() => {
+    const queries = DISPLAY_SETTINGS.map((query) => window.matchMedia(query));
+    for (const query of queries) query.addEventListener("change", invalidateCSSVarCache);
+    return () => { for (const query of queries) query.removeEventListener("change", invalidateCSSVarCache); };
+  }, []);
 }
+
+/** The device's display settings a theme's tokens may answer. */
+const DISPLAY_SETTINGS = ["(prefers-contrast: more)", "(prefers-reduced-transparency: reduce)"];
 
 /** The theme's glass nodes (`nodeGlass`), or null: follows the theme's colours as they are read again. */
 export function useNodeGlass(): NodeGlass | null {

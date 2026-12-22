@@ -111,6 +111,8 @@ interface Draft {
   cancelling: boolean;
   material: EdgeMaterial;
   strand: Strand | null;
+  /** Drawn on a surface that is otherwise exact: its tip stays under the hand and it makes no sound, as a ruled line there; only its body flows. */
+  exact: boolean;
 }
 
 /** What a strand has besides its tip and its (viscous) middle. */
@@ -189,7 +191,8 @@ const motion: Sim = {
       if (draft.cancelling) tip.to(start.x, start.y);
       else if (draft.snap) tip.to(draft.snap.x, draft.snap.y);
       else tip.to(draft.pointer.x, draft.pointer.y);
-      tip.step(dt);
+      if (draft.exact && !draft.snap && !draft.cancelling) tip.jump(draft.pointer.x, draft.pointer.y);
+      else tip.step(dt);
       if (draft.strand) {
         draft.strand.join.step(dt);
         draft.strand.fill?.step(dt);
@@ -456,16 +459,21 @@ const tipped = (material: EdgeMaterial) => material.model === "pen" || material.
 /** Start drawing a line from `start` (where it leaves its node; `radius` is that node's). */
 export function beginDraft(el: Element | null, start: Point, pointer: Point, radius = 0): void {
   if (!el) return;
-  const live = simulated(el);
+  const reduced = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  // A theme whose drawn edge is a strand draws it in both views: on a surface that is otherwise exact
+  // (the Performance renderer's canvas), the line being drawn still flows as a strand; nothing else moves there.
+  const surface: Element = el;
+  const simulating = simulated(el);
+  const poured = !simulating && !reduced && !!surface.closest("[data-physics]") ? edgeOf(surface) : null;
+  const live = simulating || poured?.model === "strand";
   const material: EdgeMaterial = live
-    ? edgeOf(el)
+    ? (poured ?? edgeOf(el))
     : { model: "pen", spring: EXACT, slack: 0, gravity: 0, intensity: 0 };
   const loose = !live ? EXACT : tipped(material) ? material.spring : UNDER_THE_HAND;
   const tip = new Mass(pointer.x, pointer.y).spring(loose);
   // With reduced motion a strand keeps its shape but not its motion: it is drawn exactly where the hand is,
   // its drop joins a node at once, and it goes at once when let go.
-  const surface: Element = el;
-  const still = !live && !surface.closest("[data-no-physics]") && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? edgeOf(surface) : null;
+  const still = !live && reduced ? edgeOf(surface) : null;
   if (still?.model === "strand") material.swell = still.swell;
   const strand = material.model === "strand" || still?.model === "strand";
   // A strand's middle is viscous: it follows the line a little late and settles with a soft give.
@@ -484,6 +492,7 @@ export function beginDraft(el: Element | null, start: Point, pointer: Point, rad
     cancelling: false,
     material,
     strand: strand ? { rim: radius, join: new Body(0, 0.002).spring({ response: 0.2, damping: 0.7, bounce: 0 }), fill: null, edge: null } : null,
+    exact: poured?.model === "strand",
   };
   draftShape = shapeOf(draft);
   wake(motion);
@@ -502,7 +511,7 @@ export function aimDraft(pointer: Point, snap: Point | null): void {
     draft.tip.spring(snap || tipped(draft.material) ? draft.material.spring : UNDER_THE_HAND);
     if (snap) draft.slack.target = 0;
     if (draft.strand) draft.strand.join.target = snap ? 1 : 0;
-    if (snap) playPressSound(draft.el, "tick", 0.8);
+    if (snap && !draft.exact) playPressSound(draft.el, "tick", 0.8);
   }
   draft.snap = live && snap ? { ...snap } : null;
   wake(motion);
@@ -518,7 +527,7 @@ export function endDraft(connected?: { from: number; to: number }): void {
   const live = current.material.intensity > 0 || current.material.model !== "pen";
   if (connected) {
     const speed = Math.hypot(current.tip.bx.v, current.tip.by.v);
-    if (live) playPressSound(current.el, "latch", Math.max(0.6, Math.min(1.2, 0.6 + speed / 1500)));
+    if (live && !current.exact) playPressSound(current.el, "latch", Math.max(0.6, Math.min(1.2, 0.6 + speed / 1500)));
     const a = positionOf(connected.from);
     const b = positionOf(connected.to);
     const gain = Math.min(1, current.material.intensity);
