@@ -1,5 +1,5 @@
 // (Graphisual fork) The board under the glass, drawn on the GPU in
-// the lane's worker from the graph's data (src/liquid/board-data.ts makes it): the board's colour, its grid,
+// the lane's worker from the graph's data (src/liquid/board-data.ts makes it): the board's colour, its grid (lines, dots, depth),
 // the edges (straight runs of a line; curves come as several), arrowheads, and sprites (each node and each
 // weight's label, painted once by the app's own renderers into an atlas on the page, placed here every frame).
 // One instanced draw, each primitive shaded by its distance in CSS px; drawn for a picture's part of the page
@@ -9,15 +9,25 @@
 type Any = any
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-/** 16 floats a primitive: a (4), b (4: b.z = kind), fill rgba, k (4). Kinds: 0 grid, 2 line, 6 triangle, 7 sprite, 8 box. */
+/**
+ * 16 floats a primitive: a (4), b (4: b.z = kind), fill rgba, k (4). Kinds: 0 grid, 2 line, 6 triangle, 7 sprite (with a fill
+ * of alpha 1, the board under it, the fill its colour: a weight's label with no plate, its box showing the board itself), 8 box.
+ */
 export const PRIM = 16
 export const KIND = { grid: 0, line: 2, triangle: 6, sprite: 7, box: 8 } as const
 export type BoardData = {
   /** The primitives, in CSS px of the viewport, drawn in order. */
   prims: Float32Array
   count: number
-  /** The grid: zoom, the screen position of the graph's origin, line width (graph units), minor and major steps, and colours. */
-  grid: { zoom: number; ox: number; oy: number; width: number; minor: number; major: number; minorColor: number[]; majorColor: number[] }
+  /**
+   * The grid: zoom, the screen position of the graph's origin, line width (graph units), minor and major steps, and colours; the
+   * dots at its crossings (radius in graph units, its three inner rings' parts of it, the minor crossings' and the major ones' colours);
+   * the depth (its colour at the middle of `depthBox`, the board's box in CSS px of the viewport, fading to nothing at its corners).
+   */
+  grid: {
+    zoom: number; ox: number; oy: number; width: number; minor: number; major: number; minorColor: number[]; majorColor: number[]
+    dot: number; rings: number[]; dotMinor: number[]; dotMajor: number[]; depth: number[]; depthBox: number[]
+  }
   /** The sprite atlas (premultiplied by the upload), when it is new. */
   atlas?: ImageBitmap | null
   atlasVersion: number
@@ -27,7 +37,7 @@ export type BoardRenderer = {
 }
 
 const WGSL = `
-struct S { region: vec4<f32>, size: vec2<f32>, scale: f32, pad: f32, grid: vec4<f32>, steps: vec4<f32>, minor: vec4<f32>, major: vec4<f32> };
+struct S { region: vec4<f32>, size: vec2<f32>, scale: f32, pad: f32, grid: vec4<f32>, steps: vec4<f32>, minor: vec4<f32>, major: vec4<f32>, dots: vec4<f32>, dotMinor: vec4<f32>, dotMajor: vec4<f32>, depth: vec4<f32>, depthBox: vec4<f32> };
 @group(0) @binding(0) var<uniform> s: S;
 @group(0) @binding(1) var atlas: texture_2d<f32>;
 @group(0) @binding(2) var samp: sampler;
@@ -46,6 +56,44 @@ struct V { @builtin(position) pos: vec4<f32>, @location(0) p: vec2<f32>, @locati
 }
 fn cover(d: f32) -> f32 { return clamp(0.5 - d * s.scale, 0.0, 1.0); }
 fn gridLine(v: f32, st: f32, halfw: f32) -> f32 { let m = v - st * floor(v / st); let d = min(m, st - m) * s.grid.x; return cover(d - halfw); }
+// a soft dot of radius s.dots.x (graph units) on each crossing st apart, of alpha a: four rings (of 1, s.dots.y, s.dots.z and
+// s.dots.w of the radius), each laid over the last, its alpha building evenly to a in the middle, as the SVG and the canvas draw it
+fn gridDot(w: vec2<f32>, st: f32, a: f32) -> f32 {
+  let d = length(w - st * round(w / st));
+  let parts = vec4<f32>(1.0, s.dots.yzw);
+  var clear = 1.0; var under = 0.0;
+  for (var i = 0; i < 4; i++) {
+    let want = a * f32(i + 1) / 4.0;
+    clear *= 1.0 - (want - under) / (1.0 - under) * cover((d - s.dots.x * parts[i]) * s.grid.x);
+    under = want;
+  }
+  return 1.0 - clear;
+}
+// the depth's alpha at p: an ellipse with the board's proportions through its corners, fading evenly from its middle (as the CSS draws it)
+fn depthAt(p: vec2<f32>) -> f32 {
+  let half = (s.depthBox.zw - s.depthBox.xy) * 0.5;
+  let e = (p - s.depthBox.xy - half) / max(half * 1.41421356, vec2<f32>(1e-3));
+  return s.depth.a * max(0.0, 1.0 - length(e));
+}
+// the grid at p: its lines, the dots at their crossings over them, and the depth under them all (premultiplied; over the board's colour)
+fn boardGrid(p: vec2<f32>) -> vec4<f32> {
+  // minor lines, then major lines over them (each step in graph units)
+  let w = (p - s.grid.yz) / s.grid.x; let hw = s.steps.z * s.grid.x * 0.5;
+  let minorA = max(gridLine(w.x, s.steps.x, hw), gridLine(w.y, s.steps.x, hw));
+  let majorA = max(gridLine(w.x, s.steps.y, hw), gridLine(w.y, s.steps.y, hw));
+  let mn = vec4<f32>(s.minor.rgb * s.minor.a, s.minor.a) * minorA * (1.0 - majorA);
+  let mj = vec4<f32>(s.major.rgb * s.major.a, s.major.a) * majorA;
+  let lines = mj + mn * (1.0 - mj.a);
+  // the dots at the crossings, a major crossing's in its own colour
+  let atMajor = all(abs(w - s.steps.y * round(w / s.steps.y)) < vec2<f32>(s.steps.x * 0.5));
+  let ink = select(s.dotMinor, s.dotMajor, atMajor);
+  let dot = gridDot(w, s.steps.x, ink.a);
+  let dots = vec4<f32>(ink.rgb * dot, dot);
+  // under them all, the depth
+  let da = depthAt(p);
+  let under = lines + vec4<f32>(s.depth.rgb * da, da) * (1.0 - lines.a);
+  return dots + under * (1.0 - dots.a);
+}
 fn cross(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> f32 { return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x); }
 fn segD(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> f32 { let pa = p - a; let ba = b - a; let h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0); return length(pa - ba * h); }
 @fragment fn fs(i: V) -> @location(0) vec4<f32> {
@@ -54,13 +102,7 @@ fn segD(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> f32 { let pa = p - a; let b
   let tex = textureSampleLevel(atlas, samp, uv, 0.0);
   var c = vec4<f32>(0.0);
   if (kind < 0.5) {
-    // the grid: minor lines, then major lines over them (each step in graph units)
-    let w = (i.p - s.grid.yz) / s.grid.x; let hw = s.steps.z * s.grid.x * 0.5;
-    let minorA = max(gridLine(w.x, s.steps.x, hw), gridLine(w.y, s.steps.x, hw));
-    let majorA = max(gridLine(w.x, s.steps.y, hw), gridLine(w.y, s.steps.y, hw));
-    let mn = vec4<f32>(s.minor.rgb * s.minor.a, s.minor.a) * minorA * (1.0 - majorA);
-    let mj = vec4<f32>(s.major.rgb * s.major.a, s.major.a) * majorA;
-    c = mj + mn * (1.0 - mj.a);
+    c = boardGrid(i.p);
   } else if (kind < 2.5) {
     // a line with butt ends: distance across it, cut at its two ends
     let ab = i.a.zw - i.a.xy; let len = max(length(ab), 1e-4); let t = ab / len; let pa = i.p - i.a.xy;
@@ -75,7 +117,10 @@ fn segD(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> f32 { let pa = p - a; let b
     let a = select(cover(d), clamp(0.5 + d * s.scale, 0.0, 1.0), inside);
     c = vec4<f32>(i.f.rgb * i.f.a, i.f.a) * a;
   } else if (kind < 7.5) {
-    c = tex;
+    // a sprite; a weight's label with no plate over the board itself (the board's colour, its grid over it), as around it
+    let g = boardGrid(i.p);
+    let board = (g + vec4<f32>(i.f.rgb, 1.0) * (1.0 - g.a)) * i.f.a;
+    c = tex + board * (1.0 - tex.a);
   } else {
     c = vec4<f32>(i.f.rgb * i.f.a, i.f.a);
   }
@@ -122,7 +167,10 @@ export async function boardRenderer(device: Any): Promise<BoardRenderer> {
       }
       // one uniform buffer per draw this frame (pictures of several places may be drawn in one go)
       const g = data.grid
-      const u = new Float32Array([at.left, at.top, 0, 0, at.w, at.h, at.scale, 0, g.zoom, g.ox, g.oy, 0, g.minor, g.major, g.width, 0, ...g.minorColor, ...g.majorColor])
+      const u = new Float32Array([
+        at.left, at.top, 0, 0, at.w, at.h, at.scale, 0, g.zoom, g.ox, g.oy, 0, g.minor, g.major, g.width, 0, ...g.minorColor, ...g.majorColor,
+        g.dot, ...g.rings, ...g.dotMinor, ...g.dotMajor, ...g.depth, ...g.depthBox,
+      ])
       if (used >= ubufs.length) ubufs.push(device.createBuffer({ size: u.byteLength, usage: 0x40 | 0x08 }))
       const ubuf = ubufs[used]
       used = (used + 1) % 8

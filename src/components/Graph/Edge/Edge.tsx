@@ -7,6 +7,8 @@ import { useGraphStore, selectIsEdgeFocused, selectIsAwaitingEdgePick } from "..
 import { useShallow } from "zustand/shallow";
 import { EDGE } from "../../../constants/graph";
 import { useGraphPlates } from "@/theme/graph-font";
+import { useGridLook } from "@/theme/grid";
+import { aroundLabel, strokePath, type Stroke } from "@/utils/geometry/labelGap";
 import { useNodeGlass } from "@/theme";
 import { NODE_GLASS } from "../../../constants/ui";
 
@@ -32,10 +34,22 @@ const FocusGlow = ({ d, width }: { d: string; width: number }) => {
   );
 };
 
-/** An edge's weight on a plate. `passThrough`: a click on it reaches the edge (while Kruskal's Run it waits for an edge). */
-const WeightLabel = ({ centerX, centerY, weight, passThrough = false }: { centerX: number; centerY: number; weight: number; passThrough?: boolean }) => {
-  // (24 px in the brand face; as wide as the number in a theme's own: see graph-font.ts.)
-  const plate = useGraphPlates()(String(weight));
+const drawn = new WeakMap<GraphEdge, { path: string; x: number; y: number; half: number; d: string }>();
+/** The edge's path stopping short of its label's box, kept while the edge, its path and its label stay the same (every edge is drawn again on each frame of a drag). */
+function pathAround(edge: GraphEdge, path: string, stroke: Stroke, x: number, y: number, half: number): string {
+  const kept = drawn.get(edge);
+  if (kept && kept.path === path && kept.x === x && kept.y === y && kept.half === half) return kept.d;
+  const d = strokePath(aroundLabel(stroke, x, y, half, 10));
+  drawn.set(edge, { path, x, y, half, d });
+  return d;
+}
+
+/**
+ * An edge's weight on a plate. `passThrough`: a click on it reaches the edge (while Kruskal's Run it
+ * waits for an edge). `open`: the plate is left clear, the board's own surface showing (the line stops
+ * short of the label instead: `aroundLabel`).
+ */
+const WeightLabel = ({ centerX, centerY, weight, plate, passThrough = false, open = false }: { centerX: number; centerY: number; weight: number; plate: number; passThrough?: boolean; open?: boolean }) => {
   return (
   <g className={passThrough ? "pointer-events-none" : undefined}>
     <rect
@@ -43,7 +57,7 @@ const WeightLabel = ({ centerX, centerY, weight, passThrough = false }: { center
       y={centerY - 10}
       width={plate}
       height={20}
-      fill="var(--color-paper)"
+      fill={open ? "transparent" : "var(--color-paper)"}
       rx={4}
     />
     <text
@@ -101,6 +115,15 @@ export const Edge = memo(function Edge({
   const undirectedPath = bow
     ? `M${edge.x1},${edge.y1} Q${(edge.x1 + edge.x2) / 2 + 2 * bowX},${(edge.y1 + edge.y2) / 2 + 2 * bowY} ${edge.x2},${edge.y2}`
     : `M${edge.x1},${edge.y1} L${edge.x2},${edge.y2}`;
+
+  // Under a theme's depth the weight has no plate: the drawn line stops at its label's box (the hit area stays whole).
+  const open = useGridLook().depth;
+  const weighted = edge.weight !== undefined && edge.weight !== EDGE.DEFAULT_WEIGHT;
+  // (24 px in the brand face; as wide as the number in a theme's own: see graph-font.ts.)
+  const plateOf = useGraphPlates();
+  const plate = weighted ? plateOf(String(edge.weight)) : 0;
+  const drawnPath = (path: string, stroke: Stroke, x: number, y: number) =>
+    open && weighted ? pathAround(edge, path, stroke, x, y, plate / 2) : path;
 
   // Generate edge key - includes type and marker to force Safari to repaint SVG markers
   const getEdgeKey = (markerId?: string) => {
@@ -173,10 +196,11 @@ export const Edge = memo(function Edge({
     // Q(0.5) = (P0 + 2*P1 + P2) / 4
     const centerX = (edge.x1 + 2 * c1x + x2) / 4;
     const centerY = (edge.y1 + 2 * c1y + y2) / 4;
+    const drawn = drawnPath(directedPath, { x1: edge.x1, y1: edge.y1, cx: c1x, cy: c1y, x2, y2 }, centerX, centerY);
 
     return (
       <g key={getEdgeKey(arrowMarkerId)}>
-        {isFocused && <FocusGlow d={directedPath} width={getStrokeWidth()} />}
+        {isFocused && <FocusGlow d={drawn} width={getStrokeWidth()} />}
         {/* Invisible wider path for easier click/tap targeting */}
         <path
           d={directedPath}
@@ -193,7 +217,7 @@ export const Edge = memo(function Edge({
         />
         <path
           id={`${sourceNodeId}${edge.to}`}
-          d={directedPath}
+          d={drawn}
           style={{
             // Only set stroke via style when not focused (CSS class handles focused state)
             ...(!isFocused && {
@@ -208,8 +232,8 @@ export const Edge = memo(function Edge({
           strokeDasharray={dash}
           markerEnd={`url(#${arrowMarkerId})`}
         />
-        {edge.weight !== undefined && edge.weight !== EDGE.DEFAULT_WEIGHT && (
-          <WeightLabel centerX={centerX} centerY={centerY} weight={edge.weight} passThrough={pickable} />
+        {weighted && (
+          <WeightLabel centerX={centerX} centerY={centerY} weight={edge.weight!} plate={plate} passThrough={pickable} open={open} />
         )}
       </g>
     );
@@ -218,10 +242,18 @@ export const Edge = memo(function Edge({
   // Undirected edge
   const centerX = (edge.x1 + edge.nodeX2) / 2 + bowX;
   const centerY = (edge.y1 + edge.nodeY2) / 2 + bowY;
+  const drawn = drawnPath(
+    undirectedPath,
+    bow
+      ? { x1: edge.x1, y1: edge.y1, cx: (edge.x1 + edge.x2) / 2 + 2 * bowX, cy: (edge.y1 + edge.y2) / 2 + 2 * bowY, x2: edge.x2, y2: edge.y2 }
+      : { x1: edge.x1, y1: edge.y1, x2: edge.x2, y2: edge.y2 },
+    centerX,
+    centerY,
+  );
 
   return (
     <g key={getEdgeKey()}>
-      {isFocused && <FocusGlow d={undirectedPath} width={getStrokeWidth()} />}
+      {isFocused && <FocusGlow d={drawn} width={getStrokeWidth()} />}
       {/* Invisible wider path for easier click/tap targeting */}
       <path
         d={undirectedPath}
@@ -237,7 +269,7 @@ export const Edge = memo(function Edge({
         )}
       />
       <path
-        d={undirectedPath}
+        d={drawn}
         id={`${sourceNodeId}${edge.to}`}
         style={{
           // Only set stroke via style when not focused (CSS class handles focused state)
@@ -251,8 +283,8 @@ export const Edge = memo(function Edge({
           isFocused && "edge-focused"
         )}
       />
-      {edge.weight !== undefined && edge.weight !== EDGE.DEFAULT_WEIGHT && (
-        <WeightLabel centerX={centerX} centerY={centerY} weight={edge.weight} passThrough={pickable} />
+      {weighted && (
+        <WeightLabel centerX={centerX} centerY={centerY} weight={edge.weight!} plate={plate} passThrough={pickable} open={open} />
       )}
     </g>
   );

@@ -15,6 +15,8 @@ import type { GraphLayers } from "./Graph";
 import { selectAskedEdge, selectStepIndex, selectStepRun, useGraphStore } from "@/store/graphStore";
 import { VisualizationState } from "@/constants/visualization";
 import { useGraphPlates } from "@/theme/graph-font";
+import { useGridLook } from "@/theme/grid";
+import { aroundLabel, strokePath } from "@/utils/geometry/labelGap";
 import { runMarksAt, type NodeBadge, type RunMarks } from "@/utils/visualization/runView";
 import {
   MARK_STYLE, VALUE_BADGE, isQuiet, isStepEdge, linePath, markGeometry, markScale, num, orderMarks, type DrawnMark,
@@ -81,6 +83,8 @@ function EdgeMarks({ marks, nodes, edges, zoom }: MarkLayerProps) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const k = markScale(zoom);
   const plateOf = useGraphPlates();
+  // Under a theme's depth a weight has no plate: a mark's line stops short of it (`aroundLabel`).
+  const open = useGridLook().depth;
   const drawn = orderMarks(marks).flatMap(({ mark, chevron }) => {
     const g = markGeometry(mark, byId, edges);
     return g ? [{ mark, chevron, g }] : [];
@@ -89,9 +93,14 @@ function EdgeMarks({ marks, nodes, edges, zoom }: MarkLayerProps) {
     <g className="pointer-events-none" aria-hidden="true">
       {drawn.map(({ mark, chevron, g }) => {
         const style = MARK_STYLE[mark.kind];
-        const d = linePath(g.line);
         const change = mark.kind === "change";
         const ask = mark.kind === "ask";
+        // (A weight without a plate: the mark's line stops short of it, and the edge's own label shows, written once.)
+        const gap = open && !ask && !change && g.weight !== null;
+        const half = gap ? plateOf(String(g.weight)) / 2 : 0;
+        const d = gap ? strokePath(aroundLabel(g.line, g.label.x, g.label.y, half, 10)) : linePath(g.line);
+        // (A chevron in the label's box that the mark's own plate would cover is left out.)
+        const covered = gap && !isQuiet(mark.kind) && Math.abs(g.chevron.x - g.label.x) <= half + 1 && Math.abs(g.chevron.y - g.label.y) <= 11;
         const stroke = `var(${style.stroke})`;
         // The weight's plate: 24 px in the brand face, as wide as the number in a theme's own (graph-font.ts).
         const plate = plateOf(String(ask ? g.cost : g.weight));
@@ -106,13 +115,13 @@ function EdgeMarks({ marks, nodes, edges, zoom }: MarkLayerProps) {
               strokeOpacity={style.opacity ?? 1}
               strokeLinecap={style.dash ? "butt" : "round"}
             />
-            {chevron && (!g.directed || g.against) && (
+            {chevron && (!g.directed || g.against) && !covered && (
               <Chevron x={g.chevron.x} y={g.chevron.y} angle={g.chevron.angle} size={5 * k}
                 color={isStepEdge(mark.kind) ? stroke : "var(--color-edge-traversal)"} />
             )}
             {/* The weight stays readable over the drawn edge; on this step's edge it is part of the change. The edge a
                 question asks about always shows its weight, even the 1 the graph leaves unwritten. */}
-            {(ask || (g.weight !== null && !isQuiet(mark.kind))) && (
+            {(ask || (g.weight !== null && !isQuiet(mark.kind) && !gap)) && (
               <g transform={`translate(${g.label.x} ${g.label.y})`}>
                 <rect x={-plate / 2} y={-10} width={plate} height={20} rx={4} fill={ask ? "var(--color-state-current)" : change ? "var(--color-state-change)" : "var(--color-paper)"} />
                 <text textAnchor="middle" dominantBaseline="central" className="font-semibold text-sm lg:text-xs"

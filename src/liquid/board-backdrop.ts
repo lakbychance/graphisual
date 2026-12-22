@@ -15,6 +15,7 @@
  */
 import type { ElementPainter } from "@/components/liquid-glass/dom-snapshot";
 import { drawGrid } from "@/components/GraphCanvas/renderers/gridRenderer";
+import { gridLook } from "@/theme/grid";
 import { drawEdge } from "@/components/GraphCanvas/renderers/edgeRenderer";
 import { drawNode } from "@/components/GraphCanvas/renderers/nodeRenderer";
 import { drawRunBadges, drawRunEdgeMarks } from "@/components/GraphCanvas/renderers/runRenderer";
@@ -131,7 +132,10 @@ export const paintBoard: ElementPainter = (element, ctx, { origin, region, opaci
   // The grid of the painted part only (the renderer covers the viewport it is given).
   const centre = { x: vb.x + ((x0 + x1) / 2 - left) / zoom, y: vb.y + ((y0 + y1) / 2 - top) / zoom };
   const viewport = { zoom, pan: { x: -centre.x, y: -centre.y }, width: x1 - x0, height: y1 - y0 };
-  drawGrid(ctx, viewport);
+  // (Zooming while the view's zoom is on its way to the one asked for: pictures are taken on each frame of a zoom.)
+  drawGrid(ctx, viewport, Math.abs(zoom / s.viewport.zoom - 1) > 1e-6);
+  // Under a theme's depth a weight has no plate: its line stops short of it.
+  const open = gridLook().depth;
 
   const order = [...stackingOrder];
   const edgeState = (from: number, to: number): EdgeColorState => {
@@ -146,10 +150,10 @@ export const paintBoard: ElementPainter = (element, ctx, { origin, region, opaci
     for (const edge of edges.get(id) ?? []) {
       const bow = bowOf(id, edge.to);
       if (!edgeReaches(edge, bow, area)) continue;
-      drawEdge(ctx, edge, { colorState: edgeState(id, edge.to), isFocused: focused(id, edge.to, edge.type === "undirected"), bow });
+      drawEdge(ctx, edge, { colorState: edgeState(id, edge.to), isFocused: focused(id, edge.to, edge.type === "undirected"), bow, open });
     }
   }
-  if (marks) drawRunEdgeMarks(ctx, marks, nodes, edges, zoom);
+  if (marks) drawRunEdgeMarks(ctx, marks, nodes, edges, zoom, open);
   const byId = new Map(nodes.map((node) => [node.id, node]));
   for (const id of order) {
     const node = byId.get(id);

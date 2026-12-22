@@ -287,7 +287,7 @@ export function Graph({ ref, layers }: { ref?: Ref<GraphHandle>; layers?: GraphL
           <EdgeDefs />
         </defs>
 
-        <GridBackground />
+        <GridBackground zoom={zoom} />
 
         {/* Edges layer - rendered first so all edges are behind all nodes */}
         {orderedNodeIds.map((nodeId) => (

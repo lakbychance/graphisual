@@ -27,12 +27,12 @@ function replaceCSSVariables(str: string, cssValues: Record<string, string>): st
  * Remove grid background elements from the SVG clone
  */
 function removeGridElements(svg: SVGSVGElement): void {
-  // Grid is rendered as two large rects with pattern fills
+  // Grid is rendered as large rects with pattern fills (its lines, its dots)
   // They have x="-10000" y="-10000" width="20000" height="20000"
   const rects = svg.querySelectorAll('rect');
   rects.forEach((rect) => {
     const fill = rect.getAttribute('fill');
-    if (fill === 'url(#gridMinor)' || fill === 'url(#gridMajor)') {
+    if (fill === 'url(#gridMinor)' || fill === 'url(#gridMajor)' || fill === 'url(#gridDots)') {
       rect.remove();
     }
   });

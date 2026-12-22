@@ -10,6 +10,7 @@ import { NODE_GLASS } from "../../../constants/ui";
 import { withAlpha } from "./nodeRenderer";
 import { graphFont } from "@/theme/graph-font";
 import { getControlPoint } from "../../../utils/geometry/calc";
+import { aroundLabelKept, labelBox, traceStroke, type Stroke } from "../../../utils/geometry/labelGap";
 import { DRAFT_DASH, dashOf, strandPath, traceDraft, type DraftShape, type EdgeBow } from "@/physics/graphMotion";
 
 interface EdgeRenderOptions {
@@ -17,6 +18,8 @@ interface EdgeRenderOptions {
   isFocused: boolean;
   /** How far the middle of the line lags while an end is moving, and what is left of the draft it was drawn as (see physics/graphMotion). */
   bow?: EdgeBow | null;
+  /** The weight's label has no plate, the board's own surface showing under it: the line stops short of it instead (`aroundLabel`). */
+  open?: boolean;
 }
 
 /** A theme's glow under a focused edge (`nodeGlass`): the path just traced, stroked wider and fainter first. */
@@ -78,6 +81,15 @@ function getBezierEndAngle(
   return Math.atan2(y2 - cy, x2 - cx);
 }
 
+/** Whether the edge's line stops short of its weight's label (`open`: the label has no plate). */
+const gapped = (edge: GraphEdge, open?: boolean) => !!open && edge.weight !== undefined && edge.weight !== EDGE.DEFAULT_WEIGHT;
+
+/** Traces the stroke, stopping short of the edge's weight's label at (x, y). */
+function traceAroundLabel(ctx: CanvasRenderingContext2D, stroke: Stroke, edge: GraphEdge, x: number, y: number): void {
+  const { halfWidth, halfHeight } = labelBox(String(edge.weight));
+  traceStroke(ctx, aroundLabelKept(edge, stroke, x, y, halfWidth, halfHeight));
+}
+
 /**
  * Draw a weight label on an edge.
  */
@@ -85,7 +97,8 @@ function drawWeightLabel(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  weight: number
+  weight: number,
+  open = false
 ): void {
   const text = weight.toString();
   const padding = 4;
@@ -102,10 +115,12 @@ function drawWeightLabel(
   const bgWidth = textWidth + padding * 2;
   const bgHeight = textHeight + padding * 2;
 
-  ctx.fillStyle = getCSSVar('--color-paper');
-  ctx.beginPath();
-  ctx.roundRect(x - bgWidth / 2, y - bgHeight / 2, bgWidth, bgHeight, 4);
-  ctx.fill();
+  if (!open) {
+    ctx.fillStyle = getCSSVar('--color-paper');
+    ctx.beginPath();
+    ctx.roundRect(x - bgWidth / 2, y - bgHeight / 2, bgWidth, bgHeight, 4);
+    ctx.fill();
+  }
 
   // Text
   ctx.fillStyle = getCSSVar('--color-text');
@@ -142,12 +157,19 @@ function drawDirectedEdge(
   const shortenedX2 = x2 - Math.cos(angle) * arrowWidth;
   const shortenedY2 = y2 - Math.sin(angle) * arrowWidth;
 
+  // Calculate center of bezier: Q(0.5) = (P0 + 2*P1 + P2) / 4
+  const centerX = (edge.x1 + 2 * cx + x2) / 4;
+  const centerY = (edge.y1 + 2 * cy + y2) / 4;
+
   ctx.save();
 
   // Draw curve (shortened to arrow base)
   ctx.beginPath();
-  ctx.moveTo(edge.x1, edge.y1);
-  ctx.quadraticCurveTo(cx, cy, shortenedX2, shortenedY2);
+  if (gapped(edge, options.open)) traceAroundLabel(ctx, { x1: edge.x1, y1: edge.y1, cx, cy, x2: shortenedX2, y2: shortenedY2 }, edge, centerX, centerY);
+  else {
+    ctx.moveTo(edge.x1, edge.y1);
+    ctx.quadraticCurveTo(cx, cy, shortenedX2, shortenedY2);
+  }
   if (isFocused) strokeFocusGlow(ctx, lineWidth);
   ctx.strokeStyle = color;
   ctx.lineWidth = lineWidth;
@@ -162,10 +184,7 @@ function drawDirectedEdge(
 
   // Weight label (at curve center)
   if (edge.weight !== undefined && edge.weight !== EDGE.DEFAULT_WEIGHT) {
-    // Calculate center of bezier: Q(0.5) = (P0 + 2*P1 + P2) / 4
-    const centerX = (edge.x1 + 2 * cx + x2) / 4;
-    const centerY = (edge.y1 + 2 * cy + y2) / 4;
-    drawWeightLabel(ctx, centerX, centerY, edge.weight);
+    drawWeightLabel(ctx, centerX, centerY, edge.weight, options.open);
   }
 }
 
@@ -180,12 +199,27 @@ function drawUndirectedEdge(
   const { colorState, isFocused, bow } = options;
   const color = isFocused ? getCSSVar('--color-accent-form') : getEdgeColor(colorState);
 
+  const centerX = (edge.x1 + edge.nodeX2) / 2 + (bow?.x ?? 0);
+  const centerY = (edge.y1 + edge.nodeY2) / 2 + (bow?.y ?? 0);
+
   ctx.save();
 
   ctx.beginPath();
-  ctx.moveTo(edge.x1, edge.y1);
-  if (bow) ctx.quadraticCurveTo((edge.x1 + edge.x2) / 2 + 2 * bow.x, (edge.y1 + edge.y2) / 2 + 2 * bow.y, edge.x2, edge.y2);
-  else ctx.lineTo(edge.x2, edge.y2);
+  if (gapped(edge, options.open)) {
+    traceAroundLabel(
+      ctx,
+      bow
+        ? { x1: edge.x1, y1: edge.y1, cx: (edge.x1 + edge.x2) / 2 + 2 * bow.x, cy: (edge.y1 + edge.y2) / 2 + 2 * bow.y, x2: edge.x2, y2: edge.y2 }
+        : { x1: edge.x1, y1: edge.y1, x2: edge.x2, y2: edge.y2 },
+      edge,
+      centerX,
+      centerY,
+    );
+  } else {
+    ctx.moveTo(edge.x1, edge.y1);
+    if (bow) ctx.quadraticCurveTo((edge.x1 + edge.x2) / 2 + 2 * bow.x, (edge.y1 + edge.y2) / 2 + 2 * bow.y, edge.x2, edge.y2);
+    else ctx.lineTo(edge.x2, edge.y2);
+  }
   if (isFocused) strokeFocusGlow(ctx, 2.5);
   ctx.strokeStyle = color;
   ctx.lineWidth = 2.5;
@@ -195,9 +229,7 @@ function drawUndirectedEdge(
 
   // Weight label (at midpoint)
   if (edge.weight !== undefined && edge.weight !== EDGE.DEFAULT_WEIGHT) {
-    const centerX = (edge.x1 + edge.nodeX2) / 2 + (bow?.x ?? 0);
-    const centerY = (edge.y1 + edge.nodeY2) / 2 + (bow?.y ?? 0);
-    drawWeightLabel(ctx, centerX, centerY, edge.weight);
+    drawWeightLabel(ctx, centerX, centerY, edge.weight, options.open);
   }
 }
 

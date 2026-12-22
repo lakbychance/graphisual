@@ -22,6 +22,9 @@ import { getCSSVar, getEdgeColor, nodeGlass } from "@/theme";
 import { cssVarGeneration } from "@/theme/css-variables";
 import { graphFont, graphFontFamily } from "@/theme/graph-font";
 import { drawConnectors, drawNode } from "@/components/GraphCanvas/renderers/nodeRenderer";
+import { DOT_RINGS, GRID_MAJOR, GRID_MINOR, dotInks, dotRadius } from "@/components/GraphCanvas/renderers/gridRenderer";
+import { gridLook, type RGBA } from "@/theme/grid";
+import { labelBox } from "@/utils/geometry/labelGap";
 import type { GraphEdge, GraphNode, NodeRunState } from "@/components/Graph/types";
 import type { NodeColorState } from "@/theme";
 import { canvasDrawn, isEdgeHovered, type CanvasFrame } from "@/hooks/useCanvasRenderLoop";
@@ -119,6 +122,14 @@ function rgba(css: string): number[] {
   rgbaCache.set(css, c);
   return c;
 }
+/** A faint colour as straight rgba 0–1, as written (read back from a canvas, a colour this faint loses most of its hue to rounding). */
+const unit = ([r, g, b, a]: RGBA) => [r / 255, g / 255, b / 255, a];
+/** The dots' colours at a zoom, as the SVG and the canvas paint them (`dotInks`), and the depth's. */
+function inks(zoom: number) {
+  const look = gridLook();
+  const [minor, major] = dotInks(zoom, look.dotMinor, look.dotMajor);
+  return { dotMinor: unit(minor), dotMajor: unit(major), depth: unit(look.depthColour) };
+}
 /** The board's colour: the first ancestor of the graph with a background (what the hole cleared). Kept per theme: reading styles here would make the browser work them out mid-drag. */
 let colourOf: { theme: string | null; colour: number[] } | null = null;
 function boardColour(svg: Element): number[] {
@@ -200,15 +211,21 @@ function spriteOf(key: string, make: () => Placed): Placed {
   return sprite;
 }
 
-/** A weight's label as `drawWeightLabel` paints it (edgeRenderer.ts): a pill of the paper's colour and the number. */
-function weightSprite(key: string, text: string, px: number): Placed {
+/**
+ * A weight's label as `drawWeightLabel` paints it (edgeRenderer.ts): a pill of the paper's colour and
+ * the number. With no plate (`open`), the number alone on a sprite as large as the box the other views
+ * leave clear of its edge's line (`labelBox`): placed, the board itself shows under it (`LABEL`), over
+ * the line, as it does around it.
+ */
+function weightSprite(key: string, text: string, px: number, open: boolean): Placed {
   const fontSize = 12;
   const padding = 4;
   probe!.font = graphFont(600, fontSize);
   const bw = probe!.measureText(text).width + padding * 2;
   const bh = fontSize + padding * 2;
-  const w = Math.ceil((bw + 4) * px);
-  const h = Math.ceil((bh + 4) * px);
+  const box = labelBox(text);
+  const w = Math.ceil((open ? 2 * box.halfWidth : bw + 4) * px);
+  const h = Math.ceil((open ? 2 * box.halfHeight : bh + 4) * px);
   return {
     key,
     w,
@@ -219,10 +236,12 @@ function weightSprite(key: string, text: string, px: number): Placed {
       ctx.scale(px, px);
       ctx.translate(w / px / 2, h / px / 2);
       ctx.font = graphFont(600, fontSize);
-      ctx.fillStyle = getCSSVar("--color-paper");
-      ctx.beginPath();
-      ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 4);
-      ctx.fill();
+      if (!open) {
+        ctx.fillStyle = getCSSVar("--color-paper");
+        ctx.beginPath();
+        ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 4);
+        ctx.fill();
+      }
       ctx.fillStyle = getCSSVar("--color-text");
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -367,6 +386,8 @@ export function boardData(): BoardData | null {
 /** Where each sprite of this frame goes (its key, and its box: four numbers each). */
 const placedKeys: string[] = [];
 const placedBoxes: number[] = [];
+/** How many of the sprites placed are weights' labels (they are placed first). */
+let labelCount = 0;
 /**
  * The keys last made, each kept while what it is made of stays the same: a key made afresh on every
  * frame (a dozen values in words) was most of the board's cost on a large graph.
@@ -389,6 +410,7 @@ function build(rect: DOMRect, colour: number[], zoom: number, ox: number, oy: nu
   sprites.length = 0;
   placedKeys.length = 0;
   placedBoxes.length = 0;
+  labelCount = 0;
   const line = (x0: number, y0: number, x1: number, y1: number, half: number, ink: number[]) =>
     put(n++, ox + x0 * zoom, oy + y0 * zoom, ox + x1 * zoom, oy + y1 * zoom, half * zoom, 0, KIND.line, ink);
   const curve = (x0: number, y0: number, cx: number, cy: number, x1: number, y1: number, half: number, ink: number[]) => {
@@ -404,12 +426,15 @@ function build(rect: DOMRect, colour: number[], zoom: number, ox: number, oy: nu
       py = qy;
     }
   };
+  // Under a theme's depth a weight has no plate: the board itself shows in its box, over its edge's line (`LABEL`).
+  const open = gridLook().depth;
+  const LABEL = open ? [colour[0], colour[1], colour[2], 1] : null;
   const px = density * zoom;
   const paper = getCSSVar("--color-paper");
   const text = getCSSVar("--color-text");
   // (The lettering's face is in the keys too: a sprite painted in another face is never placed again. So are the theme's glass nodes, `nodeGlass`.)
   const glass = nodeGlass();
-  const ink = `${getCSSVar("--color-node-stroke")}|${text}|${graphFontFamily()}|${glass ? `${glass.rim},${glass.gloss},${glass.shade},${glass.halo},${glass.haloOpacity},${glass.glossColor},${glass.shadeColor}` : ""}`;
+  const ink = `${getCSSVar("--color-node-stroke")}|${text}|${graphFontFamily()}|${glass ? `${glass.rim},${glass.gloss},${glass.shade},${glass.halo},${glass.haloOpacity},${glass.glossColor},${glass.shadeColor}` : ""}|${open ? "open" : ""}`;
   if (keyed.px !== px || keyed.paper !== paper || keyed.text !== text || keyed.ink !== ink) {
     keyed = { px, paper, text, ink };
     labelKeys.clear();
@@ -418,9 +443,10 @@ function build(rect: DOMRect, colour: number[], zoom: number, ox: number, oy: nu
   const label = (weight: number, x: number, y: number) => {
     let key = labelKeys.get(weight);
     if (key === undefined) labelKeys.set(weight, (key = `w|${weight}|${px}|${paper}|${ink}`));
-    const sp = spriteOf(key, () => weightSprite(key, String(weight), px));
+    const sp = spriteOf(key, () => weightSprite(key, String(weight), px, open));
     placedKeys.push(key);
     placedBoxes.push(ox + x * zoom - (sp.cw * zoom) / 2, oy + y * zoom - (sp.ch * zoom) / 2, ox + x * zoom + (sp.cw * zoom) / 2, oy + y * zoom + (sp.ch * zoom) / 2);
+    labelCount++;
   };
   // (Weight labels go over every edge, in the order the edges come: kept until the edges are drawn.)
   const labels: number[] = [];
@@ -493,12 +519,16 @@ function build(rect: DOMRect, colour: number[], zoom: number, ox: number, oy: nu
   for (let i = 0; i < placedKeys.length; i++) {
     const c = cells.get(placedKeys[i])!;
     const b = i * 4;
-    put(n++, placedBoxes[b], placedBoxes[b + 1], placedBoxes[b + 2], placedBoxes[b + 3], 0, 0, KIND.sprite, null, c.x / aw, c.y / ah, (c.x + c.w) / aw, (c.y + c.h) / ah);
+    put(n++, placedBoxes[b], placedBoxes[b + 1], placedBoxes[b + 2], placedBoxes[b + 3], 0, 0, KIND.sprite, i < labelCount ? LABEL : null, c.x / aw, c.y / ah, (c.x + c.w) / aw, (c.y + c.h) / ah);
   }
   return {
     prims: prims.slice(0, n * PRIM),
     count: n,
-    grid: { zoom, ox, oy, width: 0.5, minor: 24, major: 120, minorColor: rgba(getCSSVar("--color-grid-line")), majorColor: rgba(getCSSVar("--color-grid-line-major")) },
+    grid: {
+      zoom, ox, oy, width: 0.5, minor: GRID_MINOR, major: GRID_MAJOR, minorColor: rgba(getCSSVar("--color-grid-line")), majorColor: rgba(getCSSVar("--color-grid-line-major")),
+      // (As the SVG and the canvas draw them: their dots, and the depth of the board's own surface.)
+      dot: dotRadius(zoom), rings: DOT_RINGS.slice(1), ...inks(zoom), depthBox: [rect.left, rect.top, rect.right, rect.bottom],
+    },
     atlas: fresh,
     atlasVersion,
   };
