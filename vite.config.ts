@@ -14,9 +14,7 @@ import { LIQUID_GPU_KEY } from "./src/liquid/constants";
  * server and on Vercel preview deploys only. `__REWORK_LAB__` and `__LIQUID_LAB__` are build-time
  * constants: a production build (Vercel production, or a plain local `pnpm build`) compiles them to
  * `false`, so the routes and every line of lab code are dropped. Vercel sets `VERCEL_ENV=preview` on
- * preview builds. The Liquid theme (`__LIQUID_THEME__`: its Settings entry and its glass) is on the
- * same builds while the owner tries it; a production build drops it, and a saved "liquid" opens as
- * Tungsten there.
+ * preview builds. (The Liquid theme is in every build: it is no lab.)
  */
 const labs = (command: "build" | "serve") => command === "serve" || process.env.VERCEL_ENV === "preview";
 
@@ -49,7 +47,6 @@ export default defineConfig(({ command }) => ({
   define: {
     __REWORK_LAB__: JSON.stringify(labs(command)),
     __LIQUID_LAB__: JSON.stringify(labs(command)),
-    __LIQUID_THEME__: JSON.stringify(labs(command)),
   },
   plugins: [
     react({
@@ -81,8 +78,8 @@ export default defineConfig(({ command }) => ({
       siteName: SITE_NAME,
       twitterHandle: TWITTER_HANDLE,
     }),
-    // With the Liquid theme: its glass is fetched with the page when Liquid is saved (see the plugin).
-    labs(command) && liquidHeadPlugin({ storeName: STORE_NAME.SETTINGS, theme: THEME.LIQUID, gpuName: LIQUID_GPU_KEY }),
+    // The Liquid theme: its glass is fetched with the page when Liquid is saved (see the plugin).
+    liquidHeadPlugin({ storeName: STORE_NAME.SETTINGS, theme: THEME.LIQUID, gpuName: LIQUID_GPU_KEY }),
     labs(command) && labPages(["rework-lab", "liquid-lab"]),
   ].filter(Boolean),
   resolve: {
