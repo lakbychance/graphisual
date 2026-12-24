@@ -122,7 +122,7 @@ Liquid (`[data-theme="liquid"]`, dark, on the dev server and previews only) is t
 uses them, all from its own folder (`src/liquid/theme.ts`): it can be shown only where its glass can
 draw, its part is its glass (which fills the socket with the Liquid Glass kit's parts and reads the
 `--glass-*` tokens), and it never shows without that glass. Its part also brings its own sound kit,
-`blend` (`src/liquid/sounds.ts`: soft gliding drops for presses and menus, glass ticks for switches,
+`blend` (`src/liquid/sounds.ts`: soft gliding drops for presses and menus, rounder bubbles for switches,
 checkboxes, sliders and tabs), computed once and played from buffers. Production builds leave it out.
 Its iOS look (owner, 2026-12-18): its block sets `--font-sans` to the device's system font and
 `--font-graph` to the same; under `prefers-contrast: more` and `prefers-reduced-transparency:

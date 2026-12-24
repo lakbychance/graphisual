@@ -2,8 +2,8 @@
  * Liquid's own sound: the `blend` kit, named after its sound and added to the controls' sound engine
  * (`addSoundKit`, press-sound.ts); the Liquid block of tokens.css names it. Soft, rounded drops on
  * still water ("plip": a quick pitch glide over a gentle low body) for presses, menus and menu rows;
- * light glass ticks (a fingernail on a small glass: short inharmonic partials) for switches,
- * checkboxes, sliders, tabs and segments.
+ * rounder, smaller bubbles (one tone gliding through the middle of the range, the owner's pick of
+ * 2026-12-24) for switches, checkboxes, sliders, tabs and segments.
  *
  * The kit tells the controls apart by the element touched: a key, the button of a menu (opening
  * or closing it), a tab or segment, a toggle, switch or checkbox (going on or off), a menu row, a
@@ -41,18 +41,12 @@ interface Sound {
 
 const sound = (peak: number, attack: number, ...partials: Partial[]): Sound => ({ partials, attack, peak });
 
-/** A small glass, struck lightly: partials at a wine glass's inharmonic ratios (1, 2.32, 4.25), the higher ones dying faster. */
-const glassNote = (f: number, tau: number, at = 0, a = 1): Partial[] => [
-  { f, a, tau, at },
-  { f: f * 2.32, a: a * 0.3, tau: tau * 0.45, at },
-  { f: f * 4.25, a: a * 0.08, tau: tau * 0.2, at },
-];
-
 /**
  * Drops for presses, menus and menu rows: one round tone whose pitch glides (up for a press, a
- * "plip", and for opening; down for closing), over a soft low body for the heavier ones. Glass
- * ticks for tabs, segments, switches, checkboxes and sliders: a two-note chime rising for on and
- * falling for off.
+ * "plip", and for opening; down for closing), over a soft low body for the heavier ones. Bubbles
+ * for tabs, segments, switches, checkboxes and sliders: a quick rising "blip" for a tab or segment
+ * (a little bright one just after it), a wider glide rising for on and falling for off (over a
+ * soft low body), and the smallest bubble for a slider step.
  */
 const BLEND: Record<Voice, Sound> = {
   press: sound(0.23, 0.002, { f: 480, to: 880, glide: 0.012, a: 1, tau: 0.024 }, { f: 240, a: 0.35, tau: 0.012 }),
@@ -71,10 +65,15 @@ const BLEND: Record<Voice, Sound> = {
     { f: 200, a: 0.3, tau: 0.02, at: 0.03 },
   ),
   choose: sound(0.127, 0.002, { f: 560, to: 980, glide: 0.01, a: 1, tau: 0.026 }, { f: 280, a: 0.3, tau: 0.014 }),
-  select: sound(0.14, 0.0012, ...glassNote(2100, 0.011)),
-  on: sound(0.105, 0.0012, ...glassNote(1660, 0.008), ...glassNote(2220, 0.013, 0.028, 0.9)),
-  off: sound(0.11, 0.0012, ...glassNote(1980, 0.008), ...glassNote(1480, 0.013, 0.028, 0.85)),
-  tick: sound(0.018, 0.0006, ...glassNote(2490, 0.0028)),
+  select: sound(
+    0.13,
+    0.003,
+    { f: 560, to: 1180, glide: 0.016, a: 1, tau: 0.03 },
+    { f: 1500, to: 2100, glide: 0.006, a: 0.18, tau: 0.01, at: 0.03 },
+  ),
+  on: sound(0.125, 0.003, { f: 460, to: 1380, glide: 0.024, a: 1, tau: 0.036 }, { f: 230, a: 0.22, tau: 0.016 }),
+  off: sound(0.125, 0.003, { f: 1380, to: 520, glide: 0.024, a: 1, tau: 0.034 }, { f: 260, a: 0.25, tau: 0.016, at: 0.022 }),
+  tick: sound(0.036, 0.0015, { f: 820, to: 1320, glide: 0.005, a: 1, tau: 0.009 }),
 };
 
 /** The sound's samples: every partial from zero, its tail faded to exactly zero, scaled to its peak. */

@@ -2089,7 +2089,7 @@
   --node-halo-opacity: 0.5;
   --node-halo-color: var(--lq-blue);
   --chip-note-opacity: 1;            /* full white on the blue chip, so it reads */
-  --sound-kit: blend;                /* its own kit (src/liquid/sounds.ts): drops for presses and menus, glass ticks for latches */
+  --sound-kit: blend;                /* its own kit (src/liquid/sounds.ts): drops for presses and menus, rounder bubbles for latches and steps */
 
   /* The glass (the kit's, read on its glass only): graphite, darker than a node and clearly off the
      board (the owner's pick, 2026-12-21). Every glass on the page takes this tint colour: the bars
