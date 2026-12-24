@@ -1,7 +1,8 @@
 import { useLayoutEffect, useSyncExternalStore } from "react";
 import { useSettingsStore } from "../store/settingsStore";
 import { THEME, type ResolvedTheme } from "./constants";
-import { invalidateCSSVarCache } from "./css-variables";
+import { invalidateCSSVarCache, nodeGlass, watchCSSVars, type NodeGlass } from "./css-variables";
+import { supportOf } from "./needs";
 
 const SYSTEM_DARK_QUERY = "(prefers-color-scheme: dark)";
 
@@ -40,8 +41,13 @@ export function useResolvedTheme() {
     () => THEME.LIGHT, // server/no-window fallback (SPA never hits this)
   );
 
+  // A theme with a device check (`needs.ts`) shows the default theme until this visit knows it can
+  // be shown here (or an earlier one did).
+  const support = supportOf(theme);
+  const shown = useSyncExternalStore(support.watch, support.showable, () => false);
+
   const resolvedTheme: ResolvedTheme =
-    theme === THEME.SYSTEM ? systemTheme : (theme as ResolvedTheme);
+    theme === THEME.SYSTEM || !shown ? systemTheme : (theme as ResolvedTheme);
 
   return { theme: resolvedTheme };
 }
@@ -62,4 +68,19 @@ export function useApplyTheme(): void {
     document.documentElement.setAttribute("data-theme", theme);
     invalidateCSSVarCache();
   }, [theme]);
+
+  // A theme's tokens may answer the device's display settings (tokens.css): read them again when those change.
+  useLayoutEffect(() => {
+    const queries = DISPLAY_SETTINGS.map((query) => window.matchMedia(query));
+    for (const query of queries) query.addEventListener("change", invalidateCSSVarCache);
+    return () => { for (const query of queries) query.removeEventListener("change", invalidateCSSVarCache); };
+  }, []);
+}
+
+/** The device's display settings a theme's tokens may answer. */
+const DISPLAY_SETTINGS = ["(prefers-contrast: more)", "(prefers-reduced-transparency: reduce)"];
+
+/** The theme's glass nodes (`nodeGlass`), or null: follows the theme's colours as they are read again. */
+export function useNodeGlass(): NodeGlass | null {
+  return useSyncExternalStore(watchCSSVars, nodeGlass, () => null);
 }

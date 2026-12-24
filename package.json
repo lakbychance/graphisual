@@ -16,8 +16,8 @@
     "generate-icons": "node --experimental-strip-types scripts/generate-icons.ts"
   },
   "dependencies": {
-    "@ui-sdk/core": "0.1.0-beta.1",
-    "@ui-sdk/react": "0.1.0-beta.1",
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
     "@vercel/speed-insights": "^1.3.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",

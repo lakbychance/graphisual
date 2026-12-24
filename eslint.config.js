@@ -24,4 +24,13 @@ export default defineConfig(
       ],
     },
   },
+  {
+    // Vendored Liquid Glass kit (MIT, see its LICENSE): kept as close to upstream as possible,
+    // so two style rules its code doesn't follow are off there only.
+    files: ['src/components/liquid-glass/**/*.{ts,tsx}'],
+    rules: {
+      'prefer-const': 'off',
+      '@typescript-eslint/no-unused-expressions': 'off',
+    },
+  },
 );

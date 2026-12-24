@@ -6,6 +6,8 @@
 import type { GraphEdge, GraphNode } from "../../Graph/types";
 import type { NodeBadge, RunMarks } from "@/utils/visualization/runView";
 import { getCSSVar } from "@/theme";
+import { graphFont, graphPlateWidth } from "@/theme/graph-font";
+import { aroundLabel, traceStroke, type Stroke } from "@/utils/geometry/labelGap";
 import {
   MARK_STYLE, VALUE_BADGE, isQuiet, isStepEdge, markGeometry, markScale, num, orderMarks, type MarkGeometry,
 } from "../../Graph/runMarkShapes";
@@ -13,25 +15,33 @@ import {
 /** Length of a directed edge's arrowhead, which the canvas draws its curve up to (see `edgeRenderer.ts`). */
 const ARROW = 18;
 
-/** A mark's line along the edge as the canvas draws it: a directed curve ends at its arrowhead's base. */
-const strokeLine = (ctx: CanvasRenderingContext2D, { x1, y1, x2, y2, cx, cy }: MarkGeometry["line"]) => {
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  if (cx === undefined || cy === undefined) ctx.lineTo(x2, y2);
-  else {
+/**
+ * A mark's line along the edge as the canvas draws it: a directed curve ends at its arrowhead's base.
+ * `gap`: the box of a weight's label with no plate, which the line stops short of.
+ */
+const strokeLine = (ctx: CanvasRenderingContext2D, { x1, y1, x2, y2, cx, cy }: MarkGeometry["line"], gap?: { x: number; y: number; halfWidth: number }) => {
+  let stroke: Stroke = { x1, y1, x2, y2 };
+  if (cx !== undefined && cy !== undefined) {
     const angle = Math.atan2(y2 - cy, x2 - cx);
-    ctx.quadraticCurveTo(cx, cy, x2 - Math.cos(angle) * ARROW, y2 - Math.sin(angle) * ARROW);
+    stroke = { x1, y1, cx, cy, x2: x2 - Math.cos(angle) * ARROW, y2: y2 - Math.sin(angle) * ARROW };
   }
+  ctx.beginPath();
+  traceStroke(ctx, gap ? aroundLabel(stroke, gap.x, gap.y, gap.halfWidth, 10) : [stroke]);
   ctx.stroke();
 };
 
-/** Parent links, the branch and the edge this step used, with their chevrons and weights. */
+/**
+ * Parent links, the branch and the edge this step used, with their chevrons and weights. `open`: a
+ * weight's label not on this step's edge has no plate, the board's own surface showing under it (its
+ * line stops short of it instead).
+ */
 export function drawRunEdgeMarks(
   ctx: CanvasRenderingContext2D,
   marks: RunMarks,
   nodes: GraphNode[],
   edges: Map<number, GraphEdge[]>,
   zoom: number,
+  open = false,
 ): void {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const k = markScale(zoom);
@@ -42,16 +52,22 @@ export function drawRunEdgeMarks(
   for (const { mark, chevron, g } of drawn) {
     const style = MARK_STYLE[mark.kind];
     const change = mark.kind === "change";
+    const ask = mark.kind === "ask";
+    // (A weight without a plate: the mark's line stops short of it, and the edge's own label shows, written once.)
+    const gap = open && !ask && !change && g.weight !== null
+      ? { ...g.label, halfWidth: graphPlateWidth(String(g.weight), 12) / 2 } : undefined;
     ctx.save();
     ctx.globalAlpha = style.opacity ?? 1;
     ctx.strokeStyle = getCSSVar(style.stroke);
     ctx.lineWidth = style.width;
     ctx.lineCap = style.dash ? "butt" : "round";
     ctx.setLineDash(style.dash ?? []);
-    strokeLine(ctx, g.line);
+    strokeLine(ctx, g.line, gap);
     ctx.restore();
 
-    if (chevron && (!g.directed || g.against)) {
+    // (A chevron in the label's box that the mark's own plate would cover is left out.)
+    const covered = !!gap && !isQuiet(mark.kind) && Math.abs(g.chevron.x - gap.x) <= gap.halfWidth + 1 && Math.abs(g.chevron.y - gap.y) <= 11;
+    if (chevron && (!g.directed || g.against) && !covered) {
       const size = 5 * k;
       ctx.save();
       ctx.translate(g.chevron.x, g.chevron.y);
@@ -70,14 +86,15 @@ export function drawRunEdgeMarks(
 
     // The weight stays readable over the drawn edge; on this step's edge it is part of the change. The edge a
     // question asks about always shows its weight, even the 1 the graph leaves unwritten.
-    const ask = mark.kind === "ask";
-    if (ask || (g.weight !== null && !isQuiet(mark.kind))) {
+    if (ask || (g.weight !== null && !isQuiet(mark.kind) && !gap)) {
       ctx.save();
       ctx.fillStyle = getCSSVar(ask ? "--color-state-current" : change ? "--color-state-change" : "--color-paper");
       ctx.beginPath();
-      ctx.roundRect(g.label.x - 12, g.label.y - 10, 24, 20, 4);
+      // (24 px in the brand face; as wide as the number in a theme's own: see graph-font.ts.)
+      const plate = graphPlateWidth(String(ask ? g.cost : g.weight), 12);
+      ctx.roundRect(g.label.x - plate / 2, g.label.y - 10, plate, 20, 4);
       ctx.fill();
-      ctx.font = `600 12px 'Outfit', system-ui, sans-serif`;
+      ctx.font = graphFont(600, 12);
       ctx.fillStyle = getCSSVar(ask ? "--color-paper" : change ? "--color-state-change-text" : "--color-text");
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";

@@ -29,11 +29,11 @@
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { useShallow } from "zustand/shallow";
-import { toast } from "sonner";
+import { toast } from "@/utils/toast";
 import { Check, Flag, Link, RotateCcw, type LucideIcon } from "lucide-react";
 import {
-  Button, Input, Panel, Popover, PopoverContent, PopoverTitle, SegmentedControl, SegmentedControlItem, Slider, Tabs, TabsList, TabsPanel, TabsTab,
-  Tooltip, TooltipContent, TooltipTrigger,
+  Button, GlassStrip, Input, Panel, Popover, PopoverContent, PopoverTitle, SegmentedControl, SegmentedControlItem, Slider, Tabs, TabsList, TabsPanel, TabsTab,
+  Tooltip, TooltipContent, TooltipTrigger, useGlassOn,
 } from "@/components/ui-sdk";
 import { cn } from "@/lib/utils";
 import { algorithmRegistry } from "../../algorithms";
@@ -378,9 +378,12 @@ function Moments({ moments, index, last, onScrub }: {
 }) {
   const row = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, start: 0, span: 0 });
+  // In glass the slider is the glass kit's, its track the element its canvas lies in: a new track
+  // when the glass comes or goes, measured again.
+  const glass = useGlassOn();
   useLayoutEffect(() => {
     const el = row.current;
-    const track = el?.parentElement?.querySelector(".gs-slider-track");
+    const track = el?.parentElement?.querySelector(".gs-slider-track") ?? el?.parentElement?.querySelector("[data-glass-control] canvas")?.parentElement;
     if (!el || !track) return;
     const measure = () => {
       const box = el.getBoundingClientRect();
@@ -392,7 +395,7 @@ function Moments({ moments, index, last, onScrub }: {
     watch.observe(el);
     watch.observe(track);
     return () => watch.disconnect();
-  }, []);
+  }, [glass]);
   const { width, start, span } = size;
   const shown = width > 0 ? fit(moments, moments.map((m) => start + (m.index / last) * span), width) : [];
   return (
@@ -529,25 +532,32 @@ function Turn({ run, index, runIt, nodes }: { run: Run; index: number; runIt: Ru
       </div>
       {waiting && decision && (
         <div className="nb-pick" role="group" aria-label={picksEdges(run.algorithmId) ? "Pick an edge" : "Pick a node"}>
-          {keys.map(({ choice, name }) => (
-            <button key={choice} type="button" className="nb-pick-key" onClick={() => pickNode(choice)}>
-              {name}
-            </button>
-          ))}
+          {/* In glass the keys share one strip, as the Notebook's other keys do. */}
+          <GlassStrip className="nb-pick-strip">
+            {keys.map(({ choice, name }) => (
+              <button key={choice} type="button" className="nb-pick-key" onClick={() => pickNode(choice)}>
+                {name}
+              </button>
+            ))}
+          </GlassStrip>
         </div>
       )}
       <div className="nb-turn-foot">
         {waiting && asked ? (
           <div className="nb-answer" role="group" aria-label="Your answer">
-            <Button size="sm" onClick={() => answer(true)}>Yes</Button>
-            <Button size="sm" onClick={() => answer(false)}>No</Button>
+            <GlassStrip>
+              <Button size="sm" onClick={() => answer(true)}>Yes</Button>
+              <Button size="sm" onClick={() => answer(false)}>No</Button>
+            </GlassStrip>
           </div>
         ) : <p className="nb-turn-how">{how}</p>}
         <div className="nb-turn-keys">
-          {waiting && asked && <Button variant="ghost" size="sm" onClick={() => answer(null)}>Skip</Button>}
-          <Button variant="ghost" size="sm" onClick={restart}>Start over</Button>
-          {/* Fresh practice graphs are made for the algorithms with choices to pick. */}
-          {!yesNo && <Button variant="ghost" size="sm" onClick={newGraph}>New graph</Button>}
+          <GlassStrip>
+            {waiting && asked && <Button variant="ghost" size="sm" onClick={() => answer(null)}>Skip</Button>}
+            <Button variant="ghost" size="sm" onClick={restart}>Start over</Button>
+            {/* Fresh practice graphs are made for the algorithms with choices to pick. */}
+            {!yesNo && <Button variant="ghost" size="sm" onClick={newGraph}>New graph</Button>}
+          </GlassStrip>
         </div>
       </div>
     </section>
@@ -596,35 +606,37 @@ function ShareStep({ run, index, runIt, side }: { run: Run; index: number; runIt
     }
   };
   return (
-    <Popover open={open} onOpenChange={(next) => !next && setByHand(null)}>
-      <Tooltip>
-        <TooltipTrigger
-          render={<Button ref={setButton} variant="ghost" size="icon-sm" aria-label="Copy link to this step" onClick={share} />}
+    <GlassStrip>
+      <Popover open={open} onOpenChange={(next) => !next && setByHand(null)}>
+        <Tooltip>
+          <TooltipTrigger
+            render={<Button ref={setButton} variant="ghost" size="icon-sm" aria-label="Copy link to this step" onClick={share} />}
+          >
+            <Link aria-hidden="true" />
+          </TooltipTrigger>
+          <TooltipContent side={side}>Copy link to this step</TooltipContent>
+        </Tooltip>
+        <PopoverContent
+          anchor={button}
+          side={side}
+          align="end"
+          sideOffset={8}
+          finalFocus={() => button}
+          initialFocus={() => field.current}
+          className="nb-share w-72"
         >
-          <Link aria-hidden="true" />
-        </TooltipTrigger>
-        <TooltipContent side={side}>Copy link to this step</TooltipContent>
-      </Tooltip>
-      <PopoverContent
-        anchor={button}
-        side={side}
-        align="end"
-        sideOffset={8}
-        finalFocus={() => button}
-        initialFocus={() => field.current}
-        className="nb-share w-72"
-      >
-        <PopoverTitle>Copy this link</PopoverTitle>
-        <Input
-          ref={field}
-          className="nb-share-link"
-          readOnly
-          value={byHand?.url ?? ""}
-          aria-label="Link to this step"
-          onFocus={(e) => e.currentTarget.select()}
-        />
-      </PopoverContent>
-    </Popover>
+          <PopoverTitle>Copy this link</PopoverTitle>
+          <Input
+            ref={field}
+            className="nb-share-link"
+            readOnly
+            value={byHand?.url ?? ""}
+            aria-label="Link to this step"
+            onFocus={(e) => e.currentTarget.select()}
+          />
+        </PopoverContent>
+      </Popover>
+    </GlassStrip>
   );
 }
 

@@ -39,7 +39,7 @@ export function useEdgeDragging({
       // The line runs from the centre of its node, as the edge it becomes will.
       const source = useGraphStore.getState().data.nodes.find((node) => node.id === sourceNodeId);
       const from = source ? { x: source.x, y: source.y } : { x: startX, y: startY };
-      beginDraft(graphRef.current, from, { x: startX, y: startY });
+      beginDraft(graphRef.current, from, { x: startX, y: startY }, source?.r);
 
       const handlePointerMove = (e: PointerEvent) => {
         const { x: endX, y: endY } = screenToSvgCoords(e.clientX, e.clientY);

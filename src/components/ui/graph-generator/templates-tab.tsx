@@ -1,4 +1,4 @@
-import { CardButton } from "@/components/ui-sdk";
+import { CardButton, glassRow } from "@/components/ui-sdk";
 import {
   generatePath,
   generateCycle,
@@ -21,6 +21,8 @@ interface TemplateConfig {
 
 interface TemplatesTabProps {
   onGenerate: (result: GeneratedGraph) => void;
+  /** The tiles' turn in the glass's queue of rows (see `glassRow`). */
+  glassPlace: number;
 }
 
 const templates: TemplateConfig[] = [
@@ -206,9 +208,10 @@ const templates: TemplateConfig[] = [
   },
 ];
 
-export const TemplatesTab = ({ onGenerate }: TemplatesTabProps) => {
+export const TemplatesTab = ({ onGenerate, glassPlace }: TemplatesTabProps) => {
   return (
-    <div className="grid grid-cols-3 gap-3">
+    // The tiles come in together, as one row: each tile's own fade (its press look) would lag the glass's.
+    <div className="grid grid-cols-3 gap-3" {...glassRow(glassPlace)}>
       {templates.map((template) => (
         <CardButton
           key={template.id}

@@ -11,6 +11,7 @@ import { Minus, Plus } from "lucide-react";
 import { useEffect, useRef, type ComponentProps, type PointerEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { playPressSound } from "./press-sound";
+import { useFrost } from "./surface";
 
 export interface StepperProps extends ComponentProps<typeof UINumberInput> {
   label: string;
@@ -100,6 +101,8 @@ function guardRelease(key: HTMLElement, down: globalThis.PointerEvent): () => vo
 export function Stepper({ label, scrubLabel, className, controlClassName, value, onValueChange, ...props }: StepperProps) {
   const hold = useRef<{ since: number; key: HTMLElement } | null>(null);
   const unguard = useRef<(() => void) | null>(null);
+  // In glass the well is the kit's frosted field glass, the step keys plain inside it.
+  const [frost, glass] = useFrost("field");
   // A press still held when the stepper goes away (its menu closed) stops watching too.
   useEffect(() => () => unguard.current?.(), []);
 
@@ -140,7 +143,8 @@ export function Stepper({ label, scrubLabel, className, controlClassName, value,
           </NumberInputScrubAreaCursor>
         </NumberInputScrubArea>
       )}
-      <NumberInputGroup className="gs-stepper-group">
+      <NumberInputGroup className="gs-stepper-group" {...frost}>
+        {glass}
         <NumberInputDecrement className="gs-stepper-button" aria-label={`Decrease ${label}`} onPointerDown={startHold} onPointerUp={endHold} onPointerCancel={endHold} onPointerLeave={endHold}>
           <Minus aria-hidden="true" />
         </NumberInputDecrement>

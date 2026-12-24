@@ -1,10 +1,64 @@
-import { NODE_GRADIENT } from "../../../constants/graph";
+import { NODE, NODE_GRADIENT } from "../../../constants/graph";
+import { NODE_GLASS } from "../../../constants/ui";
+import { useNodeGlass, type NodeGlass } from "@/theme";
+
+/** Each node state's hue, as its rim has it: the glass bead's body brightens toward the rim in it. */
+const GLASS_HUES = {
+  default: "var(--color-node-stroke)",
+  visited: "var(--color-tint-visited)",
+  path: "var(--color-tint-path)",
+  start: "var(--color-tint-start)",
+  end: "var(--color-tint-end)",
+  cycle: "var(--color-tint-cycle)",
+} as const;
+
+/**
+ * A theme's glass nodes (`nodeGlass`): the hue toward the rim (one per state), the shade toward the
+ * bottom, the sliver of light and the glow round a selected node, all in each shape's own box, so one
+ * gradient serves every node. The glow's stops are worked out for a node of the usual radius.
+ */
+function GlassDefs({ glass }: { glass: NodeGlass }) {
+  const haloR = NODE.RADIUS + glass.halo;
+  return (
+    <>
+      {Object.entries(GLASS_HUES).map(([state, hue]) => (
+        <radialGradient key={state} id={`nodeGlassRim-${state}`} cx="50%" cy="50%" r="50%">
+          <stop offset={NODE_GLASS.RIM_FROM} style={{ stopColor: hue, stopOpacity: 0 }} />
+          <stop offset="1" style={{ stopColor: hue, stopOpacity: glass.rim }} />
+        </radialGradient>
+      ))}
+      <linearGradient id="nodeGlassShade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset={NODE_GLASS.SHADE_FROM} stopColor={glass.shadeColor} stopOpacity={0} />
+        <stop offset="1" stopColor={glass.shadeColor} stopOpacity={glass.shade} />
+      </linearGradient>
+      <linearGradient id="nodeGlassGloss" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor={glass.glossColor} stopOpacity={0} />
+        <stop offset="0.5" stopColor={glass.glossColor} stopOpacity={glass.gloss} />
+        <stop offset="1" stopColor={glass.glossColor} stopOpacity={0} />
+      </linearGradient>
+      {glass.halo > 0 && (
+        <radialGradient id="nodeHalo" cx="50%" cy="50%" r="50%">
+          {NODE_GLASS.HALO_STOPS.map(([at, share]) => (
+            <stop
+              key={at}
+              offset={(NODE.RADIUS + at * glass.halo) / haloR}
+              style={{ stopColor: glass.haloColor, stopOpacity: glass.haloOpacity * share }}
+            />
+          ))}
+        </radialGradient>
+      )}
+    </>
+  );
+}
 
 /**
  * Node-related SVG definitions (crosshatch pattern, sphere mask, gradients)
  */
-export const NodeDefs = () => (
+export const NodeDefs = () => {
+  const glass = useNodeGlass();
+  return (
   <>
+    {glass && <GlassDefs glass={glass} />}
     {/* Crosshatch pattern for node shading; a theme sets its strength (0 = plain nodes) */}
     <pattern id="crosshatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
       <line x1="0" y1="0" x2="0" y2="3" stroke="var(--color-text)" strokeWidth="0.8" style={{ opacity: 'var(--node-hatch-opacity)' }} />
@@ -54,4 +108,5 @@ export const NodeDefs = () => (
       <stop offset="100%" style={{ stopColor: 'var(--gradient-end-end)' }} />
     </linearGradient>
   </>
-);
+  );
+};

@@ -3,11 +3,33 @@
  * Directly exports the canvas element to PNG
  */
 
+import { gridLook } from '@/theme/grid';
+import { canvasPainted, paintCanvas } from '@/hooks/useCanvasRenderLoop';
+
 interface ExportCanvasPngOptions {
   /** Filename for the downloaded PNG (default: 'graph.png') */
   filename?: string;
   /** Scale factor for high-DPI export (default: 2) */
   scale?: number;
+}
+
+/**
+ * Under a theme's depth the canvas leaves the board's own surface (its depth) showing through it: a
+ * picture has the paper alone, so its frame is painted again on the paper, as large as the canvas
+ * (`paintCanvas`, flat). Otherwise none: the canvas itself.
+ */
+function flatCopy(canvasElement: HTMLCanvasElement): HTMLCanvasElement | null {
+  const frame = canvasPainted.get(canvasElement);
+  if (!gridLook().depth || !frame) return null;
+  const copy = document.createElement('canvas');
+  copy.width = canvasElement.width;
+  copy.height = canvasElement.height;
+  const ctx = copy.getContext('2d');
+  if (!ctx) return null;
+  const dpr = canvasElement.width / frame.width;
+  ctx.scale(dpr, dpr);
+  paintCanvas(ctx, frame, dpr, true);
+  return copy;
 }
 
 /**
@@ -41,7 +63,7 @@ export async function exportCanvasPng(
 
   // Draw the original canvas content
   // Note: This copies the current rendered state
-  ctx.drawImage(canvasElement, 0, 0, width, height);
+  ctx.drawImage(flatCopy(canvasElement) ?? canvasElement, 0, 0, width, height);
 
   // Convert to PNG blob and download
   await new Promise<void>((resolve, reject) => {

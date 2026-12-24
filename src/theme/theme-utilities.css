@@ -88,10 +88,11 @@
    "derived" section of each theme in tokens.css. Keeping them out of selectors
    is what stops one theme from leaking into another. */
 
-/* === CANVAS — the sheet everything lies on: theme colour plus its material map === */
+/* === CANVAS — the sheet everything lies on: theme colour plus its material map (or a theme's own
+   picture of the board's surface, `--canvas-surface-image`: see `--canvas-depth-pool`) === */
 .canvas-surface {
   background-color: var(--color-paper);
-  background-image: var(--canvas-texture);
-  background-size: var(--canvas-texture-size);
+  background-image: var(--canvas-surface-image, var(--canvas-texture));
+  background-size: var(--canvas-surface-size, var(--canvas-texture-size));
   background-blend-mode: var(--canvas-blend);
 }

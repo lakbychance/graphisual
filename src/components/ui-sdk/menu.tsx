@@ -13,16 +13,58 @@ import {
   MenuShortcut as UIMenuShortcut,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
-import type { ComponentProps } from "react";
+import { use, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { CheckIcon } from "./check-icon";
+import { GlassContext, GlassPlaceContext, type GlassQueue } from "./glass";
+import { PopupScope, useGlassQueue } from "./glass-scope";
 import { POPUP_CLEARANCE } from "./popup-clearance";
 
-export const Menu = UIMenu;
+/** Menu. In glass mode it is made of the kit's glass (`PopupScope`): GlassMenu out of a button on its own, else a card. */
+export function Menu(props: ComponentProps<typeof UIMenu>) {
+  return (
+    <PopupScope kind="menu">
+      <UIMenu {...props} />
+    </PopupScope>
+  );
+}
 export { MenuTrigger, MenuGroup, MenuRadioGroup };
 
-export function MenuContent({ className, sideOffset = 8, ...props }: ComponentProps<typeof UIMenuContent>) {
-  return <UIMenuContent sideOffset={Number(sideOffset) + POPUP_CLEARANCE} className={cn("gs-menu gs-panel", className as string)} {...props} />;
+export function MenuContent({ className, sideOffset = 8, children, ...props }: ComponentProps<typeof UIMenuContent>) {
+  const glass = use(GlassContext);
+  if (!glass) {
+    return (
+      <UIMenuContent sideOffset={Number(sideOffset) + POPUP_CLEARANCE} className={cn("gs-menu gs-panel", className as string)} {...props}>
+        {children}
+      </UIMenuContent>
+    );
+  }
+  return (
+    <glass.Surface kind="menu">
+      {({ props: { sideOffset: over, ...surface }, glass: layer, queue }) => (
+        <UIMenuContent
+          sideOffset={over ?? Number(sideOffset) + POPUP_CLEARANCE}
+          className={cn("gs-menu gs-panel", className as string)}
+          {...surface}
+          {...props}
+        >
+          {layer}
+          <GlassPlaceContext value="surface">
+            <GlassMenuList queue={queue}>{children as ReactNode}</GlassMenuList>
+          </GlassPlaceContext>
+        </UIMenuContent>
+      )}
+    </glass.Surface>
+  );
+}
+
+/** The menu's list in glass (what the kit fades as its glass comes and goes), its items queued as the kit queues them. */
+function GlassMenuList({ queue, children }: { queue?: GlassQueue; children?: ReactNode }) {
+  return (
+    <div data-glass-list="" ref={useGlassQueue(queue)}>
+      {children}
+    </div>
+  );
 }
 
 export function MenuItem({ className, ...props }: ComponentProps<typeof UIMenuItem>) {

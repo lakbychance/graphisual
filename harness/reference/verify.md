@@ -14,7 +14,7 @@ Read on demand: when running or changing a check. Run everything from inside a j
   file, `harness-port` in the worktree's git directory, a free port `new-work.sh` picked; else
   `$PORT`; with neither it stops and asks for one). It discovers landing pages only when it
   starts: restart it after adding one.
-- `smoke.mjs [flows.json] [--changed] [--shard k/n] [--no-skip]`: every flow in `flows.json` (the
+- `smoke.mjs [flows.json] [--changed] [--shard k/n] [--no-skip] [--theme <name>]`: every flow in `flows.json` (the
   full smoke suite) in headless Chrome; fails on console errors or missing elements. It first runs
   `site-check.mjs`: when the built website is identical to main's (and the suite's own files,
   `flows.json`, `smoke.mjs`, `browser.mjs`, `site-check.mjs` and `areas.mjs`, are unchanged too), it prints "built site identical to main: smoke skipped"
@@ -26,6 +26,19 @@ Read on demand: when running or changing a check. Run everything from inside a j
   it finishes, or as `--shard 1/2` then `--shard 2/2`. If it fails only on page-load timeouts,
   re-run just those flows and list them; any other failure is real. A job may add flows for what
   it builds; removing or weakening one needs the owner's yes.
+  `--theme <name>` (a theme's stored value: `light`, `dark`, `blueprint`, `system`, or any theme
+  the app's theme list has) runs every flow with that theme saved, in a Chrome with WebGPU on
+  (`GPU_ARGS` in `browser.mjs`; a theme may need it, `src/theme/needs.ts`). It first opens the app
+  once with the theme saved and waits up to 15 s for the app to show it (`data-theme` on the page,
+  and the theme has colours of its own); if it never does (this browser can't show it, or no theme
+  has that name) the run stops at once and fails, no flow run. Each page then opens as a returning
+  visitor's: seeded with what the app kept in storage on that first visit. Every flow fails whose
+  app page ends in another theme ("theme not applied"). Without `--theme`: Paper, as always, with
+  none of this. A flow may carry `"inTheme": { "<theme>": { …fields } }`: with that `--theme`, the
+  fields given (`path`, `actions`, `expect`, `expectText`) replace the flow's own. Only for a theme
+  whose own layout legitimately puts things elsewhere (its bars' heights move a fit by a pixel, its
+  menus sit closer to their button); each states that theme's exact numbers, as strict as the
+  flow's own, which stay Paper's (and every theme's without an entry).
 - `site-check.mjs`: is the built website byte-for-byte identical to `origin/main`'s? Builds both
   (`vite build` as a Vercel production and a preview deploy) in the OS temp folder, main from
   `git archive` with this worktree's packages, and compares a hash of every built file; a change

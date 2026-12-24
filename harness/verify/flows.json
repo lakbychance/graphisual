@@ -1492,7 +1492,25 @@
       "expectText": [
         "15 / 15",
         "Walk back from F to read the route"
-      ]
+      ],
+      "inTheme": {
+        "liquid": {
+          "actions": [
+            {
+              "wait": 500
+            },
+            {
+              "click": "[aria-label='Notebook'] [data-slot='slider-track']"
+            },
+            {
+              "press": "End"
+            },
+            {
+              "wait": 300
+            }
+          ]
+        }
+      }
     },
     {
       "name": "timeline: tapping the Round 2 mark jumps to Bellman-Ford's round 2 on the generated graph",
@@ -5570,7 +5588,27 @@
       "expect": [
         "svg[aria-label='Graph canvas'][viewBox='-244.25 -398.5 390 844']",
         ".nb-grab[aria-expanded='false']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-244.25 -399 390 844']",
+            ".nb-grab[aria-expanded='false']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-244.25 -399.5 390 844']",
+            ".nb-grab[aria-expanded='false']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-244.25 -398 390 844']",
+            ".nb-grab[aria-expanded='false']"
+          ]
+        }
+      }
     },
     {
       "name": "sheet: opening the sheet zooms the tall graph out to 62% to show whole above it",
@@ -5592,7 +5630,15 @@
       "expect": [
         "svg[aria-label='Graph canvas'][viewBox^='-355.645']",
         ".nb-grab[aria-expanded='true']"
-      ]
+      ],
+      "inTheme": {
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox^='-360.450']",
+            ".nb-grab[aria-expanded='true']"
+          ]
+        }
+      }
     },
     {
       "name": "sheet: closing the sheet gives the room back (the view returns to 100%)",
@@ -5620,7 +5666,27 @@
       "expect": [
         "svg[aria-label='Graph canvas'][viewBox='-244.25 -398.5 390 844']",
         ".nb-grab[aria-expanded='false']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-244.25 -399 390 844']",
+            ".nb-grab[aria-expanded='false']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-244.25 -399.5 390 844']",
+            ".nb-grab[aria-expanded='false']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-244.25 -398 390 844']",
+            ".nb-grab[aria-expanded='false']"
+          ]
+        }
+      }
     },
     {
       "name": "sheet: a phone on its side keeps the full-height side panel, its head with the name, Copy link and the step keys, and no grabber",
@@ -5689,7 +5755,27 @@
       ],
       "expectText": [
         "6 / 15"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            ".nb-dock[data-place='sheet'] .nb-grab[aria-expanded='false']",
+            "svg[aria-label='Graph canvas'][viewBox='-207.5 -443.8333333333333 433.3333333333333 937.7777777777777']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            ".nb-dock[data-place='sheet'] .nb-grab[aria-expanded='false']",
+            "svg[aria-label='Graph canvas'][viewBox='-207.5 -444.38888888888886 433.3333333333333 937.7777777777777']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            ".nb-dock[data-place='sheet'] .nb-grab[aria-expanded='false']",
+            "svg[aria-label='Graph canvas'][viewBox='-207.5 -442.7222222222222 433.3333333333333 937.7777777777777']"
+          ]
+        }
+      }
     },
     {
       "name": "sheet: turning the phone at peek swaps the sheet for the side panel and back, and the graph comes back to the same view (90%) clear above the sheet",
@@ -5729,7 +5815,27 @@
       ],
       "expectText": [
         "6 / 15"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            ".nb-dock[data-place='sheet'] .nb-grab[aria-expanded='false']",
+            "svg[aria-label='Graph canvas'][viewBox='-207.5 -443.8333333333333 433.3333333333333 937.7777777777777']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            ".nb-dock[data-place='sheet'] .nb-grab[aria-expanded='false']",
+            "svg[aria-label='Graph canvas'][viewBox='-207.5 -444.38888888888886 433.3333333333333 937.7777777777777']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            ".nb-dock[data-place='sheet'] .nb-grab[aria-expanded='false']",
+            "svg[aria-label='Graph canvas'][viewBox='-207.5 -442.7222222222222 433.3333333333333 937.7777777777777']"
+          ]
+        }
+      }
     },
     {
       "name": "sheet: bigger screens keep the side panel, with no grabber",
@@ -5773,7 +5879,19 @@
       ],
       "expect": [
         "svg[aria-label='Graph canvas'][viewBox='-354.5454545454545 -658.1818181818181 709.090909090909 1534.5454545454545']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-354.5454545454545 -656.3636363636364 709.090909090909 1534.5454545454545']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-354.5454545454545 -655.4545454545455 709.090909090909 1534.5454545454545']"
+          ]
+        }
+      }
     },
     {
       "name": "generate: on a phone on its side the new 15-node tree fits whole on screen, at 49% (below the upright floor)",
@@ -5800,7 +5918,24 @@
       ],
       "expect": [
         "svg[aria-label='Graph canvas'][viewBox='-861.2244897959184 -405.10204081632656 1722.4489795918369 795.9183673469388']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-861.2244897959184 -406.12244897959187 1722.4489795918369 795.9183673469388']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-879.1666666666667 -414.5833333333333 1758.3333333333335 812.5']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-844 -398 1688 780']"
+          ]
+        }
+      }
     },
     {
       "name": "generate: where the graph already fits, the view stays at 100%, centred",
@@ -5864,7 +5999,24 @@
       ],
       "expect": [
         "svg[aria-label='Graph canvas'][viewBox='-195.65217391304347 -317.9347826086957 391.30434782608694 695.6521739130435']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-197.80219780219778 -320.8791208791209 395.60439560439556 703.2967032967033']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-197.80219780219778 -320.8791208791209 395.60439560439556 703.2967032967033']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-195.65217391304347 -317.3913043478261 391.30434782608694 695.6521739130435']"
+          ]
+        }
+      }
     },
     {
       "name": "generate: turning the phone after Generate fits the new tree again, whole and clear of the toolbar",
@@ -5900,7 +6052,24 @@
       ],
       "expect": [
         "svg[aria-label='Graph canvas'][viewBox='-861.2244897959184 -405.10204081632656 1722.4489795918369 795.9183673469388']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-861.2244897959184 -406.12244897959187 1722.4489795918369 795.9183673469388']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-879.1666666666667 -414.5833333333333 1758.3333333333335 812.5']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-844 -398 1688 780']"
+          ]
+        }
+      }
     },
     {
       "name": "generate: turning the phone back upright fits the new tree as it was",
@@ -5945,7 +6114,19 @@
       ],
       "expect": [
         "svg[aria-label='Graph canvas'][viewBox='-282.6086956521739 -524.6376811594203 565.2173913043479 1223.1884057971015']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-282.6086956521739 -523.1884057971015 565.2173913043479 1223.1884057971015']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-282.6086956521739 -522.463768115942 565.2173913043479 1223.1884057971015']"
+          ]
+        }
+      }
     },
     {
       "name": "generate: once the learner has zoomed, turning the phone keeps their view (80%)",
@@ -5987,7 +6168,19 @@
       ],
       "expect": [
         "svg[aria-label='Graph canvas'][viewBox='-527.5 -134.65909090909093 1055 487.5']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-527.5 -132.8409090909091 1055 487.5']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-527.5 -131.9318181818182 1055 487.5']"
+          ]
+        }
+      }
     },
     {
       "name": "generate: a phone turned during a step run gets the new tree fitted sideways once the run is Done",
@@ -6047,7 +6240,24 @@
       ],
       "expect": [
         "svg[aria-label='Graph canvas'][viewBox='-861.2244897959184 -405.10204081632656 1722.4489795918369 795.9183673469388']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-861.2244897959184 -406.12244897959187 1722.4489795918369 795.9183673469388']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-879.1666666666667 -414.5833333333333 1758.3333333333335 812.5']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-844 -398 1688 780']"
+          ]
+        }
+      }
     },
     {
       "name": "phones: no edge list button, upright or sideways; the graph is edited on the canvas",
@@ -6204,7 +6414,33 @@
         "main svg text:text-is('D')",
         "main svg text:text-is('E')",
         "main svg text:text-is('F')"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "main:not(:has(.tp-dock))",
+            "svg[aria-label='Graph canvas'][viewBox='-363 -361 390 844']",
+            "main svg text:text-is('A')",
+            "main svg text:text-is('B')",
+            "main svg text:text-is('C')",
+            "main svg text:text-is('D')",
+            "main svg text:text-is('E')",
+            "main svg text:text-is('F')"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "main:not(:has(.tp-dock))",
+            "svg[aria-label='Graph canvas'][viewBox='-363 -360.5 390 844']",
+            "main svg text:text-is('A')",
+            "main svg text:text-is('B')",
+            "main svg text:text-is('C')",
+            "main svg text:text-is('D')",
+            "main svg text:text-is('E')",
+            "main svg text:text-is('F')"
+          ]
+        }
+      }
     },
     {
       "name": "tidy: a clumped graph spreads out where it is (B to its tidied spot, -8,-148), the far nodes J and K stay where drawn",
@@ -6774,7 +7010,534 @@
         "[aria-label='Generate a graph'] [role=separator]:above([aria-label='Generator mode'], 8.5):not(:above([aria-label='Generator mode'], 7.5))",
         "[aria-label='Generate a graph'] [aria-label^='Weighted:']:above([aria-label='Generate a graph'] [role=separator], 13.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))",
         "[aria-label='Generate a graph'] div:has(> [aria-label='Generator mode']) ~ [role=tabpanel]:not([hidden])"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "actions": [
+            {
+              "resize": [
+                375,
+                667
+              ]
+            },
+            {
+              "wait": 700
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [role=separator]:above([aria-label='Generator mode'], 8.5):not(:above([aria-label='Generator mode'], 7.5))"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label^='Weighted:']:above([aria-label='Generate a graph'] [role=separator], 15):not(:above([aria-label='Generate a graph'] [role=separator], 13))"
+            },
+            {
+              "tap": [
+                205,
+                249
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                205,
+                243
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [role=separator]:above([aria-label='Generator mode'], 8.5):not(:above([aria-label='Generator mode'], 7.5))"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] button:has-text('Generate graph'):above([aria-label='Generate a graph'] [role=separator], 12.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+            },
+            {
+              "tap": [
+                205,
+                230
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                205,
+                224
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generate a graph'] label:has-text('Weighted')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] button:has-text('Generate graph'):above([aria-label='Generate a graph'] [role=separator], 12.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+            },
+            {
+              "tap": [
+                205,
+                157
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                205,
+                151
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Templates')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label^='Weighted:']:above([aria-label='Generate a graph'] [role=separator], 15):not(:above([aria-label='Generate a graph'] [role=separator], 13))"
+            }
+          ],
+          "expect": [
+            "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')",
+            "[aria-label='Generate a graph'] [role=separator]:above([aria-label='Generator mode'], 8.5):not(:above([aria-label='Generator mode'], 7.5))",
+            "[aria-label='Generate a graph'] [aria-label^='Weighted:']:above([aria-label='Generate a graph'] [role=separator], 15):not(:above([aria-label='Generate a graph'] [role=separator], 13))",
+            "[aria-label='Generate a graph'] div:has(> [aria-label='Generator mode']) ~ [role=tabpanel]:not([hidden])"
+          ]
+        },
+        "dark": {
+          "actions": [
+            {
+              "resize": [
+                375,
+                667
+              ]
+            },
+            {
+              "wait": 700
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [role=separator]:above([aria-label='Generator mode'], 8.5):not(:above([aria-label='Generator mode'], 7.5))"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label^='Weighted:']:above([aria-label='Generate a graph'] [role=separator], 16):not(:above([aria-label='Generate a graph'] [role=separator], 14))"
+            },
+            {
+              "tap": [
+                205,
+                245
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                205,
+                239
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [role=separator]:above([aria-label='Generator mode'], 8.5):not(:above([aria-label='Generator mode'], 7.5))"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] button:has-text('Generate graph'):above([aria-label='Generate a graph'] [role=separator], 12.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+            },
+            {
+              "tap": [
+                205,
+                229
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                205,
+                223
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generate a graph'] label:has-text('Weighted')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] button:has-text('Generate graph'):above([aria-label='Generate a graph'] [role=separator], 12.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+            },
+            {
+              "tap": [
+                205,
+                156
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                205,
+                150
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Templates')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label^='Weighted:']:above([aria-label='Generate a graph'] [role=separator], 16):not(:above([aria-label='Generate a graph'] [role=separator], 14))"
+            }
+          ],
+          "expect": [
+            "[aria-label='Generator mode']:above([aria-label='Generate graph'], 26.5):not(:above([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')",
+            "[aria-label='Generate a graph'] [role=separator]:above([aria-label='Generator mode'], 8.5):not(:above([aria-label='Generator mode'], 7.5))",
+            "[aria-label='Generate a graph'] [aria-label^='Weighted:']:above([aria-label='Generate a graph'] [role=separator], 16):not(:above([aria-label='Generate a graph'] [role=separator], 14))",
+            "[aria-label='Generate a graph'] div:has(> [aria-label='Generator mode']) ~ [role=tabpanel]:not([hidden])"
+          ]
+        },
+        "liquid": {
+          "actions": [
+            {
+              "resize": [
+                375,
+                667
+              ]
+            },
+            {
+              "wait": 700
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 20.5):not(:above([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [role=separator]:above([aria-label='Generator mode'], 8.5):not(:above([aria-label='Generator mode'], 7.5))"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label^='Weighted:']:above([aria-label='Generate a graph'] [role=separator], 13.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+            },
+            {
+              "tap": [
+                205,
+                264
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                205,
+                258
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 20.5):not(:above([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [role=separator]:above([aria-label='Generator mode'], 8.5):not(:above([aria-label='Generator mode'], 7.5))"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] button:has-text('Generate graph'):above([aria-label='Generate a graph'] [role=separator], 12.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+            },
+            {
+              "tap": [
+                205,
+                241
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                205,
+                235
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generate a graph'] label:has-text('Weighted')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 20.5):not(:above([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] button:has-text('Generate graph'):above([aria-label='Generate a graph'] [role=separator], 12.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+            },
+            {
+              "tap": [
+                205,
+                169
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                205,
+                163
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Templates')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 20.5):not(:above([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label^='Weighted:']:above([aria-label='Generate a graph'] [role=separator], 13.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+            }
+          ],
+          "expect": [
+            "[aria-label='Generator mode']:above([aria-label='Generate graph'], 20.5):not(:above([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Templates')",
+            "[aria-label='Generate a graph'] [role=separator]:above([aria-label='Generator mode'], 8.5):not(:above([aria-label='Generator mode'], 7.5))",
+            "[aria-label='Generate a graph'] [aria-label^='Weighted:']:above([aria-label='Generate a graph'] [role=separator], 13.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))",
+            "[aria-label='Generate a graph'] div:has(> [aria-label='Generator mode']) ~ [role=tabpanel]:not([hidden])"
+          ]
+        }
+      }
     },
     {
       "name": "generate menu: on a sideways phone (667×375) the menu opens upward with its tab row at the bottom, 26px above the Generate button on both tabs, while Custom options appear and scroll, and while the templates scroll (the last one, reached by keyboard, makes its graph); nothing spills over the toolbar and a tap just outside closes it",
@@ -6890,7 +7653,116 @@
       "expect": [
         "body:not(:has([aria-label='Generate a graph']))",
         "[aria-label='Undo']:not([aria-disabled='true'])"
-      ]
+      ],
+      "inTheme": {
+        "liquid": {
+          "actions": [
+            {
+              "resize": [
+                667,
+                375
+              ]
+            },
+            {
+              "wait": 700
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 20.5):not(:above([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [role=separator]:above([aria-label='Generator mode'], 8.5):not(:above([aria-label='Generator mode'], 7.5))"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph']:above([aria-label='Generate graph'], 18.5)"
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 20.5):not(:above([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [role=separator]:above([aria-label='Generator mode'], 8.5):not(:above([aria-label='Generator mode'], 7.5))"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] button:has-text('Generate graph'):above([aria-label='Generate a graph'] [role=separator], 12.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+            },
+            {
+              "click": "[aria-label='Generate a graph'] label:has-text('Weighted')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generate a graph'] [aria-label='Increase Maximum weight']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 20.5):not(:above([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] button:has-text('Generate graph'):above([aria-label='Generate a graph'] [role=separator], 12.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph']:above([aria-label='Generate graph'], 18.5)"
+            },
+            {
+              "tap": [
+                360,
+                4
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 20.5):not(:above([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+            },
+            {
+              "press": "Tab",
+              "times": 8
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label^='Weighted:']:focus"
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:above([aria-label='Generate graph'], 20.5):not(:above([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label^='Weighted:']:above([aria-label='Generate a graph'] [role=separator], 13.5):not(:above([aria-label='Generate a graph'] [role=separator], 11.5))"
+            },
+            {
+              "press": "Enter"
+            },
+            {
+              "wait": 600
+            }
+          ]
+        }
+      }
     },
     {
       "name": "generate menu: on a sideways phone with the toolbar on top (844×390) the menu opens downward with its tab row at the top, 26px below the Generate button on both tabs and while Custom options appear and scroll, the divider under the tab row",
@@ -6958,7 +7830,72 @@
         "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')",
         "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))",
         "[aria-label='Generate a graph'] div:has(> [aria-label='Generator mode']) ~ [role=tabpanel]:not([hidden])"
-      ]
+      ],
+      "inTheme": {
+        "liquid": {
+          "actions": [
+            {
+              "wait": 700
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 20.5):not(:below([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))"
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 20.5):not(:below([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))"
+            },
+            {
+              "click": "[aria-label='Generate a graph'] label:has-text('Weighted')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generate a graph'] [aria-label='Increase Maximum weight']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 20.5):not(:below([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] button:has-text('Generate graph')"
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Templates')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 20.5):not(:below([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+            }
+          ],
+          "expect": [
+            "[aria-label='Generator mode']:below([aria-label='Generate graph'], 20.5):not(:below([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Templates')",
+            "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))",
+            "[aria-label='Generate a graph'] div:has(> [aria-label='Generator mode']) ~ [role=tabpanel]:not([hidden])"
+          ]
+        }
+      }
     },
     {
       "name": "generate menu: on desktop the menu opens downward with its tab row at the top, 26px below the Generate button on both tabs and while Custom options appear, the divider under the tab row; each tab ends right under its contents (a tap just inside the bottom edge keeps it open, just outside closes it)",
@@ -7132,7 +8069,504 @@
         "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))",
         "[aria-label='Generate a graph'] [aria-label^='Path:']:below([aria-label='Generate a graph'] [role=separator], 12.5):not(:below([aria-label='Generate a graph'] [role=separator], 11.5))",
         "[aria-label='Generate a graph'] div:has(> [aria-label='Generator mode']) ~ [role=tabpanel]:not([hidden])"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "actions": [
+            {
+              "wait": 700
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label^='Path:']:below([aria-label='Generate a graph'] [role=separator], 12.5):not(:below([aria-label='Generate a graph'] [role=separator], 11.5))"
+            },
+            {
+              "tap": [
+                711,
+                424
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                711,
+                430
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label='Layout']:below([aria-label='Generate a graph'] [role=separator], 32.5):not(:below([aria-label='Generate a graph'] [role=separator], 31.5))"
+            },
+            {
+              "tap": [
+                711,
+                443
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                711,
+                449
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generate a graph'] label:has-text('Weighted')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label='Layout']:below([aria-label='Generate a graph'] [role=separator], 32.5):not(:below([aria-label='Generate a graph'] [role=separator], 31.5))"
+            },
+            {
+              "tap": [
+                711,
+                513
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                711,
+                518
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Templates')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label^='Path:']:below([aria-label='Generate a graph'] [role=separator], 12.5):not(:below([aria-label='Generate a graph'] [role=separator], 11.5))"
+            }
+          ]
+        },
+        "dark": {
+          "actions": [
+            {
+              "wait": 700
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label^='Path:']:below([aria-label='Generate a graph'] [role=separator], 12.5):not(:below([aria-label='Generate a graph'] [role=separator], 11.5))"
+            },
+            {
+              "tap": [
+                711,
+                427
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                711,
+                433
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label='Layout']:below([aria-label='Generate a graph'] [role=separator], 32.5):not(:below([aria-label='Generate a graph'] [role=separator], 31.5))"
+            },
+            {
+              "tap": [
+                711,
+                443
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                711,
+                449
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generate a graph'] label:has-text('Weighted')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label='Layout']:below([aria-label='Generate a graph'] [role=separator], 32.5):not(:below([aria-label='Generate a graph'] [role=separator], 31.5))"
+            },
+            {
+              "tap": [
+                711,
+                513
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                711,
+                518
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Templates')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 26.5):not(:below([aria-label='Generate graph'], 25.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label^='Path:']:below([aria-label='Generate a graph'] [role=separator], 12.5):not(:below([aria-label='Generate a graph'] [role=separator], 11.5))"
+            }
+          ]
+        },
+        "liquid": {
+          "actions": [
+            {
+              "wait": 700
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 20.5):not(:below([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label^='Path:']:below([aria-label='Generate a graph'] [role=separator], 12.5):not(:below([aria-label='Generate a graph'] [role=separator], 11.5))"
+            },
+            {
+              "tap": [
+                711,
+                411
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                711,
+                417
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 20.5):not(:below([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label='Layout']:below([aria-label='Generate a graph'] [role=separator], 34.9):not(:below([aria-label='Generate a graph'] [role=separator], 33.9))"
+            },
+            {
+              "tap": [
+                711,
+                434
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                711,
+                440
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generate a graph'] label:has-text('Weighted')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 20.5):not(:below([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Custom')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label='Layout']:below([aria-label='Generate a graph'] [role=separator], 34.9):not(:below([aria-label='Generate a graph'] [role=separator], 33.9))"
+            },
+            {
+              "tap": [
+                711,
+                503
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                711,
+                508
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Generate graph'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Generate graph']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Custom')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "[aria-label='Generator mode'] button:has-text('Templates')"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Generator mode']:below([aria-label='Generate graph'], 20.5):not(:below([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Templates')"
+            },
+            {
+              "waitFor": "[aria-label='Generate a graph'] [aria-label^='Path:']:below([aria-label='Generate a graph'] [role=separator], 12.5):not(:below([aria-label='Generate a graph'] [role=separator], 11.5))"
+            }
+          ],
+          "expect": [
+            "[aria-label='Generator mode']:below([aria-label='Generate graph'], 20.5):not(:below([aria-label='Generate graph'], 19.5)) > [role=tab][aria-selected='true']:has-text('Templates')",
+            "[aria-label='Generate a graph'] [role=separator]:below([aria-label='Generator mode'], 8.5):not(:below([aria-label='Generator mode'], 7.5))",
+            "[aria-label='Generate a graph'] [aria-label^='Path:']:below([aria-label='Generate a graph'] [role=separator], 12.5):not(:below([aria-label='Generate a graph'] [role=separator], 11.5))",
+            "[aria-label='Generate a graph'] div:has(> [aria-label='Generator mode']) ~ [role=tabpanel]:not([hidden])"
+          ]
+        }
+      }
     },
     {
       "name": "hint: on a phone on its side, a new tree then BFS picked: the tree fits below \"Select a node\", at 38%",
@@ -7172,7 +8606,27 @@
       "expect": [
         "[data-algorithm-hint]",
         "svg[aria-label='Graph canvas'][viewBox='-1110.5263157894738 -596.0526315789473 2221.0526315789475 1026.3157894736842']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-1140.5405405405406 -610.8108108108108 2281.0810810810813 1054.0540540540542']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-1140.5405405405406 -609.4594594594595 2281.0810810810813 1054.0540540540542']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-1110.5263157894738 -597.3684210526316 2221.0526315789475 1026.3157894736842']"
+          ]
+        }
+      }
     },
     {
       "name": "hint: on a phone on its side with BFS picked, a new grid fits below \"Select a node\", at 38%",
@@ -7200,7 +8654,27 @@
       "expect": [
         "[data-algorithm-hint]",
         "svg[aria-label='Graph canvas'][viewBox='-1110.5263157894738 -596.0526315789473 2221.0526315789475 1026.3157894736842']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-1140.5405405405406 -610.8108108108108 2281.0810810810813 1054.0540540540542']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-1140.5405405405406 -609.4594594594595 2281.0810810810813 1054.0540540540542']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-1110.5263157894738 -597.3684210526316 2221.0526315789475 1026.3157894736842']"
+          ]
+        }
+      }
     },
     {
       "name": "hint: on a 667×375 phone on its side, a new DAG then BFS picked: the DAG fits below \"Select a node\", at 38%",
@@ -7246,7 +8720,21 @@
       "expect": [
         "[data-algorithm-hint]",
         "svg[aria-label='Graph canvas'][viewBox='-877.6315789473684 -409.2105263157895 1755.2631578947369 986.8421052631579']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-877.6315789473684 -406.57894736842104 1755.2631578947369 986.8421052631579']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-901.3513513513514 -416.21621621621625 1802.7027027027027 1013.5135135135135']"
+          ]
+        }
+      }
     },
     {
       "name": "hint: on an upright phone picking BFS after a new tree keeps the tree's view (69%)",
@@ -7286,7 +8774,21 @@
       "expect": [
         "[data-algorithm-hint]",
         "svg[aria-label='Graph canvas'][viewBox='-282.6086956521739 -524.6376811594203 565.2173913043479 1223.1884057971015']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-282.6086956521739 -523.1884057971015 565.2173913043479 1223.1884057971015']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-282.6086956521739 -522.463768115942 565.2173913043479 1223.1884057971015']"
+          ]
+        }
+      }
     },
     {
       "name": "link: a big tidied graph (1260 wide) opening into its run on an upright phone stays whole after Done, at 28%",
@@ -7334,7 +8836,21 @@
       "expect": [
         "[data-algorithm-hint]",
         "svg[aria-label='Graph canvas'][viewBox='-877.6315789473684 -419.2105263157895 1755.2631578947369 986.8421052631579']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-877.6315789473684 -416.57894736842104 1755.2631578947369 986.8421052631579']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-901.3513513513514 -426.21621621621625 1802.7027027027027 1013.5135135135135']"
+          ]
+        }
+      }
     },
     {
       "name": "hint: a link to Dijkstra's own graph opened on a phone on its side (844×390) fits it below \"Select a node\", at 38%",
@@ -7350,7 +8866,27 @@
       "expect": [
         "[data-algorithm-hint]",
         "svg[aria-label='Graph canvas'][viewBox='-1110.5263157894738 -606.0526315789473 2221.0526315789475 1026.3157894736842']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-1140.5405405405406 -620.8108108108108 2281.0810810810813 1054.0540540540542']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-1140.5405405405406 -619.4594594594595 2281.0810810810813 1054.0540540540542']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-1110.5263157894738 -607.3684210526316 2221.0526315789475 1026.3157894736842']"
+          ]
+        }
+      }
     },
     {
       "name": "hint: a link to Dijkstra's own graph opens upright at 100%, and turned on its side fits below \"Select a node\", at 38%",
@@ -7375,7 +8911,27 @@
       "expect": [
         "[data-algorithm-hint]",
         "svg[aria-label='Graph canvas'][viewBox='-1110.5263157894738 -606.0526315789473 2221.0526315789475 1026.3157894736842']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-1140.5405405405406 -620.8108108108108 2281.0810810810813 1054.0540540540542']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-1140.5405405405406 -619.4594594594595 2281.0810810810813 1054.0540540540542']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-1110.5263157894738 -607.3684210526316 2221.0526315789475 1026.3157894736842']"
+          ]
+        }
+      }
     },
     {
       "name": "hint: a BFS graph link opens upright at 100%, and turned on its side fits below \"Select a node\", at 87%",
@@ -7400,7 +8956,27 @@
       "expect": [
         "[data-algorithm-hint]",
         "svg[aria-label='Graph canvas'][viewBox='-485.0574712643678 -260.3448275862069 970.1149425287356 448.2758620689655']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-490.69767441860466 -262.7906976744186 981.3953488372093 453.48837209302326']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-490.69767441860466 -262.2093023255814 981.3953488372093 453.48837209302326']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            "[data-algorithm-hint]",
+            "svg[aria-label='Graph canvas'][viewBox='-485.0574712643678 -260.91954022988506 970.1149425287356 448.2758620689655']"
+          ]
+        }
+      }
     },
     {
       "name": "hint: an upright phone's address bar coming and going keeps a link's graph at 100%",
@@ -7456,7 +9032,21 @@
       "expect": [
         "[aria-label='Select algorithm']",
         "svg[aria-label='Graph canvas'][viewBox='-696.4285714285713 -1142.857142857143 1392.8571428571427 2714.285714285714']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "[aria-label='Select algorithm']",
+            "svg[aria-label='Graph canvas'][viewBox='-696.4285714285713 -1139.2857142857142 1392.8571428571427 2714.285714285714']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "[aria-label='Select algorithm']",
+            "svg[aria-label='Graph canvas'][viewBox='-696.4285714285713 -1137.5 1392.8571428571427 2714.285714285714']"
+          ]
+        }
+      }
     },
     {
       "name": "landing: topological-sort",
@@ -7831,7 +9421,24 @@
       "expectText": [
         "2 / 15",
         "Start at A with g 0, so f = 0 + 6 = 6"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-526.25 -454.5 1440 900'], svg[aria-label='Graph canvas'][viewBox='-373.65 -801.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-398.60169491525426 -278.5508474576271 1430.5084745762713 661.0169491525425']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-526.25 -454.5 1440 900'], svg[aria-label='Graph canvas'][viewBox='-373.65 -802.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-405.34482758620686 -282.5689655172414 1455.1724137931035 672.4137931034484']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-526.25 -454.5 1440 900'], svg[aria-label='Graph canvas'][viewBox='-373.65 -799.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-392.08333333333337 -275.5 1406.6666666666667 650']"
+          ]
+        }
+      }
     },
     {
       "name": "app run: topological-sort on its landing page's graph runs as the page does",
@@ -8008,7 +9615,24 @@
         "15 / 15",
         "Walk back from G to read the route, total distance 10",
         "A → E → F → G; A* settled 5 nodes, Dijkstra would settle 7"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-526.25 -454.5 1440 900'], svg[aria-label='Graph canvas'][viewBox='-373.65 -801.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-398.60169491525426 -278.5508474576271 1430.5084745762713 661.0169491525425']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-526.25 -454.5 1440 900'], svg[aria-label='Graph canvas'][viewBox='-373.65 -802.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-405.34482758620686 -282.5689655172414 1455.1724137931035 672.4137931034484']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-526.25 -454.5 1440 900'], svg[aria-label='Graph canvas'][viewBox='-373.65 -799.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-392.08333333333337 -275.5 1406.6666666666667 650']"
+          ]
+        }
+      }
     },
     {
       "name": "landing: Dijkstra's Open the visualizer opens whole with the page's run started from A to F",
@@ -8032,7 +9656,24 @@
       "expectText": [
         "1 / 15",
         "Start at A with distance 0"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-524.5 -454.5 1440 900'], svg[aria-label='Graph canvas'][viewBox='-370.5 -801.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-370.99206349206355 -260.57936507936506 1339.6825396825398 619.047619047619']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-524.5 -454.5 1440 900'], svg[aria-label='Graph canvas'][viewBox='-370.5 -802.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-370.99206349206355 -259.7857142857143 1339.6825396825398 619.047619047619']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-524.5 -454.5 1440 900'], svg[aria-label='Graph canvas'][viewBox='-370.5 -799.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-370.99206349206355 -262.1666666666667 1339.6825396825398 619.047619047619']"
+          ]
+        }
+      }
     },
     {
       "name": "landing: Dijkstra's Open the visualizer run ends on the page's route, still whole",
@@ -8063,7 +9704,24 @@
         "15 / 15",
         "Walk back from F to read the route, total distance 11",
         "A → C → B → D → F"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-524.5 -454.5 1440 900'], svg[aria-label='Graph canvas'][viewBox='-370.5 -801.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-370.99206349206355 -260.57936507936506 1339.6825396825398 619.047619047619']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-524.5 -454.5 1440 900'], svg[aria-label='Graph canvas'][viewBox='-370.5 -802.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-370.99206349206355 -259.7857142857143 1339.6825396825398 619.047619047619']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-524.5 -454.5 1440 900'], svg[aria-label='Graph canvas'][viewBox='-370.5 -799.5 780 1688'], svg[aria-label='Graph canvas'][viewBox='-370.99206349206355 -262.1666666666667 1339.6825396825398 619.047619047619']"
+          ]
+        }
+      }
     },
     {
       "name": "landing: after Done, A*'s graph opened on an upright phone stays whole, at 52%",
@@ -8087,7 +9745,19 @@
       ],
       "expect": [
         "svg[aria-label='Graph canvas'][viewBox='-375 -696.1538461538462 750 1623.076923076923']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-375 -694.2307692307693 750 1623.076923076923']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-375 -693.2692307692308 750 1623.076923076923']"
+          ]
+        }
+      }
     },
     {
       "name": "landing: Bellman-Ford's Open the visualizer opens whole on a phone with the run started",
@@ -8109,7 +9779,24 @@
       "expectText": [
         "1 / 12",
         "Start at A with distance 0"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-370.5 -801.5 780 1688']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-370.5 -802.5 780 1688']"
+          ]
+        },
+        "liquid": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-370.5 -799.5 780 1688']"
+          ]
+        }
+      }
     },
     {
       "name": "landing: bfs-pathfinding's Open the visualizer opens whole on a phone with the run started",
@@ -8131,7 +9818,19 @@
       "expectText": [
         "1 / 13",
         "Start at A: it joins the queue"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-375 -694.2307692307693 750 1623.076923076923']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-375 -693.2692307692308 750 1623.076923076923']"
+          ]
+        }
+      }
     },
     {
       "name": "landing: dfs-pathfinding's Open the visualizer opens whole on a phone with the run started",
@@ -8153,7 +9852,19 @@
       "expectText": [
         "1 / 16",
         "Start at A: it goes on the stack"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-375 -694.2307692307693 750 1623.076923076923']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-375 -693.2692307692308 750 1623.076923076923']"
+          ]
+        }
+      }
     },
     {
       "name": "landing: bfs's Open the visualizer opens its graph whole on an upright phone, at 52%, waiting for a tap",
@@ -8174,7 +9885,19 @@
       ],
       "expectText": [
         "Select a node"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-375 -694.2307692307693 750 1623.076923076923']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-375 -693.2692307692308 750 1623.076923076923']"
+          ]
+        }
+      }
     },
     {
       "name": "landing: dfs's Open the visualizer opens its graph whole on an upright phone, at 52%, waiting for a tap",
@@ -8195,7 +9918,19 @@
       ],
       "expectText": [
         "Select a node"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-375 -694.2307692307693 750 1623.076923076923']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-375 -693.2692307692308 750 1623.076923076923']"
+          ]
+        }
+      }
     },
     {
       "name": "landing: prims's Open the visualizer opens its graph whole on an upright phone, at 52%, waiting for a tap",
@@ -8216,7 +9951,19 @@
       ],
       "expectText": [
         "Select a node"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-375 -694.2307692307693 750 1623.076923076923']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-375 -693.2692307692308 750 1623.076923076923']"
+          ]
+        }
+      }
     },
     {
       "name": "landing: cycle-detection's Open the visualizer opens its graph whole on an upright phone, at 52%, waiting for a tap",
@@ -8237,7 +9984,19 @@
       ],
       "expectText": [
         "Select a node"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-375 -694.2307692307693 750 1623.076923076923']"
+          ]
+        },
+        "dark": {
+          "expect": [
+            "svg[aria-label='Graph canvas'][viewBox='-375 -693.2692307692308 750 1623.076923076923']"
+          ]
+        }
+      }
     },
     {
       "name": "algorithm menu: three tabs in order, Traversal holds exactly BFS, DFS, Cycle Detection, Topological Sort",
@@ -8449,7 +10208,69 @@
         "[aria-label='Algorithm category']:above([aria-label='Select algorithm'], 30.5):not(:above([aria-label='Select algorithm'], 29.5)) > [role=tab][aria-selected='true']:has-text('Traversal')",
         "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(4):last-child:above([aria-label='Algorithm category'], 12.5)",
         "[aria-label='Algorithm category'] ~ div > [role=tabpanel]:not([hidden])"
-      ]
+      ],
+      "inTheme": {
+        "liquid": {
+          "actions": [
+            {
+              "wait": 700
+            },
+            {
+              "click": "[aria-label='Select algorithm']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:above([aria-label='Select algorithm'], 24.5):not(:above([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Traversal')"
+            },
+            {
+              "waitFor": "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(4):last-child:above([aria-label='Algorithm category'], 12.5)"
+            },
+            {
+              "click": "role=tab[name=\"Pathfinding\"]"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:above([aria-label='Select algorithm'], 24.5):not(:above([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Pathfinding')"
+            },
+            {
+              "waitFor": "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(5):last-child:above([aria-label='Algorithm category'], 12.5)"
+            },
+            {
+              "click": "role=tab[name=\"Spanning tree\"]"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:above([aria-label='Select algorithm'], 24.5):not(:above([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Spanning tree')"
+            },
+            {
+              "waitFor": "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(2):last-child:above([aria-label='Algorithm category'], 12.5)"
+            },
+            {
+              "click": "role=tab[name=\"Traversal\"]"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:above([aria-label='Select algorithm'], 24.5):not(:above([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Traversal')"
+            },
+            {
+              "waitFor": "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(4):last-child:above([aria-label='Algorithm category'], 12.5)"
+            }
+          ],
+          "expect": [
+            "[aria-label='Algorithm category']:above([aria-label='Select algorithm'], 24.5):not(:above([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Traversal')",
+            "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(4):last-child:above([aria-label='Algorithm category'], 12.5)",
+            "[aria-label='Algorithm category'] ~ div > [role=tabpanel]:not([hidden])"
+          ]
+        }
+      }
     },
     {
       "name": "algorithm menu: on a sideways phone (667×375) the menu opens upward with its tab row at the bottom, 30px above the menu button on every tab and while Pathfinding scrolls (Bellman-Ford scrolls down onto the tab row); each tab's last cards sit right on the tab row",
@@ -8519,7 +10340,74 @@
       "expect": [
         "[aria-label='Algorithm category']:above([aria-label='Select algorithm'], 30.5):not(:above([aria-label='Select algorithm'], 29.5)) > [role=tab][aria-selected='true']:has-text('Traversal')",
         "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(4):last-child:above([aria-label='Algorithm category'], 12.5)"
-      ]
+      ],
+      "inTheme": {
+        "liquid": {
+          "actions": [
+            {
+              "resize": [
+                667,
+                375
+              ]
+            },
+            {
+              "wait": 700
+            },
+            {
+              "click": "[aria-label='Select algorithm']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:above([aria-label='Select algorithm'], 24.5):not(:above([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Pathfinding')"
+            },
+            {
+              "press": "Tab"
+            },
+            {
+              "press": "End"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:above([aria-label='Select algorithm'], 24.5):not(:above([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Pathfinding')"
+            },
+            {
+              "waitFor": "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(5):last-child:above([aria-label='Algorithm category'], 12.5)"
+            },
+            {
+              "click": "role=tab[name=\"Spanning tree\"]"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:above([aria-label='Select algorithm'], 24.5):not(:above([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Spanning tree')"
+            },
+            {
+              "waitFor": "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(2):last-child:above([aria-label='Algorithm category'], 12.5)"
+            },
+            {
+              "click": "role=tab[name=\"Traversal\"]"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:above([aria-label='Select algorithm'], 24.5):not(:above([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Traversal')"
+            },
+            {
+              "waitFor": "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(4):last-child:above([aria-label='Algorithm category'], 12.5)"
+            }
+          ],
+          "expect": [
+            "[aria-label='Algorithm category']:above([aria-label='Select algorithm'], 24.5):not(:above([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Traversal')",
+            "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(4):last-child:above([aria-label='Algorithm category'], 12.5)"
+          ]
+        }
+      }
     },
     {
       "name": "algorithm menu: on a sideways phone with the toolbar on top (844×390) the menu opens downward with its tab row at the top, 30px below the menu button on every tab and while Pathfinding scrolls",
@@ -8583,7 +10471,68 @@
       "expect": [
         "[aria-label='Algorithm category']:below([aria-label='Select algorithm'], 30.5):not(:below([aria-label='Select algorithm'], 29.5)) > [role=tab][aria-selected='true']:has-text('Pathfinding')",
         "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(5):last-child"
-      ]
+      ],
+      "inTheme": {
+        "liquid": {
+          "actions": [
+            {
+              "wait": 700
+            },
+            {
+              "click": "[aria-label='Select algorithm']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:below([aria-label='Select algorithm'], 24.5):not(:below([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Pathfinding')"
+            },
+            {
+              "press": "Tab"
+            },
+            {
+              "press": "End"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:below([aria-label='Select algorithm'], 24.5):not(:below([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Pathfinding')"
+            },
+            {
+              "click": "role=tab[name=\"Spanning tree\"]"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:below([aria-label='Select algorithm'], 24.5):not(:below([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Spanning tree')"
+            },
+            {
+              "click": "role=tab[name=\"Traversal\"]"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:below([aria-label='Select algorithm'], 24.5):not(:below([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Traversal')"
+            },
+            {
+              "click": "role=tab[name=\"Pathfinding\"]"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:below([aria-label='Select algorithm'], 24.5):not(:below([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Pathfinding')"
+            }
+          ],
+          "expect": [
+            "[aria-label='Algorithm category']:below([aria-label='Select algorithm'], 24.5):not(:below([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Pathfinding')",
+            "[aria-label='Choose an algorithm'] [role=tabpanel]:not([hidden]) > div:nth-child(5):last-child"
+          ]
+        }
+      }
     },
     {
       "name": "algorithm menu: on desktop the menu opens downward with its tab row at the top, 30px below the menu button on every tab, and ends right under each tab's last cards (a tap just inside the bottom edge keeps it open, just outside closes it: no empty strip under Spanning tree)",
@@ -8709,7 +10658,363 @@
       ],
       "expect": [
         "[aria-label='Select algorithm'][aria-expanded='false']"
-      ]
+      ],
+      "inTheme": {
+        "blueprint": {
+          "actions": [
+            {
+              "wait": 700
+            },
+            {
+              "click": "[aria-label='Select algorithm']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:below([aria-label='Select algorithm'], 30.5):not(:below([aria-label='Select algorithm'], 29.5)) > [role=tab][aria-selected='true']:has-text('Traversal')"
+            },
+            {
+              "tap": [
+                550,
+                364
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                550,
+                370
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Select algorithm']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "role=tab[name=\"Pathfinding\"]"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:below([aria-label='Select algorithm'], 30.5):not(:below([aria-label='Select algorithm'], 29.5)) > [role=tab][aria-selected='true']:has-text('Pathfinding')"
+            },
+            {
+              "tap": [
+                550,
+                476
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                550,
+                482
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Select algorithm']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "role=tab[name=\"Spanning tree\"]"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:below([aria-label='Select algorithm'], 30.5):not(:below([aria-label='Select algorithm'], 29.5)) > [role=tab][aria-selected='true']:has-text('Spanning tree')"
+            },
+            {
+              "tap": [
+                550,
+                252
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                550,
+                258
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='false']"
+            }
+          ]
+        },
+        "dark": {
+          "actions": [
+            {
+              "wait": 700
+            },
+            {
+              "click": "[aria-label='Select algorithm']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:below([aria-label='Select algorithm'], 30.5):not(:below([aria-label='Select algorithm'], 29.5)) > [role=tab][aria-selected='true']:has-text('Traversal')"
+            },
+            {
+              "tap": [
+                550,
+                366
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                550,
+                372
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Select algorithm']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "role=tab[name=\"Pathfinding\"]"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:below([aria-label='Select algorithm'], 30.5):not(:below([aria-label='Select algorithm'], 29.5)) > [role=tab][aria-selected='true']:has-text('Pathfinding')"
+            },
+            {
+              "tap": [
+                550,
+                479
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                550,
+                485
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Select algorithm']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "role=tab[name=\"Spanning tree\"]"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:below([aria-label='Select algorithm'], 30.5):not(:below([aria-label='Select algorithm'], 29.5)) > [role=tab][aria-selected='true']:has-text('Spanning tree')"
+            },
+            {
+              "tap": [
+                550,
+                253
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                550,
+                259
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='false']"
+            }
+          ]
+        },
+        "liquid": {
+          "actions": [
+            {
+              "wait": 700
+            },
+            {
+              "click": "[aria-label='Select algorithm']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:below([aria-label='Select algorithm'], 24.5):not(:below([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Traversal')"
+            },
+            {
+              "tap": [
+                550,
+                354
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                550,
+                360
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Select algorithm']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "role=tab[name=\"Pathfinding\"]"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:below([aria-label='Select algorithm'], 24.5):not(:below([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Pathfinding')"
+            },
+            {
+              "tap": [
+                550,
+                464
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                550,
+                470
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='false']"
+            },
+            {
+              "click": "[aria-label='Select algorithm']"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "click": "role=tab[name=\"Spanning tree\"]"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Algorithm category']:below([aria-label='Select algorithm'], 24.5):not(:below([aria-label='Select algorithm'], 23.5)) > [role=tab][aria-selected='true']:has-text('Spanning tree')"
+            },
+            {
+              "tap": [
+                550,
+                244
+              ]
+            },
+            {
+              "wait": 300
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='true']"
+            },
+            {
+              "tap": [
+                550,
+                250
+              ]
+            },
+            {
+              "wait": 400
+            },
+            {
+              "waitFor": "[aria-label='Select algorithm'][aria-expanded='false']"
+            }
+          ]
+        }
+      }
     },
     {
       "name": "algorithm menu: opened on ?algorithm=dfs, it shows the Traversal tab with DFS marked",
@@ -8966,6 +11271,19 @@
       ],
       "expectText": [
         "Sort the edges by weight, cheapest first"
+      ]
+    },
+    {
+      "name": "liquid lab: the bars are glass over a live graph",
+      "path": "/liquid-lab",
+      "devices": [
+        "desktop",
+        "phone"
+      ],
+      "expect": [
+        "main svg",
+        "[aria-label='Graph controls'][data-glass-host]",
+        "[aria-label='Zoom controls'][data-glass-host]"
       ]
     }
   ]

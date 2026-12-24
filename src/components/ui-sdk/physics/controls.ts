@@ -467,8 +467,14 @@ export function installControlPhysics(root: HTMLElement): () => void {
     pops.set(el, body);
     return body;
   };
+  /**
+   * A popup that has no pose of its own to come from: one marked instant, or a surface of a glass
+   * kit (its glass is the whole motion, and its starting pose is the resting one:
+   * `[data-glass-popup]` in the kit's stylesheet). Springing it would only restyle it on every frame.
+   */
+  const still = (el: HTMLElement) => el.hasAttribute("data-instant") || el.hasAttribute("data-glass-popup");
   const openPopup = (el: HTMLElement) => {
-    if (el.hasAttribute("data-instant")) return;
+    if (still(el)) return;
     const body = popOf(el, 0);
     body.spring(springOf(el, "popup"));
     body.target = 1;
@@ -476,7 +482,7 @@ export function installControlPhysics(root: HTMLElement): () => void {
     wake(body);
   };
   const closePopup = (el: HTMLElement) => {
-    if (el.hasAttribute("data-instant")) return;
+    if (still(el)) return;
     const body = popOf(el, 1);
     // Leaving is quick and never rings: the plate is being taken away, not landing.
     body.spring({ response: 0.14, damping: 1, bounce: 0 });
@@ -634,7 +640,9 @@ export function installControlPhysics(root: HTMLElement): () => void {
   const observer = new MutationObserver((records) => {
     for (const record of records) {
       if (record.type === "childList") {
-        for (const node of record.addedNodes) for (const popup of popupsIn(node)) openPopup(popup);
+        // (A popup put on the page hidden, a tooltip inside a menu that has just opened, springs in
+        // when it shows: `data-starting-style` below.)
+        for (const node of record.addedNodes) for (const popup of popupsIn(node)) if (!popup.hidden) openPopup(popup);
         continue;
       }
       const el = record.target as HTMLElement;

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import {
-  Divider, Popover, PopoverContent, PopoverTrigger, Tabs, TabsList, TabsPanel, TabsTab, ToolbarButton, useOpenedSide,
+  Divider, Popover, PopoverContent, PopoverTrigger, Tabs, TabsList, TabsPanel, TabsTab, ToolbarButton, glassRow, useOpenedSide,
 } from "@/components/ui-sdk";
 import { useGraphStore } from "../../../store/graphStore";
 import { fitNewGraph } from "../../../hooks/useRunFit";
@@ -19,6 +19,8 @@ export const GraphGenerator = ({ disabled }: GraphGeneratorProps) => {
   const setGraph = useGraphStore((state) => state.setGraph);
   /** The side of its button the menu opened on (above on phones, below on desktop), kept while open. */
   const [openedSide, watchOpenedSide] = useOpenedSide(open);
+  /** In glass, the rows come in top first: the tab row first when it is at the top, last when the menu opens upward. */
+  const tabsRow = openedSide === "top" ? 1 : 0;
 
   const handleGenerate = (result: GeneratedGraph) => {
     setGraph(result.nodes, result.edges, result.nodeCounter);
@@ -57,15 +59,15 @@ export const GraphGenerator = ({ disabled }: GraphGeneratorProps) => {
             changes the menu's height. Only the look flips: the tabs still come first for the keyboard
             and screen readers. */}
         <Tabs ref={watchOpenedSide} defaultValue="templates" className="gap-0 min-h-0 group-data-[side=top]/generator:flex-col-reverse">
-          <div className="p-2">
-            <TabsList aria-label="Generator mode">
+          <div className="p-2" {...glassRow(tabsRow)}>
+            <TabsList aria-label="Generator mode" data-glass-even="">
               <TabsTab value="templates">Templates</TabsTab>
               <TabsTab value="custom">Custom</TabsTab>
             </TabsList>
           </div>
-          <Divider orientation="horizontal" />
+          <Divider orientation="horizontal" {...glassRow(tabsRow)} />
           <TabsPanel value="templates" className="p-3 min-h-0 overflow-y-auto overscroll-contain scroll-py-3">
-            <TemplatesTab onGenerate={handleGenerate} />
+            <TemplatesTab onGenerate={handleGenerate} glassPlace={1 - tabsRow} />
           </TabsPanel>
           {/* A column only while chosen: leaving, it takes no room (see `.gs-tabs-panel` in ui-sdk.css). */}
           <TabsPanel value="custom" className="min-h-0 data-[selected]:flex data-[selected]:flex-col">

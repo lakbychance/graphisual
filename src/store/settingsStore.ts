@@ -9,6 +9,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { THEME, type Theme } from "@/theme/constants";
+import { enterTheme, savedThemeIn } from "@/theme/needs";
+// (The theme list, with any needs its themes declare, is given before a saved theme is read.)
+import "@/themes";
 import { STORE_NAME } from "../constants/store";
 
 export type RenderMode = 'svg' | 'canvas';
@@ -17,13 +20,16 @@ const RENDER_MODES: readonly string[] = ['svg', 'canvas'] satisfies RenderMode[]
 
 /**
  * The settings as stored, made safe to load. A view that no longer exists (the 3D view, D75) or any
- * other unknown value opens the standard view rather than nothing.
+ * other unknown value opens the standard view rather than nothing. A theme saved on a build that
+ * leaves it out opens as the theme its entry names (`leftOut`, see `theme/needs.ts`).
  */
 function readStoredSettings<T>(stored: T): T {
   if (!stored || typeof stored !== 'object') return stored;
-  const { renderMode } = stored as { renderMode?: unknown };
-  if (renderMode === undefined || (typeof renderMode === 'string' && RENDER_MODES.includes(renderMode))) return stored;
-  return { ...stored, renderMode: 'svg' };
+  const { renderMode, theme } = stored as { renderMode?: unknown; theme?: unknown };
+  const kept = typeof theme === 'string' ? savedThemeIn(theme as Theme) : theme;
+  const safe = kept !== theme ? { ...stored, theme: kept } : stored;
+  if (renderMode === undefined || (typeof renderMode === 'string' && RENDER_MODES.includes(renderMode))) return safe;
+  return { ...safe, renderMode: 'svg' };
 }
 
 /** The page the run's notebook shows under the step's sentence. */
@@ -65,7 +71,8 @@ export const useSettingsStore = create<SettingsStore>()(
 
       // Actions
       setTheme: (theme) => {
-        set({ theme });
+        // A theme may put itself on the page when it is ready (`enter`, see `theme/needs.ts`).
+        enterTheme(theme, () => set({ theme }));
       },
       setRenderMode: (renderMode) => {
         set({ renderMode });

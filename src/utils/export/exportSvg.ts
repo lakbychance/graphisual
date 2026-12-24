@@ -4,6 +4,8 @@
  */
 
 import { getThemeSnapshot } from "@/theme/css-variables";
+import { graphFontFamily, graphUsesBrandFace } from "@/theme/graph-font";
+import { svgLineMiddle } from "@/components/GraphCanvas/renderers/gridRenderer";
 
 interface ExportSvgOptions {
   /** Include the grid background in export (default: true) */
@@ -26,12 +28,12 @@ function replaceCSSVariables(str: string, cssValues: Record<string, string>): st
  * Remove grid background elements from the SVG clone
  */
 function removeGridElements(svg: SVGSVGElement): void {
-  // Grid is rendered as two large rects with pattern fills
+  // Grid is rendered as large rects with pattern fills (its lines, its dots)
   // They have x="-10000" y="-10000" width="20000" height="20000"
   const rects = svg.querySelectorAll('rect');
   rects.forEach((rect) => {
     const fill = rect.getAttribute('fill');
-    if (fill === 'url(#gridMinor)' || fill === 'url(#gridMajor)') {
+    if (fill === 'url(#gridMinor)' || fill === 'url(#gridMajor)' || fill === 'url(#gridDots)') {
       rect.remove();
     }
   });
@@ -125,8 +127,8 @@ function resolveTailwindClasses(svg: SVGSVGElement): void {
     const existingStyle = textEl.getAttribute('style') || '';
     const styleUpdates: string[] = [];
 
-    // Use Outfit font for all text elements
-    styleUpdates.push(`font-family: 'Outfit', system-ui, sans-serif`);
+    // The graph's lettering as the screen draws it (the brand face Outfit, or a theme's own: graph-font.ts)
+    styleUpdates.push(`font-family: ${graphFontFamily()}`);
 
     // Extract font-weight from Tailwind classes
     // Note: Using slightly lighter weights as embedded fonts can render bolder
@@ -429,6 +431,13 @@ export async function prepareSvgForExport(
     removeGridElements(clone);
   }
 
+  // The grid's dots sit on its lines as the screen draws them; a saved picture is drawn finer
+  // (a PNG at several px per unit, an SVG at any size), where the lines' middle is its finest
+  if (includeGrid) {
+    const onLine = svgLineMiddle();
+    clone.querySelectorAll('#gridDots > g').forEach((g) => g.setAttribute('transform', `translate(${onLine} ${onLine})`));
+  }
+
   // 4. Remove interactive-only elements (hit areas, connectors)
   removeInteractiveElements(clone);
 
@@ -444,8 +453,9 @@ export async function prepareSvgForExport(
   // 8. Clean up React-specific attributes
   cleanupReactAttributes(clone);
 
-  // 9. Embed fonts for proper text rendering
-  await embedFonts(clone);
+  // 9. Embed fonts for proper text rendering (the brand face's file; a theme's own face, such as
+  // the device's font, is named and not embedded, so nothing unused is carried)
+  if (graphUsesBrandFace()) await embedFonts(clone);
 
   // 10. Add proper XML namespaces for standalone SVG
   addNamespaces(clone);

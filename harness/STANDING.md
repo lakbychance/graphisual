@@ -69,6 +69,15 @@ copy, session or passing situation: those go in the job's `STATUS.md`. Backgroun
 - Never worse on touching nodes, lines over nodes or label overlaps; crossings may rise ~10% to clear lines (no limit while separating piles).
 - Keeps about 95% of left/right and up/down pair orders (2026-12-05: pairs drawn 3 node widths or more apart the other way never count as a swap) and never moves a node across the middle; phone rims may be ¾ radius apart.
 
+## Themes and Liquid
+- (2026-12-24) Liquid is a dark-only theme drawn as real glass (bending, swelling, springs) by the newer graphics system (WebGPU) alone; it is offered in Settings only on devices where that works, with no frosted fallback.
+- (2026-12-24) The theme engine stays generic: a theme declares what it needs and the engine meets it; outside Liquid's own folders nothing in the app names Liquid or its graphics system.
+- (2026-12-24) Landing pages never follow Liquid and never download the glass.
+- (2026-12-24) Liquid's look: clear glass on dark graphite bars with an even outline; glass-bead nodes, a soft glow for selection and focus, a liquid edge while drawing; the ruled grid on a neutral dark board with a point of light at the main crossings (no blue, no dots-only board); restraint over heavy depth.
+- (2026-12-24) Liquid's sound is all water (drops for buttons and menus, round bubbles for tabs, switches and steps); every theme may have its own sound set.
+- (2026-12-24) No lag on an iPhone comes before any glass effect: an effect that skips frames is dropped (the lens on a dragged node was).
+- (2026-12-24) The full run of everyday actions can be done in any named theme and must pass in Liquid as well as the default before a pull request that touches themes or controls; each theme keeps its own exact measurements, never looser ones.
+
 ## Harness
 - (2026-12-18) Whatever a check starts (servers, previews, test browsers) is closed as soon as that check ends; while a job is open only its one dev server stays up, and tidying the job closes it. The harness never stops anything it didn't start.
 - `BACKLOG.md` holds no items; it is a template, and an item starts only when the owner asks.

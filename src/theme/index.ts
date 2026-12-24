@@ -20,7 +20,7 @@
 export { THEME, type Theme } from "./constants";
 
 // Hooks — useApplyTheme() once in App.tsx; useResolvedTheme() in consumers
-export { useApplyTheme, useResolvedTheme } from "./hooks";
+export { useApplyTheme, useResolvedTheme, useNodeGlass } from "./hooks";
 
 // JS resolution API (Canvas). Export reads getThemeSnapshot() from ./css-variables directly.
 export {
@@ -28,6 +28,8 @@ export {
   getNodeGradientColors,
   getEdgeColor,
   getNodeStrokeColor,
+  nodeGlass,
+  type NodeGlass,
   type NodeColorState,
   type EdgeColorState,
 } from "./css-variables";

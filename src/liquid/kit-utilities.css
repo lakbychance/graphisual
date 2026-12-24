@@ -1,0 +1,24 @@
+/**
+ * The utility classes of the kit's own components that the Liquid theme renders as the kit wrote
+ * them (its toaster and the glass buttons in it, a field's error pill): compiled for those files only, here in the glass
+ * chunk's stylesheet, never in the app's (`@source not` in `globals.css`).
+ *
+ * They apply inside the kit's own tree only (`[data-glass-kit]`, where `toasts.tsx` puts the
+ * toaster), in a layer of their own above the app's `utilities` (`LAYERS` in `index.tsx`): there the
+ * kit's classes are ordered among themselves as the kit's own stylesheet has them (its
+ * `group-…:block` over its `hidden`), and nothing of them reaches an app element. Theme values are
+ * written into the rules (`inline`), since the app's stylesheet only carries the theme variables its
+ * own classes use.
+ */
+@import "tailwindcss/theme.css" theme(inline reference);
+@source "../components/liquid-glass/glass-toast.tsx";
+@source "../components/liquid-glass/glass-button.tsx";
+@source "../components/liquid-glass/glass-input.tsx";
+/* Liquid is dark only: the kit's `dark:` classes always apply where its components are. */
+@custom-variant dark (&:where(*));
+
+@layer glass-kit {
+  :where([data-glass-kit]) {
+    @tailwind utilities source(none);
+  }
+}

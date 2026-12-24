@@ -1,6 +1,7 @@
 import { AnimatePresence, useIsPresent, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { cn } from "@/lib/utils";
+import { useFrost } from "@/components/ui-sdk";
 
 interface AlgorithmHintProps {
   text: string;
@@ -11,6 +12,9 @@ export const AlgorithmHint = ({ text, algorithmName }: AlgorithmHintProps) => {
   const prefersReducedMotion = useReducedMotion();
   // Once it is leaving (its exit still playing), the fits no longer keep clear of it.
   const present = useIsPresent();
+  // In glass the pill is the kit's frosted card glass at rest, with no ring (the owner's decision,
+  // 2026-12-18: iOS look); its words stay as they are.
+  const [frost, frostGlass] = useFrost();
 
   return (
     <m.div
@@ -32,11 +36,14 @@ export const AlgorithmHint = ({ text, algorithmName }: AlgorithmHintProps) => {
         animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
         exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8, filter: "blur(4px)" }}
         transition={{ duration: 0.2, ease: "easeOut" }}
-        className="relative">
+        className="relative rounded-md"
+        {...frost}>
+        {/* (On its way out the pill keeps its frosted look without the glass: glass that moves is drawn again on every frame, here while the step keys come in over it.) */}
+        {present ? frostGlass : null}
         {/* Content layer - persists for width animation */}
         <m.div
           transition={{ duration: prefersReducedMotion ? 0 : 0.6, type: 'spring', bounce: 0.4 }}
-          className="relative rounded-md text-sm text-center bg-(--color-surface) text-(--color-text) overflow-hidden flex justify-center"
+          className={cn("relative rounded-[inherit] text-sm text-center text-(--color-text) overflow-hidden flex justify-center", !frostGlass && "bg-(--color-surface)")}
         >
           <AnimatePresence mode='popLayout' initial={false}>
             <m.span
@@ -52,9 +59,9 @@ export const AlgorithmHint = ({ text, algorithmName }: AlgorithmHintProps) => {
           </AnimatePresence>
         </m.div>
 
-        {/* Border layer - remounts on algorithm change for pulse */}
+        {/* Border layer - remounts on algorithm change for pulse (none in glass) */}
         <AnimatePresence>
-          <m.div
+          {!frostGlass && <m.div
             key={algorithmName}
             initial={{ boxShadow: "inset 0 0 0 2px var(--color-accent-form)" }}
             animate={{
@@ -71,8 +78,8 @@ export const AlgorithmHint = ({ text, algorithmName }: AlgorithmHintProps) => {
                 bounce: 0.2,
               },
             }}
-            className="absolute inset-0 rounded-md pointer-events-none"
-          />
+            className="absolute inset-0 rounded-[inherit] pointer-events-none"
+          />}
         </AnimatePresence>
       </m.div>
     </m.div>

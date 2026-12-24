@@ -13,6 +13,9 @@
  * Four events are voiced: a key going down, a key coming back up, a latch
  * (toggle, tab, segment, switch, checkbox, menu row) and a slider detent.
  * The audio context is created on the first gesture, as browsers require.
+ *
+ * A theme's own part may bring more kits (`addSoundKit`), named after their sound; such a kit voices
+ * each event itself, and may tell the controls apart by the element touched.
  */
 
 export type SoundEvent = "down" | "up" | "latch" | "tick";
@@ -66,6 +69,13 @@ const STALE_MS = 60;
 
 /** The kit of each theme scope, so asking for a sound does not force a style recalculation. */
 const kits = new WeakMap<Element, { theme: string; kit: string }>();
+
+/** Kits brought by a theme's own part, by name: each voices `event` for `element` into `out`. */
+export type SoundKit = (ac: AudioContext, out: AudioNode, event: SoundEvent, element: Element, strength: number) => void;
+const added = new Map<string, SoundKit>();
+export function addSoundKit(name: string, kit: SoundKit): void {
+  added.set(name, kit);
+}
 function kitOf(element: Element): string {
   const scope = element.closest("[data-skin], [data-theme]") ?? document.documentElement;
   const theme = `${scope.getAttribute("data-skin") ?? ""}|${scope.getAttribute("data-theme") ?? ""}`;
@@ -196,14 +206,15 @@ const isKit = (value: string): value is Kit => value in KITS;
 export function playPressSound(element: Element, event: SoundEvent, strength = 1): void {
   if (!enabled) return;
   const kit = kitOf(element);
-  if (!isKit(kit)) return;
+  const own = isKit(kit) ? null : added.get(kit);
+  if (!own && !isKit(kit)) return;
   const ac = audio();
   if (!ac) return;
-  const voice = () => {
+  const voice = own ? () => own(ac, master as GainNode, event, element, strength) : () => {
     const s = Math.max(0.2, Math.min(1.4, strength));
     level = s;
     pitch = 1.1 - 0.1 * s;
-    KITS[kit][event](ac);
+    KITS[kit as Kit][event](ac);
     level = 1;
     pitch = 1;
   };

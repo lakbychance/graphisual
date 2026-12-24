@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Input, Popover, PopoverContent } from "@/components/ui-sdk";
+import { CheckedField, Input, Popover, PopoverContent, useGlassOn } from "@/components/ui-sdk";
 
 interface NodeLabelPopupProps {
   anchorPosition: { x: number; y: number };
@@ -20,6 +20,9 @@ export const NodeLabelPopup = ({ anchorPosition, nodeId, currentLabel, onConfirm
   }, []);
   const inputRef = useRef<HTMLInputElement>(null);
   const [taken, setTaken] = useState<string | null>(null);
+  // In glass the field also shakes, as the kit's own does (`CheckedField`). The message is the same
+  // note in the pop-up in every theme, there while the name is taken.
+  const glass = useGlassOn();
 
   const handleClose = () => setIsOpen(false);
 
@@ -28,9 +31,26 @@ export const NodeLabelPopup = ({ anchorPosition, nodeId, currentLabel, onConfirm
     if (refused === null) handleClose();
     else {
       setTaken(refused);
+      // (Refused again with the name unchanged: the field shakes again.)
+      if (glass && taken !== null) inputRef.current?.dispatchEvent(new Event("invalid"));
       inputRef.current?.select();
     }
   };
+
+  const field = (
+    <Input
+      ref={inputRef}
+      aria-label="Node label"
+      defaultValue={currentLabel ?? ""}
+      placeholder={String(nodeId)}
+      maxLength={5}
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={() => setTaken(null)}
+      aria-invalid={taken !== null || undefined}
+      aria-describedby={taken !== null ? "node-label-taken" : undefined}
+      className="w-16 text-center text-sm font-bold"
+    />
+  );
 
   return (
     <Popover
@@ -50,18 +70,7 @@ export const NodeLabelPopup = ({ anchorPosition, nodeId, currentLabel, onConfirm
           if (e.key === "Escape") { e.stopPropagation(); handleClose(); }
         }}
       >
-        <Input
-          ref={inputRef}
-          aria-label="Node label"
-          defaultValue={currentLabel ?? ""}
-          placeholder={String(nodeId)}
-          maxLength={5}
-          onFocus={(e) => e.currentTarget.select()}
-          onChange={() => setTaken(null)}
-          aria-invalid={taken !== null || undefined}
-          aria-describedby={taken !== null ? "node-label-taken" : undefined}
-          className="w-16 text-center text-sm font-bold"
-        />
+        <CheckedField invalid={taken !== null}>{field}</CheckedField>
         {taken !== null && (
           <p id="node-label-taken" role="status" className="gs-description mt-1.5 text-center whitespace-nowrap">
             {taken} is already taken

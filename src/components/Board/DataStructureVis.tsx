@@ -73,7 +73,7 @@ const ProcessingBox = ({
     {value !== undefined ? (
       <>
         <span>{getNodeLabel(id)}</span>
-        <span className="text-[10px] opacity-75">d={signed(value)}</span>
+        <span className="text-[10px] opacity-(--chip-note-opacity)">d={signed(value)}</span>
       </>
     ) : (
       getNodeLabel(id)
@@ -379,7 +379,7 @@ export const DataStructureVis = ({ dataStructure, getNodeLabel = String }: DataS
             <div className="flex items-center">
               <div className={cn(styles.itemBase, styles.itemProcessing, styles.itemWithValue)}>
                 <span>{getNodeLabel(processing.id)}</span>
-                <span className="text-[10px] opacity-75">d={processing.value !== undefined && signed(processing.value)}</span>
+                <span className="text-[10px] opacity-(--chip-note-opacity)">d={processing.value !== undefined && signed(processing.value)}</span>
               </div>
             </div>
           </>
