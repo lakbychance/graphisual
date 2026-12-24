@@ -13,7 +13,7 @@
  * first paint, as before; one known not to draw it, or without WebGPU at all, opens in the default
  * theme without a glimpse of Liquid; one not known yet waits behind the default theme's background.
  *
- * The theme engine asks it as Liquid's device check (`theme.ts`), only in builds that have the theme.
+ * The theme engine asks it as Liquid's device check (`theme.ts`).
  */
 import { LIQUID_GPU_KEY } from "./constants";
 

@@ -1,6 +1,6 @@
 /**
  * The Liquid theme's needs, as the theme engine asks for them (`theme/needs.ts`; registered in
- * `src/themes.ts`, only in builds that have the theme):
+ * `src/themes.ts`):
  * - its device check: Liquid draws only with WebGPU (`support.ts`);
  * - its part: the glass chunk (`index.tsx`), which fills the controls' socket with the Liquid Glass
  *   kit's parts and brings its own notifications;

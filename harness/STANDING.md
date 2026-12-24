@@ -79,6 +79,7 @@ copy, session or passing situation: those go in the job's `STATUS.md`. Backgroun
 - (2026-12-24) The full run of everyday actions can be done in any named theme and must pass in Liquid as well as the default before a pull request that touches themes or controls; each theme keeps its own exact measurements, never looser ones.
 
 ## Harness
+- (2026-12-25) How much checking a change needs, by what it does to the built website: identical (records, comments, tooling): the gate only. Reveals or hides something already checked without changing how it works (a build switch): the gate plus one full run of the everyday actions on the affected kind of build, in the default theme and any theme it touches; no separate inspection. Changes how the app looks or behaves: the full build-and-inspect loop. A feature is not called live until it has been seen on a build made the way the live site is made.
 - (2026-12-18) Whatever a check starts (servers, previews, test browsers) is closed as soon as that check ends; while a job is open only its one dev server stays up, and tidying the job closes it. The harness never stops anything it didn't start.
 - `BACKLOG.md` holds no items; it is a template, and an item starts only when the owner asks.
 - Harness docs say nothing about how the owner reviews; plain language plus an everyday analogy stays.

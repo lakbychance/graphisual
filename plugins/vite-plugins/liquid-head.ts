@@ -2,8 +2,7 @@ import type { Plugin } from "vite";
 
 /**
  * The Liquid theme shows all at once (see `src/liquid/entry.ts`): this puts a small script
- * and one style rule at the top of the app page, for builds that have the theme (dev server and
- * previews; see `labs` in vite.config.ts). A production build's page has neither.
+ * and one style rule at the top of the app page.
  *
  * When the page opens with Liquid saved, before anything else is fetched:
  * - Liquid draws only with WebGPU (`src/liquid/support.ts`): on a page that cannot have it (not

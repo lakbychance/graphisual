@@ -16,8 +16,7 @@
  * Liquid draws only with WebGPU (`support.ts`): a page opened with Liquid saved on a device where
  * that cannot be had shows the default theme instead, never a glimpse of Liquid.
  *
- * The theme engine calls these as Liquid's needs (`theme.ts`, registered in `src/themes.ts` only in
- * builds that have the theme, so a production build keeps none of this).
+ * The theme engine calls these as Liquid's needs (`theme.ts`, registered in `src/themes.ts`).
  */
 import { THEME } from "@/theme/constants";
 import type { ThemePartState } from "@/theme/needs";
@@ -113,9 +112,7 @@ export function loadLiquid(): Promise<LiquidChunk | null> {
     here = true;
     clearTimeout(styles);
   };
-  // (Asked of the build itself: a build without the theme must not even reach the chunk, or its
-  // worker would be emitted beside the app.)
-  loading = (__LIQUID_THEME__ ? import("./index") : Promise.reject<LiquidChunk>()).then(
+  loading = import("./index").then(
     (chunk) => {
       came();
       set({ state: "ready", part: chunk });
