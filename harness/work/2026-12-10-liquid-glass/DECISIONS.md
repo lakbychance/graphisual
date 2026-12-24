@@ -177,4 +177,4 @@ Entry format (one line): `- <date> · <short title>: <status>. <question, answer
 - 2026-12-24 · The graphite bars' outline stays even all round (answered: "Keep it even").
 - 2026-12-24 · The two older menu faults (a menu reopened within 40-80 ms losing its glass; the View mode menu spreading wide as it closes) are listed in the pull request, not fixed in this job (answered: "List them").
 - 2026-12-24 · Liquid's refusal notice on a sideways phone stays at the left middle, listed in the pull request (answered: "List it").
-- 2026-12-24 · Final look before the pull request (pending): asked with the final link; the owner skipped it. No pull request until they answer.
+- 2026-12-24 · Final look: open the pull request (answered: "Yes, open the PR"), knowing that once merged Liquid appears on the live site for every visitor whose device supports it.
