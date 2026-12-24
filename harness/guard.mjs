@@ -27,6 +27,9 @@
 //  - Merging pull requests: the owner does it on GitHub (`gh pr merge` and the merge APIs are blocked).
 //  - Session links: no Claude Code session link in a commit message or a pull request's title or
 //    body (-m/-F, --title/--body/--body-file, and heredoc text in the command). File contents aren't checked.
+//  - Other people's processes: no stopping by name or port (pkill, killall, kill of what pgrep,
+//    pidof, fuser or `lsof -t` find) and no `kill -1` / `kill 0`; they can hit the owner's own server
+//    or browser. `kill <pid>` of what you started, and verify/servers.mjs, stay allowed.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
@@ -395,9 +398,35 @@ function checkSegment(raw, here, depth) {
   return here;
 }
 
+const KILL_HOW = "stop what you started by its pid, or with 'node harness/verify/servers.mjs stop <your folder>'";
+/** Refuses stopping processes by name or port, or all of them at once (see the header). */
+function checkKills(segs) {
+  const kills = [];
+  let lookup = false;
+  for (const raw of segs) {
+    let { words } = parse(raw);
+    if (path.basename(words[0] ?? "") === "xargs") {
+      let i = 1;
+      while (i < words.length && words[i].startsWith("-")) i += /^-[IinLPsEd]$/.test(words[i]) ? 2 : 1;
+      words = words.slice(i);
+    }
+    const head = path.basename(words[0] ?? "");
+    if (head === "pkill" || head === "killall") block(`'${head}' stops processes by name, which can hit the owner's own server or browser; ${KILL_HOW}`);
+    if (head === "kill") kills.push(words.slice(1));
+    if (["pgrep", "pidof", "fuser"].includes(head) || (head === "lsof" && words.some((w) => /^-[A-Za-z]*t/.test(w)))) lookup = true;
+  }
+  for (const args of kills) {
+    let i = /^-[sn]$/.test(args[0] ?? "") ? 2 : /^-[A-Za-z0-9]+$/.test(args[0] ?? "") ? 1 : 0; // the signal
+    if (args[i] === "--") i++;
+    if (args.slice(i).some((t) => t === "-1" || t === "0")) block(`'kill ${args.join(" ")}' signals every process you own, or your whole session; ${KILL_HOW}`);
+  }
+  if (kills.length && lookup) block(`killing what pgrep, pidof, fuser or 'lsof -t' find goes by name or port, which can hit the owner's own server or browser; ${KILL_HOW}`);
+}
+
 function checkBash(command, cwd, depth = 0) {
   let here = cwd;
   const segs = segments(command);
+  checkKills(segs);
   const allHeredocs = segs.map((s) => s.heredoc).join("");
   for (const raw of segs) here = checkSegment(Object.assign(raw, { allHeredocs }), here, depth);
 }

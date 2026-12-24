@@ -57,6 +57,10 @@ job; if something essential is missing, ask in your report rather than guess.
 - On small screens, limit or hide a feature rather than build a layout workaround
   (`harness/PRINCIPLES.md`). Owner decisions in your brief are never changed silently.
 - If smoke fails only on page-load timeouts, re-run just those flows and list them in your report.
+- Stop what you start (servers, previews, browsers, probes) as soon as the check that needed it
+  ends: by its pid, or `node <worktree>/harness/verify/servers.mjs stop <your scratch subfolder>`
+  (your own subfolder, never the scratchpad itself). Never stop anything by name or port, or
+  anything you didn't start; the job's dev server stays up.
 - A smoke run that picks many flows (an unmapped file means all of them, many minutes) is the one
   allowed long check: run it in the background and read it when it finishes, or as two halves
   (`--shard 1/2`, then `--shard 2/2`).
@@ -76,6 +80,8 @@ needing the owner's eyes.
   smoke flow, screenshot path, measured number).
 - **Gate:** green, or the failing tail (5 lines at most). **Smoke:** passed count, and any timeout
   re-runs.
+- **Servers:** "none left running", from `node <worktree>/harness/verify/servers.mjs check <your
+  scratch subfolder> <worktree>` run just before the report; otherwise what is left and why.
 - **Flags:** every decision of the kind above, each in 2–4 lines: the question, both options as a
   learner would see them, your recommendation, and an everyday analogy.
 - **Files:** list only.

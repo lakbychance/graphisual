@@ -52,7 +52,8 @@ owner that in plain words and stop there.
 `node harness/end-work.mjs [slug]` removes a job's worktree and local branch once the worktree is
 clean (no changed or untracked files) and the job is merged into `origin/main`: by a merge commit,
 or by a squash or rebase merge of its pull request at the branch's last commit (checked with `gh`).
-It keeps a job whose dev server still answers. With no slug it tidies every finished job;
+It first stops every server and test browser still running from a finished job's worktree
+(`verify/servers.mjs stop --all`), and keeps the job if its dev server still answers. With no slug it tidies every finished job;
 `new-work.sh` runs it that way. The guard allows the same `git worktree remove <worktree>` and
 `git branch -D work/<slug>` by hand only in that case.
 

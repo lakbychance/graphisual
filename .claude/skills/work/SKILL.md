@@ -90,6 +90,9 @@ them is plain language plus an everyday analogy. Proceeding is the default; ask 
    absolute path (the change is its uncommitted diff) and its own scratch subfolder, and whether
    it is the last inspection before the pull request: that one runs the full smoke suite, the
    others `smoke.mjs --changed`.
+   **Servers:** after each agent's report, run `node <worktree>/harness/verify/servers.mjs stop
+   <its own scratch subfolder>` (never the scratchpad itself). While the job is open only its one
+   dev server stays up (the owner's try-out when there is no preview).
 4. **Grade.** Findings are graded **blocks** (common or visible, which fails the task), **rare** (a
    rare corner case as the criteria define it, listed for the owner) or **polish** (listed briefly).
    On FAIL the builder fixes the numbered blocks findings (fresh over resumed applies), then gate
@@ -151,8 +154,9 @@ At each phase end, update the resume card, then send the owner the checkpoint
 5. Send the owner the PR link and the try-out link (preview or dev server) with the screens to
    try. **The owner merges it on GitHub**; never look for a way around the guard's block on
    merging. Put the link in the resume card.
-6. **Tidy up** once the owner says it is merged: stop the job's dev server, then run
-   `node harness/end-work.mjs <slug>`; it also fast-forwards the owner's copy (`reference/git.md`).
+6. **Tidy up** once the owner says it is merged: `node <worktree>/harness/verify/servers.mjs stop
+   --all`, then `node harness/end-work.mjs <slug>`; it also fast-forwards the owner's copy
+   (`reference/git.md`).
 
 ## 6. When things go wrong
 
