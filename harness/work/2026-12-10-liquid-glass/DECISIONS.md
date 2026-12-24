@@ -174,3 +174,7 @@ Entry format (one line): `- <date> · <short title>: <status>. <question, answer
 - 2026-12-24 · Grid with lit crossings and the bubble sounds look and sound right (answered, on the link with both: "Yeah sounds good").
 - 2026-12-24 · Phones and landing pages resumed (answered: "Resume"), after the owner asked what the paused piece was. Replaces "No plan for now" (2026-12-23).
 - 2026-12-24 · Each theme's own exact measurements are recorded in the checks rather than moving Liquid's menus (assumed): Liquid's menus open about 6 px nearer their button, as the glass controls have done since 2026-12-11 and in every link the owner tried; the fitted view lands 1-3 px differently because bar heights differ. Reversible by deleting the per-theme entries.
+- 2026-12-24 · The graphite bars' outline stays even all round (answered: "Keep it even").
+- 2026-12-24 · The two older menu faults (a menu reopened within 40-80 ms losing its glass; the View mode menu spreading wide as it closes) are listed in the pull request, not fixed in this job (answered: "List them").
+- 2026-12-24 · Liquid's refusal notice on a sideways phone stays at the left middle, listed in the pull request (answered: "List it").
+- 2026-12-24 · Final look before the pull request (pending): asked with the final link; the owner skipped it. No pull request until they answer.
