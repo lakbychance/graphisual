@@ -1824,14 +1824,13 @@
   --color-accent-form: var(--lq-blue-deep);
   --color-accent-form-glow: rgba(10, 111, 220, 0.35);
 
-  /* The board: no ruled lines, small round dots where they would cross (brighter where the major lines
-     would), over a faint cool pool of light in the middle of the screen, like looking into water.
-     Still: it never moves on its own. */
-  --color-grid-line: transparent;
-  --color-grid-line-major: transparent;
-  --color-grid-dot: rgba(225, 236, 255, 0.14);
-  --color-grid-dot-major: rgba(225, 236, 255, 0.2);
-  --canvas-depth: rgba(58, 72, 226, 0.08);
+  /* The board: the flat neutral paper with faint ruled lines, and a small soft point of light where two
+     major lines cross, like graph paper with a pinhead at its main intersections. No dots at the minor
+     crossings, no depth. */
+  --color-grid-line: rgba(255, 255, 255, 0.045);
+  --color-grid-line-major: rgba(255, 255, 255, 0.09);
+  --color-grid-dot: transparent;
+  --color-grid-dot-major: rgba(255, 255, 255, 0.19);
   --grain-opacity: 0;
 
   /* derived — soft, flat and round */
@@ -1853,13 +1852,10 @@
   --value-font: var(--font-sans);
   --legend-shadow: none;
 
-  /* No texture on the canvas: the performance renderer could not paint it. The board's surface is its
-     depth (above); under a depth the performance renderer leaves that surface showing. */
+  /* No texture on the canvas: it must match the flat fill the performance renderer paints. */
   --canvas-texture: none;
   --canvas-texture-size: auto;
   --canvas-blend: normal;
-  --canvas-surface-image: var(--canvas-depth-pool);
-  --canvas-surface-size: 100% 100%;
 
   /* A plate: a smoky dark sheet with a hairline rim and a soft shadow. */
   --panel-bg: #1e2025;

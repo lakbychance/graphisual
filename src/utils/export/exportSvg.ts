@@ -5,6 +5,7 @@
 
 import { getThemeSnapshot } from "@/theme/css-variables";
 import { graphFontFamily, graphUsesBrandFace } from "@/theme/graph-font";
+import { svgLineMiddle } from "@/components/GraphCanvas/renderers/gridRenderer";
 
 interface ExportSvgOptions {
   /** Include the grid background in export (default: true) */
@@ -428,6 +429,13 @@ export async function prepareSvgForExport(
   // 3. Remove grid elements if requested
   if (!includeGrid) {
     removeGridElements(clone);
+  }
+
+  // The grid's dots sit on its lines as the screen draws them; a saved picture is drawn finer
+  // (a PNG at several px per unit, an SVG at any size), where the lines' middle is its finest
+  if (includeGrid) {
+    const onLine = svgLineMiddle();
+    clone.querySelectorAll('#gridDots > g').forEach((g) => g.setAttribute('transform', `translate(${onLine} ${onLine})`));
   }
 
   // 4. Remove interactive-only elements (hit areas, connectors)

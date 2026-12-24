@@ -18,6 +18,15 @@ export const GRID_MAJOR = 120; // Major grid spacing (every 5 minor cells)
 export function dotRadius(zoom: number, px = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1): number {
   return Math.max(1.15 * Math.min(Math.max(zoom, 0.6), 1.5), 1.5 / px) / zoom;
 }
+/**
+ * Where the SVG's ruled lines lie as drawn, in graph units right of (and below) the coordinate they
+ * are ruled at: their pattern tile keeps only that side's half of the 1-unit stroke, and that half is
+ * drawn at least one device pixel wide. At `k` device px per graph unit; by default as fine as it
+ * gets (a quarter unit). The SVG's dots sit there, so they sit on the lines.
+ */
+export function svgLineMiddle(k = Infinity): number {
+  return Math.max(0.25, 0.5 / k);
+}
 /** How much the minor dots show: fully from 50%, fading out to none at a third (where they would be 8 CSS px apart). */
 export function minorDots(zoom: number): number {
   const t = Math.min(Math.max((zoom - 1 / 3) / (0.5 - 1 / 3), 0), 1);
